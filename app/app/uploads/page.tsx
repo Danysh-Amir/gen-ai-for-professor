@@ -16,13 +16,13 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
       <Flash params={await searchParams} />
       <Panel title="Add a file">
         <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
-          <label><span className="label">File (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="field" /></label>
+          <label><span className="label">File (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="file-drop" /></label>
           <label><span className="label">What is in it</span>
             <select name="kind" className="field"><option value="returns">Returns and refunds</option><option value="orders">All orders (for return rates)</option></select>
           </label>
           <SubmitButton pending="Uploading and reading…">Upload</SubmitButton>
         </form>
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-muted">
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-muted">
           No file to hand? Load a labelled sample:
           <form action={loadSample}><input type="hidden" name="kind" value="returns" /><SubmitButton quiet>Sample returns</SubmitButton></form>
           <form action={loadSample}><input type="hidden" name="kind" value="orders" /><SubmitButton quiet>Sample orders</SubmitButton></form>
@@ -33,7 +33,7 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
           <Table head={["File", "Type", "Status", "Imported", "Uploaded"]}>
             {uploads.map((u) => (
               <tr key={u.id}>
-                <td className="td"><Link href={`/app/uploads/${u.id}`} className="link">{u.filename}</Link> {u.is_sample && <Badge tone="warn">Sample</Badge>}</td>
+                <td className="td"><Link href={`/app/uploads/${u.id}`} className="transition-colors hover:text-accent">{u.filename}</Link> {u.is_sample && <Badge tone="warn">Sample</Badge>}</td>
                 <td className="td">{u.kind === "orders" ? "Orders" : "Returns"}</td>
                 <td className="td"><UploadStatus status={u.status} /></td>
                 <td className="td">{u.imported_count == null ? "–" : `${num(u.imported_count)} of ${num(u.row_count)}`}</td>

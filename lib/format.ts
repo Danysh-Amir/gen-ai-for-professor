@@ -10,6 +10,23 @@ export const CATEGORIES: Record<string, string> = {
   unknown: "Unknown or conflicting",
 };
 
+/** One colour per cause, the same in every chart, dot and tag. */
+export const CAUSE_COLORS: Record<string, string> = {
+  size_fit: "#8b8cf8",
+  damaged_delivery: "#f59e5b",
+  defect_quality: "#4fb8e8",
+  change_of_mind: "#c4a5fa",
+  wrong_missing: "#f0607e",
+  not_as_described: "#e8c46a",
+  delivery_delay: "#5fd39c",
+  unusual_activity: "#e879c6",
+  unknown: "#4a4e57",
+};
+export const causeColor = (category: string | null | undefined) => (category && CAUSE_COLORS[category]) || "#4a4e57";
+
+/** How each kind of party is named in sentences. */
+export const PARTY_NAMES: Record<string, string> = { sku: "SKU", vendor: "vendor", rider: "rider or courier", customer: "customer", category: "cause" };
+
 export const FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "order_id", label: "Order ID", hint: "Needed with or instead of SKU" },
   { key: "sku", label: "SKU", hint: "Product code" },
@@ -24,13 +41,17 @@ export const FIELDS: { key: string; label: string; hint: string }[] = [
 ];
 
 export const money = (n: number | string | null | undefined) =>
-  n == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number(n));
+  n == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));
 
 export const num = (n: number | string | null | undefined, digits = 0) =>
   n == null ? "–" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(Number(n));
 
 export const day = (value: string | null | undefined) =>
-  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" }).format(new Date(value)) : "–";
+  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" }).format(new Date(value)).replace("Sept", "Sep") : "–";
 
 export const dateTime = (value: string | null | undefined) =>
-  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" }).format(new Date(value)) : "–";
+  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" }).format(new Date(value)).replace("Sept", "Sep") : "–";
+
+/** "2026-09" → "Sep 2026" (en-GB writes "Sept 26", which reads like a date). */
+export const monthLabel = (m: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${m.slice(0, 7)}-01T00:00:00Z`));

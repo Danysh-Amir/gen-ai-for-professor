@@ -4,8 +4,8 @@ import { investigate, updateFinding } from "@/app/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Columns } from "@/components/charts";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, Flash, Notice, PageHeader, Panel, Table } from "@/components/ui";
-import { CATEGORIES, dateTime, day, money } from "@/lib/format";
+import { Badge, Flash, Notice, PageHeader, Panel, Severity, Table } from "@/components/ui";
+import { CATEGORIES, causeColor, dateTime, day, monthLabel, money, PARTY_NAMES } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 export const maxDuration = 60;
@@ -16,15 +16,15 @@ function measured(f: { rule: string; party_type: string; metrics: { matching: nu
   const { matching, total } = f.metrics;
   if (f.rule === "sudden_change") return `${matching} records in the latest 30 days of data, against ${total} in the 30 days before.`;
   if (f.rule === "data_mismatch") return `${matching} of ${total} returns with an order ID could not be matched to your orders file. Check that the file covers the same period.`;
-  return `${matching} matching records out of ${total} for this ${f.party_type}.`;
+  return `${matching} matching records out of ${total} for this ${PARTY_NAMES[f.party_type] ?? f.party_type}.`;
 }
 
 function List({ title, items }: { title: string; items?: string[] }) {
   if (!Array.isArray(items) || !items.length) return null;
   return (
     <div className="mt-4">
-      <h3 className="text-xs font-semibold text-muted">{title}</h3>
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{items.map((item, i) => <li key={i}>{String(item)}</li>)}</ul>
+      <h3 className="eyebrow">{title}</h3>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm marker:text-muted">{items.map((item, i) => <li key={i}>{String(item)}</li>)}</ul>
     </div>
   );
 }
@@ -53,9 +53,9 @@ export default async function Finding({ params, searchParams }: { params: Promis
 
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/app/findings" className="link">Findings</Link></p>
+      <p className="mb-3 text-sm text-muted"><Link href="/app/findings" className="transition-colors hover:text-ink">Findings</Link> <span aria-hidden className="text-line-strong">/</span> <span className="text-ink">{finding.party_type === "category" ? CATEGORIES[finding.party_ref] ?? finding.party_ref : finding.party_ref}</span></p>
       <PageHeader title={finding.title}>
-        <Badge tone={finding.severity === "high" ? "danger" : finding.severity === "medium" ? "warn" : "neutral"}>{finding.severity} severity</Badge>
+        <span className="inline-flex rounded-full border border-line-strong bg-raised px-2 py-0.5"><Severity level={finding.severity} /></span>
         <Badge>{finding.confidence} confidence</Badge>
         <Badge>{finding.status}</Badge>
       </PageHeader>
@@ -99,7 +99,7 @@ export default async function Finding({ params, searchParams }: { params: Promis
 
       {months.size > 1 && (
         <Panel title={`All returns for ${finding.party_type === "category" ? CATEGORIES[finding.party_ref] : finding.party_ref} by month`}>
-          <Columns name="Returns" data={[...months].sort().slice(-12).map(([label, value]) => ({ label, value }))} />
+          <Columns name="Returns" highlightMax={false} data={[...months].sort().slice(-12).map(([label, value]) => ({ label: monthLabel(label), value }))} />
           <p className="mt-2 text-xs text-muted">Compare the months before and after an action. A change on its own does not prove the action caused it.</p>
         </Panel>
       )}
@@ -111,7 +111,7 @@ export default async function Finding({ params, searchParams }: { params: Promis
               <td className="td font-mono text-xs whitespace-nowrap">{r.order_id ?? "–"}</td>
               <td className="td font-mono text-xs">{r.sku ?? "–"}</td>
               <td className="td min-w-56">{r.reason_raw}{r.notes_raw && <span className="block text-muted">{r.notes_raw}</span>}</td>
-              <td className="td">{CATEGORIES[r.category] ?? "–"}{r.review_status === "pending" && r.needs_review && <span className="mt-1 block"><Badge tone="warn">unverified</Badge></span>}</td>
+              <td className="td"><span className="inline-flex items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-[3px]" style={{ background: causeColor(r.category) }} />{CATEGORIES[r.category] ?? "–"}</span>{r.review_status === "pending" && r.needs_review && <span className="mt-1 block"><Badge tone="warn">unverified</Badge></span>}</td>
               <td className="td whitespace-nowrap">{money(r.refund_amount)}</td>
               <td className="td whitespace-nowrap">{day(r.incident_date)}</td>
             </tr>

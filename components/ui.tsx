@@ -1,19 +1,20 @@
 import Link from "next/link";
 
-export function PageHeader({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
+export function PageHeader({ title, description, eyebrow, children }: { title: string; description?: string; eyebrow?: string; children?: React.ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div className="max-w-2xl">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-2xl min-w-0">
+        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] break-words">{title}</h1>
+        {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
   );
 }
 
 const TONES = {
-  neutral: "border-line bg-canvas text-ink",
+  neutral: "border-line-strong bg-raised text-muted",
   info: "border-accent/30 bg-accent-soft text-accent-strong",
   danger: "border-danger/30 bg-danger-soft text-danger",
   warn: "border-warn/30 bg-warn-soft text-warn",
@@ -22,11 +23,31 @@ const TONES = {
 export type Tone = keyof typeof TONES;
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>;
+}
+
+/** Three-bar severity mark with its word, so colour is never the only signal. */
+export function Severity({ level }: { level: string }) {
+  const bars = level === "high" ? 3 : level === "medium" ? 2 : 1;
+  const color = level === "high" ? "var(--color-danger)" : level === "medium" ? "var(--color-warn)" : "var(--color-muted)";
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap" style={{ color }}>
+      <svg aria-hidden width="14" height="14" viewBox="0 0 16 16">
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x={1 + i * 5.5} y={9 - i * 4} width="3" height={6 + i * 4} rx="1" fill={i < bars ? color : "var(--color-line-strong)"} />
+        ))}
+      </svg>
+      {level.charAt(0).toUpperCase() + level.slice(1)}
+    </span>
+  );
+}
+
+export function severityTone(level: string): Tone {
+  return level === "high" ? "danger" : level === "medium" ? "warn" : "neutral";
 }
 
 export function Notice({ tone = "info", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <div role={tone === "danger" ? "alert" : "status"} className={`mb-4 rounded-md border px-3.5 py-2.5 text-sm ${TONES[tone]}`}>{children}</div>;
+  return <div role={tone === "danger" ? "alert" : "status"} className={`mb-4 rounded-xl border px-4 py-3 text-sm ${TONES[tone]}`}>{children}</div>;
 }
 
 /** Messages passed back from a server action in the URL. */
@@ -41,51 +62,63 @@ export function Flash({ params }: { params: Record<string, string | string[] | u
 
 export function Panel({ title, action, children, flush }: { title?: string; action?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
   return (
-    <section className="panel mb-4 min-w-0">
+    <section className="panel mb-5 min-w-0 overflow-hidden">
       {title && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-semibold">{title}</h2>
           {action}
         </div>
       )}
-      <div className={flush ? "" : "p-4"}>{children}</div>
+      <div className={flush ? "" : "p-5"}>{children}</div>
     </section>
   );
 }
 
+/** One strip of figures split by hairlines, instead of separate boxes. */
 export function Stats({ items }: { items: { label: string; value: string; note?: string; href?: string }[] }) {
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line lg:grid-cols-4">
+    <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="bg-surface p-4">
-          <dt className="text-xs text-muted">{item.label}</dt>
-          <dd className="mt-1 text-2xl font-semibold tracking-tight">
-            {item.href ? <Link href={item.href} className="hover:text-accent">{item.value}</Link> : item.value}
+        <div key={item.label} className="bg-surface px-5 py-4">
+          <dt className="text-sm text-muted">{item.label}</dt>
+          <dd className="tnum mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
+            {item.href ? <Link href={item.href} className="transition-colors hover:text-accent">{item.value}</Link> : item.value}
           </dd>
-          {item.note && <dd className="mt-0.5 text-xs text-muted">{item.note}</dd>}
+          {item.note && <dd className="mt-1 text-xs text-muted">{item.note}</dd>}
         </div>
       ))}
     </dl>
   );
 }
 
-export function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
+export function Table({ head, children, align }: { head: string[]; children: React.ReactNode; align?: ("left" | "right")[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
-        <thead><tr>{head.map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+        <thead><tr>{head.map((h, i) => <th key={h || i} className={`th ${align?.[i] === "right" ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>
   );
 }
 
+export function Tabs({ items }: { items: { href: string; label: string; active: boolean }[] }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {items.map((t) => <Link key={t.href} href={t.href} aria-current={t.active ? "page" : undefined} className={t.active ? "tab-active" : "tab"}>{t.label}</Link>)}
+    </div>
+  );
+}
+
 export function Empty({ title, body, href, cta }: { title: string; body: string; href?: string; cta?: string }) {
   return (
-    <div className="panel mb-4 p-8">
+    <div className="panel mb-5 flex flex-col items-center px-6 py-14 text-center">
+      <span aria-hidden className="mb-4 grid h-11 w-11 place-items-center rounded-xl border border-line-strong bg-raised text-muted">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h13a4 4 0 010 8H8" /><path d="M7 11 3 7l4-4" /></svg>
+      </span>
       <h2 className="text-base font-semibold">{title}</h2>
-      <p className="mt-1 max-w-xl text-sm text-muted">{body}</p>
-      {href && <Link href={href} className="btn mt-4">{cta}</Link>}
+      <p className="mt-1.5 max-w-md text-sm text-muted">{body}</p>
+      {href && <Link href={href} className="btn mt-5">{cta}</Link>}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
       <PageHeader title="Set up ReturnSignal" description="Three steps to a first result, usually under three minutes." />
       <ol className="mb-5 flex gap-2 text-xs">
         {STEPS.map((label, i) => (
-          <li key={label} aria-current={i + 1 === step ? "step" : undefined} className={`flex-1 border-t-2 pt-2 ${i + 1 <= step ? "border-accent font-medium" : "border-line text-muted"}`}>{i + 1}. {label}</li>
+          <li key={label} aria-current={i + 1 === step ? "step" : undefined} className={`flex-1 border-t-2 pt-2 ${i + 1 <= step ? "border-accent font-medium text-ink" : "border-line-strong text-muted"}`}>{i + 1}. {label}</li>
         ))}
       </ol>
       <Flash params={params} />
@@ -36,7 +36,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           <Panel title="Or upload your own export">
             <form action={uploadFile} className="grid gap-3">
               <input type="hidden" name="from" value="onboarding" /><input type="hidden" name="kind" value="returns" />
-              <label><span className="label">Returns file (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="field" /></label>
+              <label><span className="label">Returns file (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="file-drop" /></label>
               <div><SubmitButton quiet pending="Uploading and reading…">Upload</SubmitButton></div>
             </form>
           </Panel>
