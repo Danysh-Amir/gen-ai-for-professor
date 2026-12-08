@@ -66,7 +66,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         { label: "Return records", value: num(d.totals.incidents), href: "/app/incidents" },
         { label: "Refund value", value: money(d.totals.refunds), note: "Exposure, not proven loss" },
         { label: "Return rate", value: rate == null ? "–" : `${num(rate, 1)}%`, note: rate == null ? "Upload an orders file to get this" : `${num(d.returned_orders)} of ${num(d.orders)} orders` },
-        { label: "Needs you", value: num(d.totals.review + d.drafts_pending), href: "/app/incidents?view=review", note: `${num(d.totals.review)} to review · ${num(d.drafts_pending)} drafts to approve` },
+        { label: "Needs you", value: num(d.totals.review + d.drafts_pending), href: "/app/incidents?view=review", note: `${num(d.totals.review)} to review · ${num(d.drafts_pending)} ${d.drafts_pending === 1 ? "draft" : "drafts"} to approve` },
       ]} />
 
       <div className="grid grid-cols-1 gap-x-5 lg:grid-cols-5">

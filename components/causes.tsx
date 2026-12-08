@@ -27,7 +27,7 @@ export function CauseBreakdown({ causes, total }: { causes: Cause[]; total: numb
                 </Link>
               </td>
               <td className="td text-right">{num(c.count)}</td>
-              <td className="td text-right text-muted">{num(pct(c.count), 1)}%</td>
+              <td className="td text-right text-muted">{pct(c.count).toFixed(1)}%</td>
               <td className="td pr-0 text-right">{money(c.refunds)}</td>
             </tr>
           ))}

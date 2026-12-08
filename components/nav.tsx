@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const ICONS: Record<string, React.ReactNode> = {
   dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
@@ -20,10 +20,16 @@ export type NavItem = { href: string; label: string; icon: string; count?: numbe
 
 export function Nav({ groups }: { groups: { title?: string; items: NavItem[] }[] }) {
   const path = usePathname();
+  const search = useSearchParams();
   const isActive = ({ href, exact }: NavItem) => {
     if (exact) return path === href;
     const [base, query] = href.split("?");
-    if (query) return false; // query links (review queue) share a path with their parent page
+    if (query) {
+      // Query links (the review queue) share a path with their parent page.
+      const [key, value] = query.split("=");
+      return path === base && search.get(key) === value;
+    }
+    if (path === base && search.get("view") === "review") return false;
     return path.startsWith(base);
   };
   return (
