@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Empty, Flash, PageHeader, Panel, Table } from "@/components/ui";
+import { Badge, Empty, Flash, PageHeader, Panel, Severity, Table } from "@/components/ui";
 import { day, money } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -16,14 +16,13 @@ export default async function Findings({ searchParams }: { searchParams: Promise
       <Flash params={await searchParams} />
       {rows.length ? (
         <Panel flush>
-          <Table head={["Pattern", "Severity", "Confidence", "Refund value", "Status", "Updated"]}>
+          <Table head={["Severity", "Pattern", "Refund value", "Status", "Updated"]} align={["left", "left", "right", "left", "left"]}>
             {rows.map((f) => (
               <tr key={f.id}>
-                <td className="td min-w-64"><Link href={`/app/findings/${f.id}`} className="link">{f.title}</Link></td>
-                <td className="td"><Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warn" : "neutral"}>{f.severity}</Badge></td>
-                <td className="td">{f.confidence}</td>
-                <td className="td whitespace-nowrap">{money(f.metrics?.refunds)}</td>
-                <td className="td">{f.status}</td>
+                <td className="td"><Severity level={f.severity} /></td>
+                <td className="td min-w-64"><Link href={`/app/findings/${f.id}`} className="transition-colors hover:text-accent">{f.title}</Link>{f.confidence !== f.severity && <span className="mt-0.5 block text-xs text-muted">{f.confidence} confidence</span>}</td>
+                <td className="td text-right whitespace-nowrap">{money(f.metrics?.refunds)}</td>
+                <td className="td"><Badge tone={f.status === "open" ? "neutral" : f.status === "investigating" ? "info" : f.status === "resolved" ? "ok" : "neutral"}>{f.status}</Badge></td>
                 <td className="td whitespace-nowrap">{day(f.updated_at)}</td>
               </tr>
             ))}

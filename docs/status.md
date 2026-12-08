@@ -66,3 +66,8 @@ The live model is `deepseek-flash` with thinking mode off.
 - The model account is prepaid. If the DeepSeek balance runs out, uploads and investigations fail until it is topped up.
 - Scores and findings reflect what the uploaded data reports, not proven fault.
 - The sudden-change and data-mismatch rules have been checked on sample data only.
+
+
+## Redesign (branch redesign-v2)
+
+- 8 December: dark theme, new sidebar and dashboard, cause colours, new homepage and pricing page, plus fixes from testing the sample file on the live site. Check every page on the Vercel preview before merging.

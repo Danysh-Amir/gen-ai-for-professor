@@ -4,17 +4,32 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 
 export const metadata: Metadata = { title: "Pricing" };
 
+const FAQ = [
+  ["What counts as a record?", "One return row imported into your account. Re-uploading a row you already imported does not count again."],
+  ["When does the limit reset?", "On the 1st of each month."],
+  ["What happens at the limit?", "New returns files are blocked until the month resets or you upgrade."],
+  ["Will I be charged?", "No. This is a student project with a test checkout: upgrading changes your plan, and no money is taken."],
+];
+
 export default function Pricing() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-semibold tracking-tight">Pricing</h1>
-        <p className="mt-2 mb-8 text-sm text-muted">
-          A record is one return row imported into your account. The limit resets on the 1st of each month. Re-uploading a row you already
-          imported does not count again. This is a test checkout: upgrading changes your plan, and no money is taken.
-        </p>
-        <PricingTable />
+      <main className="mx-auto max-w-4xl px-5 py-16 sm:py-20">
+        <p className="eyebrow">Pricing</p>
+        <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Pay for the records you import. <span className="text-muted">Start free.</span></h1>
+        <div className="mt-12"><PricingTable /></div>
+        <section className="mt-20">
+          <h2 className="text-xl font-semibold tracking-tight">Questions</h2>
+          <dl className="mt-6 divide-y divide-line border-y border-line">
+            {FAQ.map(([q, a]) => (
+              <div key={q} className="grid gap-1 py-5 sm:grid-cols-[16rem_1fr] sm:gap-6">
+                <dt className="text-sm font-medium">{q}</dt>
+                <dd className="text-sm text-muted">{a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </main>
       <SiteFooter />
     </>

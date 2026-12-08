@@ -1,41 +1,66 @@
 @import "tailwindcss";
 
+/* Dark theme: near-black canvas, hairline borders, one indigo accent.
+   Every page reads these tokens, so changing them restyles the whole app. */
 @theme inline {
-  --color-canvas: #fafafa;
-  --color-surface: #ffffff;
-  --color-line: #e4e4e7;
-  --color-ink: #18181b;
-  --color-muted: #5f5f68;
-  --color-accent: #1e47a8;
-  --color-accent-strong: #17377f;
-  --color-accent-soft: #eef2fb;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdf1f0;
-  --color-warn: #8a5300;
-  --color-warn-soft: #fdf6e8;
-  --color-ok: #1c6b3c;
-  --color-ok-soft: #eef7f1;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: #08090a;
+  --color-surface: #0f1012;
+  --color-raised: #15161a;
+  --color-line: #1f2125;
+  --color-line-strong: #2c2e34;
+  --color-ink: #edeef0;
+  --color-muted: #9197a1;
+  --color-brand: #5e6ad2;
+  --color-accent: #8b8df9;
+  --color-accent-strong: #b9bbfd;
+  --color-accent-soft: #1b1c38;
+  --color-danger: #f37b93;
+  --color-danger-soft: #2a1219;
+  --color-warn: #f2c14e;
+  --color-warn-soft: #29210e;
+  --color-ok: #5fd39c;
+  --color-ok-soft: #0f2519;
+  /* One colour per return cause, used in charts, dots and tags. */
+  --color-cause-size: #8b8cf8;
+  --color-cause-damage: #f59e5b;
+  --color-cause-defect: #4fb8e8;
+  --color-cause-mind: #c4a5fa;
+  --color-cause-wrong: #f0607e;
+  --color-cause-other: #4a4e57;
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
 }
+
+html { color-scheme: dark; }
 
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
 }
 
-table { font-variant-numeric: tabular-nums; }
+table, .tnum { font-variant-numeric: tabular-nums; }
+
+::selection { background: color-mix(in srgb, var(--color-brand) 45%, transparent); }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md border border-accent bg-accent px-3.5 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60; }
-  .field { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20; }
-  .label { @apply mb-1 block text-sm font-medium; }
-  .panel { @apply rounded-md border border-line bg-surface; }
-  .th { @apply border-b border-line px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap; }
-  .td { @apply border-b border-line px-3 py-2.5 align-top text-sm; }
-  .link { @apply text-accent underline-offset-2 hover:underline; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-ink bg-ink px-3.5 py-2 text-sm font-medium text-canvas transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-muted/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-60; }
+  .field { @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25; }
+  .file-drop { @apply w-full cursor-pointer rounded-xl border border-dashed border-line-strong bg-surface px-4 py-5 text-sm text-muted transition-colors hover:border-accent/60 hover:bg-raised file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-ink file:px-3.5 file:py-2 file:text-sm file:font-medium file:text-canvas; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .panel { @apply rounded-xl border border-line bg-surface; }
+  .th { @apply border-b border-line px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted; }
+  .td { @apply border-b border-line/70 px-4 py-3 align-top text-sm; }
+  .link { @apply text-accent underline-offset-2 hover:text-accent-strong hover:underline; }
+  .tab { @apply rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink; }
+  .tab-active { @apply rounded-lg bg-raised px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line-strong; }
+  .eyebrow { @apply text-xs font-medium tracking-wide text-muted uppercase; }
 }
+
+tbody tr:last-child > .td { border-bottom: 0; }
+tbody tr { transition: background-color 120ms; }
+tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 70%, transparent); }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

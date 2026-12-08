@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { reviewIncident } from "@/app/app/actions";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, Empty, Flash, PageHeader, Panel, Table } from "@/components/ui";
-import { CATEGORIES, day, money } from "@/lib/format";
+import { Badge, Empty, Flash, PageHeader, Panel, Table, Tabs } from "@/components/ui";
+import { CATEGORIES, causeColor, day, money } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 const PAGE = 25;
@@ -22,15 +22,14 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
   if (error) throw new Error("incidents");
 
   const link = (p: number) => `?${new URLSearchParams({ ...(review ? { view: "review" } : {}), ...(params.category ? { category: params.category } : {}), ...(params.sku ? { sku: params.sku } : {}), page: String(p) })}`;
-  const tab = (active: boolean) => `rounded-md px-3 py-1.5 text-sm ${active ? "bg-accent-soft font-medium text-accent-strong" : "text-muted hover:text-ink"}`;
+  const filtered = Boolean(params.category || params.sku);
 
   return (
     <>
       <PageHeader title="Returns" description="Each record with the cause it was sorted into. Your decisions replace the model's." />
       <Flash params={params} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Link href="/app/incidents" className={tab(!review)}>All records</Link>
-        <Link href="/app/incidents?view=review" className={tab(review)}>Review queue</Link>
+        <Tabs items={[{ href: "/app/incidents", label: "All records", active: !review }, { href: "/app/incidents?view=review", label: "Review queue", active: review }]} />
         {!review && (
           <form className="ml-auto flex flex-wrap gap-2">
             <select name="category" aria-label="Cause" defaultValue={params.category ?? ""} className="field w-52"><option value="">All causes</option>{options}</select>
@@ -41,11 +40,13 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
       </div>
 
       {!rows.length ? (
-        <Empty title={review ? "Nothing waiting for review" : "No records match"} body={review ? "Records the model is unsure about appear here." : "Change the filter, or upload a returns file."} />
+        <Empty title={review ? "Nothing waiting for review" : filtered ? "No records match" : "No returns yet"}
+          body={review ? "Records the model is unsure about appear here." : filtered ? "Try another cause or SKU, or clear the filter." : "Upload a returns file and every record appears here with its cause."}
+          href={review || filtered ? undefined : "/app/uploads"} cta="Upload returns" />
       ) : review ? (
         <ul className="grid gap-3">
           {rows.map((r) => (
-            <li key={r.id} className="panel p-4">
+            <li key={r.id} className="panel p-5">
               <p className="text-xs text-muted"><span className="font-mono">{r.order_id ?? "no order ID"}</span> · {r.product ?? r.sku ?? "unknown product"} · {day(r.incident_date)}</p>
               <p className="mt-2 text-sm">{r.reason_raw ?? <span className="text-muted">No reason given</span>}</p>
               {r.notes_raw && <p className="mt-1 text-sm text-muted">Note: {r.notes_raw}</p>}
@@ -70,7 +71,7 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
                 <td className="td"><span className="font-mono text-xs">{r.sku ?? "–"}</span><br /><span className="text-muted">{r.product}</span></td>
                 <td className="td min-w-56">{r.reason_raw}{r.notes_raw && <span className="block text-muted">{r.notes_raw}</span>}</td>
                 <td className="td">
-                  {r.category ? CATEGORIES[r.category] : <span className="text-muted">Not classified</span>}
+                  {r.category ? <span className="inline-flex items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-[3px]" style={{ background: causeColor(r.category) }} />{CATEGORIES[r.category]}</span> : <span className="text-muted">Not classified</span>}
                   <span className="mt-1 block">{r.review_status === "pending" && r.needs_review ? <Badge tone="warn">needs review</Badge> : r.review_status === "corrected" || r.review_status === "confirmed" ? <Badge tone="ok">checked by you</Badge> : null}</span>
                 </td>
                 <td className="td whitespace-nowrap">{money(r.refund_amount)}</td>

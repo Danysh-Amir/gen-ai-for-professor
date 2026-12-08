@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { decideDraft } from "@/app/app/actions";
+import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Empty, Flash, PageHeader, Panel } from "@/components/ui";
 import { dateTime } from "@/lib/format";
@@ -21,9 +22,10 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
           <p className="mb-3 text-sm text-muted">About <Link className="link" href={`/app/findings/${d.findings?.id}`}>{d.findings?.title}</Link> · drafted {dateTime(d.created_at)}</p>
           <form action={decideDraft} className="grid gap-3">
             <input type="hidden" name="draft_id" value={d.id} />
-            <label><span className="label">Message (edit as needed)</span><textarea name="message" rows={8} maxLength={4000} required className="field" defaultValue={d.message} /></label>
+            <label><span className="label">Message (edit as needed)</span><textarea name="message" rows={8} spellCheck maxLength={4000} required className="field" defaultValue={d.message} /></label>
             <label><span className="label">Your note (optional)</span><input name="note" maxLength={500} className="field" /></label>
-            <div className="flex gap-2"><SubmitButton name="decision" value="approved">Approve</SubmitButton><SubmitButton quiet name="decision" value="rejected">Reject</SubmitButton></div>
+            <div className="flex flex-wrap gap-2"><SubmitButton name="decision" value="approved">Approve</SubmitButton><SubmitButton quiet name="decision" value="rejected">Reject</SubmitButton></div>
+            <p className="text-xs text-muted">After you approve, the final text appears below with a copy button, ready to paste into email or WhatsApp.</p>
           </form>
         </Panel>
       ))}
@@ -32,7 +34,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
         <Panel key={d.id}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{d.findings?.title}</span><Badge tone={d.status === "approved" ? "ok" : "neutral"}>{d.status}{d.edited_message ? ", edited" : ""}</Badge></div>
           <p className="mt-1 text-xs text-muted">{dateTime(d.decided_at)}{d.decision_note ? ` · ${d.decision_note}` : ""}</p>
-          <details className="mt-2 text-sm"><summary className="cursor-pointer text-accent">Show message</summary><p className="mt-2 whitespace-pre-wrap select-all">{d.edited_message ?? d.message}</p></details>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer text-accent">Show message</summary><p className="mt-2 whitespace-pre-wrap select-all">{d.edited_message ?? d.message}</p><div className="mt-3"><CopyButton text={d.edited_message ?? d.message} /></div></details>
         </Panel>
       ))}
     </>

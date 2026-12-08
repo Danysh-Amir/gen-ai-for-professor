@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { signOut } from "@/app/auth-actions";
 import { Nav } from "@/components/nav";
 import { Wordmark } from "@/components/site";
@@ -11,37 +12,62 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from("drafts").select("id", { count: "exact", head: true }).eq("user_id", profile.id).eq("status", "pending"),
   ]);
   const usage = usageResult.data as Usage | null;
-  const items = [
-    { href: "/app", label: "Dashboard" },
-    { href: "/app/uploads", label: "Uploads" },
-    { href: "/app/incidents", label: "Returns", count: review.count ?? 0 },
-    { href: "/app/findings", label: "Findings" },
-    { href: "/app/scorecards", label: "Scorecards" },
-    { href: "/app/approvals", label: "Approvals", count: drafts.count ?? 0 },
-    { href: "/app/digests", label: "Weekly summaries" },
-    { href: "/app/settings", label: "Plan and settings" },
-    ...(profile.role === "owner" ? [{ href: "/admin", label: "Owner admin" }] : []),
+  const share = usage ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
+  const groups = [
+    {
+      items: [
+        { href: "/app", label: "Dashboard", icon: "dashboard", exact: true },
+        { href: "/app/incidents?view=review", label: "Review queue", icon: "review", count: review.count ?? 0, urgent: true },
+        { href: "/app/approvals", label: "Approvals", icon: "approvals", count: drafts.count ?? 0 },
+      ],
+    },
+    {
+      title: "Analyse",
+      items: [
+        { href: "/app/incidents", label: "Returns", icon: "returns" },
+        { href: "/app/findings", label: "Findings", icon: "findings" },
+        { href: "/app/scorecards", label: "Scorecards", icon: "scorecards" },
+        { href: "/app/digests", label: "Weekly summaries", icon: "digests" },
+      ],
+    },
+    {
+      title: "Data",
+      items: [
+        { href: "/app/uploads", label: "Uploads", icon: "uploads" },
+        { href: "/app/settings", label: "Plan and settings", icon: "settings" },
+        ...(profile.role === "owner" ? [{ href: "/admin", label: "Owner admin", icon: "admin" }] : []),
+      ],
+    },
   ];
   return (
     <div className="md:flex md:min-h-screen">
-      <aside className="border-b border-line bg-surface p-3 md:w-60 md:shrink-0 md:border-r md:border-b-0">
-        <div className="mb-3 flex items-center justify-between px-1 md:mb-5">
+      <aside className="border-b border-line bg-canvas p-3 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-6 md:border-r md:border-b-0 md:px-3 md:py-4">
+        <div className="mb-3 flex items-center justify-between px-1 md:mb-0">
           <Wordmark href="/app" />
           <form action={signOut} className="md:hidden"><button className="text-sm text-muted">Sign out</button></form>
         </div>
-        <Nav items={items} />
-        <div className="mt-6 hidden border-t border-line px-1 pt-4 text-xs text-muted md:block">
-          <p className="truncate font-medium text-ink">{profile.company || profile.email}</p>
+        <Nav groups={groups} />
+        <div className="mt-auto hidden md:block">
           {usage && (
-            <>
-              <p className="mt-2">{usage.label}: {usage.used} of {usage.limit} records this month</p>
-              <div className="mt-1.5 h-1 rounded bg-line"><div className="h-1 rounded bg-accent" style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} /></div>
-            </>
+            <div className="rounded-xl border border-line bg-surface p-3 text-xs">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-muted">{usage.label}</span>
+                <span className="tnum"><span className="font-semibold text-ink">{usage.used}</span><span className="text-muted"> / {usage.limit}</span></span>
+              </div>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-line-strong">
+                <div className={`h-full rounded-full ${share >= 100 ? "bg-danger" : share >= 80 ? "bg-warn" : "bg-accent"}`} style={{ width: `${share}%` }} />
+              </div>
+              <p className="mt-2 text-muted">records this month</p>
+              {profile.plan !== "growth" && <Link href="/app/settings" className="link mt-2 inline-block font-medium">Upgrade to Growth →</Link>}
+            </div>
           )}
-          <form action={signOut} className="mt-4"><button className="text-sm hover:text-ink">Sign out</button></form>
+          <div className="mt-3 flex items-center justify-between gap-2 px-1 text-xs">
+            <span className="truncate text-muted">{profile.company || profile.email}</span>
+            <form action={signOut}><button className="text-muted transition-colors hover:text-ink">Sign out</button></form>
+          </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-8"><div className="mx-auto max-w-5xl">{children}</div></main>
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10"><div className="mx-auto max-w-5xl">{children}</div></main>
     </div>
   );
 }

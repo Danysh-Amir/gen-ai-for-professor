@@ -19,11 +19,11 @@ export default async function Digests({ searchParams }: { searchParams: Promise<
       <Flash params={await searchParams} />
       {!profile.monitoring_enabled && <Notice tone="warn">Monday summaries are off. <Link href="/app/settings" className="underline">Turn them on in settings.</Link></Notice>}
       {data.length ? data.map((d) => (
-        <Panel key={d.id} title={`${day(d.period_start)} to ${day(d.period_end)}`} action={<Badge>{d.trigger === "schedule" ? "scheduled" : "requested"}</Badge>}>
-          <p className="text-sm">{d.summary}</p>
+        <Panel key={d.id} title={`${day(d.period_start)} to ${day(d.period_end)}`} action={<Badge tone={d.trigger === "schedule" ? "info" : "neutral"}>{d.trigger === "schedule" ? "Monday summary" : "Written on request"}</Badge>}>
+          <p className="text-sm leading-relaxed">{d.summary}</p>
           <p className="mt-3 text-xs text-muted">New records: {d.metrics.this_week?.records} (previous week {d.metrics.previous_week?.records}) · Refund value {money(d.metrics.this_week?.refunds)} · created {dateTime(d.created_at)}</p>
         </Panel>
-      )) : <Empty title="No summaries yet" body="The first one arrives next Monday, or write one now." />}
+      )) : <Empty title="No summaries yet" body={profile.monitoring_enabled ? "The first one arrives next Monday at 09:00, or write one now." : "Monday summaries are off, so none will arrive on their own. Write one now, or turn them on in settings."} />}
     </>
   );
 }
