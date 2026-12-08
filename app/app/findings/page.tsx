@@ -10,6 +10,7 @@ export default async function Findings({ searchParams }: { searchParams: Promise
   const { data, error } = await supabase.from("findings").select("*").eq("user_id", profile.id).limit(200);
   if (error) throw new Error("findings");
   const live = (s: string) => s === "open" || s === "investigating";
+  const today = new Date().toISOString().slice(0, 10);
   const rows = [...data].sort((a, b) => Number(!live(a.status)) - Number(!live(b.status)) || RANK[a.severity] - RANK[b.severity]);
   return (
     <>
@@ -17,14 +18,17 @@ export default async function Findings({ searchParams }: { searchParams: Promise
       <Flash params={await searchParams} />
       {rows.length ? (
         <Panel flush>
-          <Table head={["Severity", "Pattern", "Refund value", "Status", "Updated"]} align={["left", "left", "right", "left", "left"]}>
+          <Table head={["Severity", "Pattern", "Refund value", "Status", "Owner"]} align={["left", "left", "right", "left", "left"]}>
             {rows.map((f) => (
               <tr key={f.id}>
                 <td className="td"><Severity level={f.severity} /></td>
                 <td className="td min-w-64"><Link href={`/app/findings/${f.id}`} className="transition-colors hover:text-accent">{f.title}</Link>{f.confidence !== f.severity && <span className="mt-0.5 block text-xs text-muted">{f.confidence} confidence</span>}</td>
                 <td className="td text-right whitespace-nowrap">{money(f.metrics?.refunds)}</td>
                 <td className="td"><Badge tone={f.status === "open" ? "neutral" : f.status === "investigating" ? "info" : f.status === "resolved" ? "ok" : "neutral"}>{f.status}</Badge></td>
-                <td className="td whitespace-nowrap">{day(f.updated_at)}</td>
+                <td className="td whitespace-nowrap">
+                  {f.owner ? <span>{f.owner}</span> : <span className="text-muted">Unassigned</span>}
+                  {f.due_date && <span className={`mt-0.5 block text-xs ${f.due_date < today && live(f.status) ? "text-danger" : "text-muted"}`}>{f.due_date < today && live(f.status) ? "Overdue · " : "Due "}{day(f.due_date)}</span>}
+                </td>
               </tr>
             ))}
           </Table>

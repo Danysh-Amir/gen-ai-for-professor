@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CATEGORIES, FIELDS } from "@/lib/format";
 import { callEngine, EngineError } from "@/lib/n8n";
+import { planById } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
 // Every action re-checks the session; row level security backs it up.
@@ -184,8 +185,18 @@ export async function updateFinding(form: FormData) {
   const id = String(form.get("finding_id"));
   const status = String(form.get("status"));
   if (!["open", "resolved", "dismissed"].includes(status)) go(`/app/findings/${id}`, "Unknown status.");
+  const { data: current } = await supabase.from("findings").select("acted_at").eq("id", id).eq("user_id", profile.id).single();
+  const note = String(form.get("action_note") ?? "").trim().slice(0, 600) || null;
+  const due = String(form.get("due_date") ?? "");
+  const now = new Date().toISOString();
   const { error } = await supabase.from("findings")
-    .update({ status, action_note: String(form.get("action_note") ?? "").slice(0, 600) || null, updated_at: new Date().toISOString() })
+    .update({
+      status, action_note: note, updated_at: now,
+      owner: String(form.get("owner") ?? "").trim().slice(0, 80) || null,
+      due_date: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+      // The first time an action is written down starts the before-and-after comparison.
+      acted_at: current?.acted_at ?? (note ? now : null),
+    })
     .eq("id", id).eq("user_id", profile.id);
   if (error) go(`/app/findings/${id}`, "The change could not be saved. Please try again.");
   go(`/app/findings/${id}`, "Saved.", "notice");
@@ -204,11 +215,12 @@ export async function decideDraft(form: FormData) {
 
 export async function changePlan(form: FormData) {
   const { supabase } = await requireUser();
-  const plan = String(form.get("plan"));
-  const { error } = await supabase.rpc("change_plan", { new_plan: plan });
+  const plan = planById(String(form.get("plan")));
+  if (!plan || !plan.selfServe) go("/app/settings", "That plan is set up on a call. Use Book a call.");
+  const { error } = await supabase.rpc("change_plan", { new_plan: plan.id });
   if (error) go("/app/settings", "The plan could not be changed. Please try again.");
   revalidatePath("/app", "layout");
-  go("/app/settings", plan === "growth" ? "You are on Growth. Test checkout: no money was taken." : "You are on Starter.", "notice");
+  go("/app/settings", plan.price ? `You are on ${plan.name}. Test checkout: no money was taken.` : `You are on ${plan.name}.`, "notice");
 }
 
 export async function saveSettings(form: FormData) {
@@ -244,4 +256,22 @@ export async function digestNow() {
   }
   await settle(async () => (await count()) > before);
   go("/app/digests", "Summary requested. If it is not listed yet, refresh in a minute.", "notice");
+}
+
+const clamp = (v: FormDataEntryValue | null, lo: number, hi: number, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+
+export async function saveRules(form: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("save_rule_settings", {
+    p_min_records: Math.round(clamp(form.get("min_records"), 2, 50, 4)),
+    p_sku_share_pct: Math.round(clamp(form.get("sku_share_pct"), 10, 90, 40)),
+    p_vendor_rate_pct: Math.round(clamp(form.get("vendor_rate_pct"), 1, 90, 20)),
+    p_vendor_min_price: clamp(form.get("vendor_min_price"), 0, 10_000_000, 1000),
+  });
+  if (error) go("/app/settings#rules", "The rules could not be saved. Please try again.");
+  revalidatePath("/app", "layout");
+  go("/app/settings#rules", "Rules saved. Findings and scorecards were recalculated.", "notice");
 }

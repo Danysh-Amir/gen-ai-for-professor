@@ -5,16 +5,17 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { Columns } from "@/components/charts";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel, Severity, Table } from "@/components/ui";
-import { CATEGORIES, causeColor, dateTime, day, monthLabel, money, PARTY_NAMES } from "@/lib/format";
+import { CATEGORIES, causeColor, dateTime, day, monthLabel, money, num, PARTY_NAMES } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 export const maxDuration = 60;
 
 const PARTY: Record<string, string> = { sku: "sku", vendor: "vendor_ref", rider: "rider_ref", customer: "customer_ref", category: "category" };
 
-function measured(f: { rule: string; party_type: string; metrics: { matching: number; total: number } }) {
+function measured(f: { rule: string; party_type: string; metrics: { matching: number; total: number; avg_price?: number } }) {
   const { matching, total } = f.metrics;
   if (f.rule === "sudden_change") return `${matching} records in the latest 30 days of data, against ${total} in the 30 days before.`;
+  if (f.rule === "vendor_price_band") return `${matching} of this vendor's ${total} orders were returned (${Math.round((100 * matching) / total)}%), at an average item price of ${num(f.metrics.avg_price ?? 0)}. Both are above the limits in Plan and settings.`;
   if (f.rule === "data_mismatch") return `${matching} of ${total} returns with an order ID could not be matched to your orders file. Check that the file covers the same period.`;
   return `${matching} matching records out of ${total} for this ${PARTY_NAMES[f.party_type] ?? f.party_type}.`;
 }
@@ -51,6 +52,20 @@ export default async function Finding({ params, searchParams }: { params: Promis
     .map((key) => [key, (evidence.data ?? []).filter((r) => r[key] == null).length] as const).filter(([, n]) => n > 0);
   const names: Record<string, string> = { order_id: "order ID", vendor_ref: "vendor", rider_ref: "rider", refund_amount: "refund amount", incident_date: "date" };
 
+  // Before and after the first recorded action: returns in the 30 days before it, and since.
+  const acted = finding.acted_at ? new Date(finding.acted_at) : null;
+  const DAY = 86_400_000;
+  const impact = acted ? (() => {
+    const dates = (history.data ?? []).map((r) => new Date(`${r.incident_date}T00:00:00Z`).getTime());
+    const t = acted.getTime();
+    const before = dates.filter((d) => d >= t - 30 * DAY && d < t).length;
+    const after = dates.filter((d) => d >= t).length;
+    const days = Math.max(1, Math.floor((Date.now() - t) / DAY));
+    return { before, after, days };
+  })() : null;
+  const today = new Date().toISOString().slice(0, 10);
+  const overdue = finding.due_date && finding.due_date < today && (finding.status === "open" || finding.status === "investigating");
+
   return (
     <>
       <p className="mb-3 text-sm text-muted"><Link href="/app/findings" className="transition-colors hover:text-ink">Findings</Link> <span aria-hidden className="text-line-strong">/</span> <span className="text-ink">{finding.party_type === "category" ? CATEGORIES[finding.party_ref] ?? finding.party_ref : finding.party_ref}</span></p>
@@ -85,9 +100,13 @@ export default async function Finding({ params, searchParams }: { params: Promis
         ) : !running && <p className="text-sm text-muted">No report yet. Investigating produces a report and a draft message that waits for your approval.</p>}
       </Panel>
 
-      <Panel title="Record what you did">
-        <form action={updateFinding} className="grid gap-3">
+      <Panel title="Owner and follow-up" action={overdue ? <Badge tone="danger">Overdue since {day(finding.due_date)}</Badge> : finding.due_date ? <Badge>Due {day(finding.due_date)}</Badge> : undefined}>
+        <form action={updateFinding} className="grid gap-4">
           <input type="hidden" name="finding_id" value={finding.id} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label><span className="label">Owner</span><input name="owner" maxLength={80} className="field" defaultValue={finding.owner ?? ""} placeholder="Who is handling this" /></label>
+            <label><span className="label">Due date</span><input type="date" name="due_date" className="field" defaultValue={finding.due_date ?? ""} /></label>
+          </div>
           <label><span className="label">Action taken or note</span><textarea name="action_note" rows={2} maxLength={600} className="field" defaultValue={finding.action_note ?? ""} placeholder="Example: updated the size chart on 3 December" /></label>
           <div className="flex flex-wrap gap-2">
             <SubmitButton quiet name="status" value="open">Keep open</SubmitButton>
@@ -96,6 +115,18 @@ export default async function Finding({ params, searchParams }: { params: Promis
           </div>
         </form>
       </Panel>
+
+      {impact && (
+        <Panel title="Since you acted">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
+            <div className="bg-surface px-4 py-3"><p className="text-xs text-muted">30 days before {day(finding.acted_at)}</p><p className="tnum mt-1 text-2xl font-semibold">{impact.before}</p></div>
+            <div className="bg-surface px-4 py-3"><p className="text-xs text-muted">In the {impact.days} {impact.days === 1 ? "day" : "days"} since</p><p className="tnum mt-1 text-2xl font-semibold">{impact.after}</p></div>
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            All returns for {finding.party_ref}, counted by return date. Upload newer files to fill in the days since; a change on its own does not prove the action caused it.
+          </p>
+        </Panel>
+      )}
 
       {months.size > 1 && (
         <Panel title={`All returns for ${finding.party_type === "category" ? CATEGORIES[finding.party_ref] : finding.party_ref} by month`}>

@@ -38,6 +38,7 @@ export const FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "customer_ref", label: "Customer", hint: "For repeat-claim patterns" },
   { key: "vendor_ref", label: "Vendor", hint: "For vendor scorecards" },
   { key: "rider_ref", label: "Rider or courier", hint: "For delivery scorecards" },
+  { key: "price", label: "Item price", hint: "Selling price, for vendor price-band rules" },
 ];
 
 export const money = (n: number | string | null | undefined) =>

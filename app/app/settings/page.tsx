@@ -1,37 +1,80 @@
-import { changePlan, saveSettings } from "@/app/app/actions";
+import { changePlan, saveRules, saveSettings } from "@/app/app/actions";
+import { RulePresets } from "@/components/rule-presets";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel } from "@/components/ui";
 import { day, num } from "@/lib/format";
-import { PLANS } from "@/lib/plans";
+import { enterpriseMail, PLANS } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
+
+type Rules = { min_records: number; sku_share_pct: number; vendor_rate_pct: number; vendor_min_price: number };
+const DEFAULT_RULES: Rules = { min_records: 4, sku_share_pct: 40, vendor_rate_pct: 20, vendor_min_price: 1000 };
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
-  const { data, error } = await supabase.rpc("usage_summary");
+  const [{ data, error }, { data: saved }] = await Promise.all([
+    supabase.rpc("usage_summary"),
+    supabase.from("rule_settings").select("min_records, sku_share_pct, vendor_rate_pct, vendor_min_price").eq("user_id", profile.id).maybeSingle(),
+  ]);
   if (error) throw new Error("usage");
   const usage = data as Usage;
+  const rules: Rules = saved ? { ...saved, vendor_min_price: Number(saved.vendor_min_price) } : DEFAULT_RULES;
   return (
     <>
       <PageHeader title="Plan and settings" description={profile.email} />
       <Flash params={await searchParams} />
       <Panel title="This month">
-        <p className="text-sm">{num(usage.used)} of {num(usage.limit)} records used on {usage.label}. Resets {day(usage.resets)}.</p>
+        <p className="text-sm">{num(usage.used)} of {num(usage.limit)} records used on {usage.label}. Resets {day(usage.resets)}. Your first sample file does not count.</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line-strong"><div className={`h-full rounded-full ${usage.used >= usage.limit ? "bg-danger" : "bg-accent"}`} style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} /></div>
         {usage.used >= usage.limit && <div className="mt-3"><Notice tone="danger">You have reached your limit. New returns files are blocked until you upgrade or the month resets.</Notice></div>}
       </Panel>
-      <div className="mb-4 grid gap-4 sm:grid-cols-2">
-        {PLANS.map((plan) => (
-          <div key={plan.id} className={`panel p-5 ${profile.plan === plan.id ? "ring-1 ring-accent/40" : ""}`}>
-            <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">{plan.name}</h2>{profile.plan === plan.id && <Badge tone="info">current</Badge>}</div>
-            <p className="mt-1 text-sm text-muted">${plan.price} a month · {num(plan.records)} records{plan.price > 0 && " · test checkout, no money taken"}</p>
-            {profile.plan !== plan.id && (
-              <form action={changePlan} className="mt-3"><input type="hidden" name="plan" value={plan.id} />
-                <SubmitButton quiet={plan.id === "starter"} pending="Changing…">{plan.id === "growth" ? "Upgrade (test checkout)" : "Switch to Starter"}</SubmitButton>
-              </form>
-            )}
-          </div>
-        ))}
+
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {PLANS.map((plan) => {
+          const current = profile.plan === plan.id;
+          return (
+            <div key={plan.id} className={`panel flex flex-col p-5 ${current ? "ring-1 ring-accent/40" : ""}`}>
+              <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{plan.name}</h2>{current && <Badge tone="info">current</Badge>}</div>
+              <p className="mt-1 flex-1 text-sm text-muted">
+                {plan.price == null ? "Custom volume and price" : `$${plan.price} a month · ${num(plan.records)} records`}
+                {!!plan.price && <span className="block text-xs">Test checkout, no money taken</span>}
+              </p>
+              {!current && (plan.selfServe ? (
+                <form action={changePlan} className="mt-3"><input type="hidden" name="plan" value={plan.id} />
+                  <SubmitButton quiet={plan.id === "trial"} pending="Changing…">{plan.id === "trial" ? "Switch to Trial" : `Choose ${plan.name}`}</SubmitButton>
+                </form>
+              ) : <a href={enterpriseMail} className="btn-quiet mt-3">Book a call</a>)}
+            </div>
+          );
+        })}
       </div>
+
+      <section id="rules" className="scroll-mt-6">
+        <Panel title="Flag rules">
+          <p className="mb-4 max-w-2xl text-sm text-muted">
+            The limits that decide when a pattern becomes a finding. Saving recalculates your findings and scorecards straight away.
+            Prices are in the currency of your files.
+          </p>
+          <form action={saveRules} className="grid gap-5">
+            <RulePresets />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label><span className="label">Fewest records for a finding</span>
+                <input type="number" name="min_records" min={2} max={50} defaultValue={rules.min_records} className="field" required />
+                <span className="mt-1 block text-xs text-muted">2 to 50. Lower finds more, with less certainty.</span></label>
+              <label><span className="label">Share of a product&apos;s returns with one cause (%)</span>
+                <input type="number" name="sku_share_pct" min={10} max={90} defaultValue={rules.sku_share_pct} className="field" required />
+                <span className="mt-1 block text-xs text-muted">10 to 90. A product is flagged when one cause reaches this share.</span></label>
+              <label><span className="label">Vendor return rate that is too high (%)</span>
+                <input type="number" name="vendor_rate_pct" min={1} max={90} defaultValue={rules.vendor_rate_pct} className="field" required />
+                <span className="mt-1 block text-xs text-muted">Returned orders as a share of all the vendor&apos;s orders. Needs an orders file.</span></label>
+              <label><span className="label">…for items priced at or above</span>
+                <input type="number" name="vendor_min_price" min={0} step="any" defaultValue={rules.vendor_min_price} className="field" required />
+                <span className="mt-1 block text-xs text-muted">Average item price, from the price column (or the refund amount when there is none).</span></label>
+            </div>
+            <div><SubmitButton pending="Saving and recalculating…">Save rules</SubmitButton></div>
+          </form>
+        </Panel>
+      </section>
+
       <Panel title="Account">
         <form action={saveSettings} className="grid max-w-md gap-4">
           <label><span className="label">Shop or company name</span><input name="company" className="field" defaultValue={profile.company ?? ""} maxLength={80} /></label>
