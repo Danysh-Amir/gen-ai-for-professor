@@ -9,7 +9,8 @@ export default async function Findings({ searchParams }: { searchParams: Promise
   const { supabase, profile } = await requireUser();
   const { data, error } = await supabase.from("findings").select("*").eq("user_id", profile.id).limit(200);
   if (error) throw new Error("findings");
-  const rows = [...data].sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open") || RANK[a.severity] - RANK[b.severity]);
+  const live = (s: string) => s === "open" || s === "investigating";
+  const rows = [...data].sort((a, b) => Number(!live(a.status)) - Number(!live(b.status)) || RANK[a.severity] - RANK[b.severity]);
   return (
     <>
       <PageHeader title="Findings" description="Repeating patterns found by fixed rules over your records. Each links to its evidence." />

@@ -46,7 +46,7 @@ export function Columns({ data, name, highlightMax = true }: { data: Datum[]; na
           <YAxis tick={tick} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip {...tooltip} formatter={(v) => [Number(v), name]} />
           <Bar dataKey="value" maxBarSize={36} radius={[5, 5, 0, 0]} isAnimationActive={false}>
-            {data.map((d) => <Cell key={d.label} fill={highlightMax && d.value === max ? ACCENT : "#3a3c6e"} />)}
+            {data.map((d) => <Cell key={d.label} fill={!highlightMax || d.value === max ? ACCENT : "#3a3c6e"} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>

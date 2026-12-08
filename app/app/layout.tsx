@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/app/auth-actions";
 import { Nav } from "@/components/nav";
 import { Wordmark } from "@/components/site";
@@ -41,12 +42,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   return (
     <div className="md:flex md:min-h-screen">
-      <aside className="border-b border-line bg-canvas p-3 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-6 md:border-r md:border-b-0 md:px-3 md:py-4">
+      <aside className="border-b border-line bg-canvas p-3 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-4">
         <div className="mb-3 flex items-center justify-between px-1 md:mb-0">
           <Wordmark href="/app" />
           <form action={signOut} className="md:hidden"><button className="text-sm text-muted">Sign out</button></form>
         </div>
-        <Nav groups={groups} />
+        <Suspense fallback={<div className="md:flex-1" />}><Nav groups={groups} /></Suspense>
         <div className="mt-auto hidden md:block">
           {usage && (
             <div className="rounded-xl border border-line bg-surface p-3 text-xs">

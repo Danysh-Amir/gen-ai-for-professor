@@ -15,12 +15,12 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
       <PageHeader title="Uploads" description="Every file you have given ReturnSignal, and what happened to it." />
       <Flash params={await searchParams} />
       <Panel title="Add a file">
-        <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
+        <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-start">
           <label><span className="label">File (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="file-drop" /></label>
           <label><span className="label">What is in it</span>
             <select name="kind" className="field"><option value="returns">Returns and refunds</option><option value="orders">All orders (for return rates)</option></select>
           </label>
-          <SubmitButton pending="Uploading and reading…">Upload</SubmitButton>
+          <div className="sm:pt-[26px]"><SubmitButton pending="Uploading and reading…">Upload</SubmitButton></div>
         </form>
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-muted">
           No file to hand? Load a labelled sample:
