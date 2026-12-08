@@ -7,7 +7,7 @@ export type Profile = {
   id: string;
   email: string;
   company: string | null;
-  plan: "starter" | "growth";
+  plan: "trial" | "starter" | "growth" | "enterprise";
   role: "customer" | "owner";
   monitoring_enabled: boolean;
   onboarded_at: string | null;

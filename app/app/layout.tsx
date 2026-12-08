@@ -35,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       title: "Data",
       items: [
         { href: "/app/uploads", label: "Uploads", icon: "uploads" },
+        { href: "/app/connections", label: "Connections", icon: "connections" },
         { href: "/app/settings", label: "Plan and settings", icon: "settings" },
         ...(profile.role === "owner" ? [{ href: "/admin", label: "Owner admin", icon: "admin" }] : []),
       ],
@@ -59,7 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <div className={`h-full rounded-full ${share >= 100 ? "bg-danger" : share >= 80 ? "bg-warn" : "bg-accent"}`} style={{ width: `${share}%` }} />
               </div>
               <p className="mt-2 text-muted">records this month</p>
-              {profile.plan !== "growth" && <Link href="/app/settings" className="link mt-2 inline-block font-medium">Upgrade to Growth →</Link>}
+              {(profile.plan === "trial" || profile.plan === "starter") && <Link href="/app/settings" className="link mt-2 inline-block font-medium">{profile.plan === "trial" ? "Choose a plan →" : "Upgrade to Growth →"}</Link>}
             </div>
           )}
           <div className="mt-3 flex items-center justify-between gap-2 px-1 text-xs">

@@ -9,17 +9,20 @@ const FAQ = [
   ["When does the limit reset?", "On the 1st of each month."],
   ["What happens at the limit?", "New returns files are blocked until the month resets or you upgrade."],
   ["Will I be charged?", "No. This is a student project with a test checkout: upgrading changes your plan, and no money is taken."],
+  ["Does the sample file use my records?", "No. Your first sample upload is free on every plan."],
+  ["Can it connect to my store or CRM?", "Every plan takes CSV and Excel files. Shopify, WooCommerce, Salesforce, HubSpot and courier connections are set up on request for Growth and Enterprise."],
+  ["What does Enterprise include?", "Volume, connections and rules agreed on a call to fit your store. Book a call from this page."],
 ];
 
 export default function Pricing() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-4xl px-5 py-16 sm:py-20">
+      <main className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
         <p className="eyebrow">Pricing</p>
         <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Pay for the records you import. <span className="text-muted">Start free.</span></h1>
         <div className="mt-12"><PricingTable /></div>
-        <section className="mt-20">
+        <section className="mx-auto mt-20 max-w-4xl">
           <h2 className="text-xl font-semibold tracking-tight">Questions</h2>
           <dl className="mt-6 divide-y divide-line border-y border-line">
             {FAQ.map(([q, a]) => (

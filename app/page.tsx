@@ -49,7 +49,7 @@ export default function Home() {
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="btn rounded-full px-5 py-2.5">Create a free account</Link>
               <Link href="/pricing" className="btn-quiet rounded-full px-5 py-2.5">See plans</Link>
-              <span className="text-sm text-muted">Free for 100 records a month</span>
+              <span className="text-sm text-muted">Free trial · no card needed</span>
             </div>
           </div>
 
@@ -126,7 +126,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-4xl px-5 py-24">
+        <section className="mx-auto max-w-6xl px-5 py-24">
           <p className="eyebrow">Plans</p>
           <h2 className="mt-3 mb-12 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Start free. <span className="text-muted">Upgrade when the patterns pay off.</span></h2>
           <PricingTable />
