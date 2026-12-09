@@ -1,5 +1,7 @@
 // Mirrors the plan_limits table; the database is what actually enforces these.
 export const CONTACT_EMAIL = "admin.return.signal@gmail.com";
+/** The 30-minute Google Meet event on the ReturnSignal Calendly account. */
+export const CALENDLY_URL = "https://calendly.com/xcerlerate-ai/30min";
 
 export type Plan = {
   id: "trial" | "starter" | "growth" | "enterprise";

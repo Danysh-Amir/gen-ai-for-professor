@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
@@ -226,12 +227,17 @@ export default function Home() {
           <div data-reveal="scale" className="spot relative overflow-hidden rounded-[28px] border border-line-strong bg-[radial-gradient(90%_140%_at_100%_0%,#1b1d3a_0%,#0b0c0f_60%)] px-6 py-14 sm:px-12">
             <h2 className="max-w-2xl font-display text-[clamp(2rem,5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.04em]">See what your orders really earn.</h2>
             <p className="mt-4 max-w-lg text-muted">Sign up, load the demo store or your own files, and get your first list in a few minutes.</p>
-            <Link href="/signup" data-magnetic className="btn mt-8 inline-flex rounded-full px-6 py-3">Create a free account</Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/signup" data-magnetic className="btn inline-flex rounded-full px-6 py-3">Create a free account</Link>
+              <a href="#contact" data-magnetic className="btn-quiet inline-flex rounded-full px-6 py-3">Book a call</a>
+            </div>
             <div aria-hidden className="pointer-events-none absolute -right-6 bottom-6 hidden gap-3 opacity-80 md:flex">
               {[0, 1, 2, 3].map((i) => <span key={i} className="h-14 w-16 rounded-lg bg-[linear-gradient(180deg,#d6b47e,var(--color-kraft))] shadow-[inset_0_-5px_0_var(--color-kraft-dark)]" style={{ transform: `rotate(${[-8, 4, -3, 7][i]}deg) translateY(${[6, -4, 2, -8][i]}px)` }} />)}
             </div>
           </div>
         </section>
+
+        <Contact />
       </main>
       <SiteFooter />
     </>
