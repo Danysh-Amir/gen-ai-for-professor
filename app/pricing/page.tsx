@@ -20,7 +20,7 @@ export default function Pricing() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
         <p className="eyebrow">Pricing</p>
-        <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Pay for the records you import. <span className="text-muted">Start free.</span></h1>
+        <h1 className="glow-hover mt-3 max-w-2xl text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Pay for the records you import. <span className="text-muted">Start free.</span></h1>
         <div className="mt-12"><PricingTable /></div>
         <section className="mx-auto mt-20 max-w-4xl">
           <h2 className="text-xl font-semibold tracking-tight">Questions</h2>

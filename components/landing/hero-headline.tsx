@@ -53,7 +53,7 @@ export function HeroHeadline({ text }: { text: string }) {
 
   let n = 0;
   return (
-    <h1 ref={ref} aria-label={text} className="hero-type max-w-5xl font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] font-semibold tracking-[-0.045em]">
+    <h1 ref={ref} aria-label={text} className="hero-type glow-hover max-w-5xl font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] font-semibold tracking-[-0.045em]">
       {text.split(" ").map((word, w) => (
         <span key={w} aria-hidden className="word mr-[0.24em] last:mr-0">
           <span style={{ ["--i" as string]: w } as CSSProperties}>
