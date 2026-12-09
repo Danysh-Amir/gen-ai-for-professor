@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Nav groups={[{
           title: "Owner admin",
           items: [
-            { href: "/admin", label: "Customers and failures", icon: "admin", exact: true },
+            { href: "/admin", label: "Business overview", icon: "dashboard", exact: true },
             { href: "/admin/economics", label: "The numbers", icon: "scorecards" },
             { href: "/app", label: "Back to app", icon: "returns", exact: true },
           ],

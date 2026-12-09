@@ -34,7 +34,7 @@ export default async function Connections() {
   const eligible = profile.plan === "growth" || profile.plan === "enterprise";
   return (
     <>
-      <PageHeader title="Connections" description="Every plan works with CSV and Excel files today. Live connections are set up on request for Growth and Enterprise." />
+      <PageHeader title="Connections" description="Every plan works with CSV and Excel files today. Live connections are set up on request for Growth and Pro." />
 
       <Panel title="Files">
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -45,7 +45,7 @@ export default async function Connections() {
 
       {!eligible && (
         <p className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
-          You are on {profile.plan === "trial" ? "Trial" : "Starter"}. Connections are part of Growth and Enterprise. <Link href="/app/settings" className="link">See plans</Link>
+          You are on {profile.plan === "trial" ? "Trial" : "Starter"}. Connections are part of Growth and Pro. <Link href="/app/settings" className="link">See plans</Link>
         </p>
       )}
 
@@ -61,7 +61,7 @@ export default async function Connections() {
                     <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-raised text-[10px] font-bold text-muted ring-1 ring-line-strong">{name.slice(0, 2).toUpperCase()}</span>
                     {name}
                   </span>
-                  {eligible ? <a href={request(name, profile.company)} className="link text-sm">Request</a> : <Badge>Growth and Enterprise</Badge>}
+                  {eligible ? <a href={request(name, profile.company)} className="link text-sm">Request</a> : <Badge>Growth and Pro</Badge>}
                 </li>
               ))}
             </ul>

@@ -1,45 +1,138 @@
+import Link from "next/link";
 import { toggleDrill } from "@/app/admin/actions";
+import { Columns } from "@/components/charts";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel, Stats, Table } from "@/components/ui";
 import { dateTime, day, num } from "@/lib/format";
 import { requireOwner } from "@/lib/session";
 
-type Overview = {
-  customers: { id: string; email: string; company: string | null; plan: string; role: string; created_at: string; records_this_month: number; uploads: number; tokens: number; cost_usd: number; reference_cost_usd: number; failures: number }[];
-  errors: { created_at: string; source: string; node: string | null; message: string; execution_id: string | null; email: string | null }[];
-  failed_jobs: number; running_jobs: number;
+type Customer = {
+  id: string; email: string; company: string | null; plan: string; plan_label: string; price_usd: number; monthly_records: number; role: string;
+  created_at: string; last_active: string; records_month: number; uploads: number; returns: number; sales: number; demo_sales: number;
+  sales_value: number; products: number; findings: number; drafts: number; ai_runs: number; tokens: number; ai_cost: number;
+  ai_cost_month: number; failures: number;
 };
+type Dashboard = {
+  usd_pkr: number;
+  customers: Customer[];
+  ai: { runs: number; errors: number; tokens: number; cost: number; cost_month: number; reference_cost: number };
+  by_workflow: { workflow: string; runs: number; errors: number; tokens: number; cost: number; per_run: number; records: number }[];
+  daily: { day: string; signups: number; runs: number; cost: number; sales: number }[];
+  jobs: { failed: number; running: number; done: number };
+  payments: { count: number; total: number; month: number };
+  plan_events: { created_at: string; email: string; from_plan: string | null; to_plan: string; amount_usd: number; method: string }[];
+  errors: { created_at: string; source: string; node: string | null; message: string; execution_id: string | null; email: string | null }[];
+};
+
+const LABEL: Record<string, string> = { trial: "Trial", starter: "Starter", growth: "Growth", enterprise: "Pro" };
+const WORKFLOW: Record<string, string> = { mapping: "Column matching", classify: "Classification", explain: "Finding explanations", investigate: "Investigation and draft", digest: "Weekly summary" };
 
 export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase } = await requireOwner();
-  const [overview, drill] = await Promise.all([supabase.rpc("admin_overview"), supabase.from("app_settings").select("value").eq("key", "failure_drill").single()]);
-  if (overview.error) throw new Error("admin");
-  const d = overview.data as Overview;
+  const [{ data, error }, drill] = await Promise.all([
+    supabase.rpc("admin_dashboard"),
+    supabase.from("app_settings").select("value").eq("key", "failure_drill").single(),
+  ]);
+  if (error) throw new Error("admin");
+  const d = data as Dashboard;
   const drillOn = drill.data?.value === true;
-  const usd = (n: number) => `$${Number(n).toFixed(4)}`;
+  const fx = Number(d.usd_pkr) || 280;
+  const usd = (n: number, digits = 4) => `$${Number(n).toFixed(digits)}`;
+  const both = (n: number, digits = 4) => <>{usd(n, digits)}<span className="block text-xs text-muted">Rs {(Number(n) * fx).toFixed(2)}</span></>;
+
+  const customers = d.customers.filter((c) => c.role !== "owner");
+  const paying = customers.filter((c) => Number(c.price_usd) > 0);
+  const mrr = paying.reduce((s, c) => s + Number(c.price_usd), 0);
+  const thirty = Date.now() - 30 * 86400000;
+  const newCustomers = customers.filter((c) => new Date(c.created_at).getTime() >= thirty).length;
+  const active = customers.filter((c) => new Date(c.last_active).getTime() >= thirty).length;
+  const failRate = d.ai.runs ? (d.ai.errors / d.ai.runs) * 100 : 0;
+  const perRun = d.ai.runs ? d.ai.cost / d.ai.runs : 0;
+  const byPlan = Object.keys(LABEL).map((p) => ({ plan: p, n: customers.filter((c) => c.plan === p).length }));
+  const short = (s: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${s}T00:00:00Z`));
+
   return (
     <>
-      <PageHeader title="Customers and failures" description="Visible only to the owner account." />
+      <PageHeader eyebrow="Owner" title="Business overview" description="Every account, what each one uses, what each costs you in AI calls, plan changes and failures. Visible only to the owner account.">
+        <Link href="/admin/economics" className="btn-quiet">The numbers</Link>
+      </PageHeader>
       <Flash params={await searchParams} />
       {drillOn && <Notice tone="danger">Failure drill is on. Every analysis and investigation fails until you turn it off.</Notice>}
+
       <Stats items={[
-        { label: "Accounts", value: num(d.customers.length) },
-        { label: "Records this month", value: num(d.customers.reduce((s, c) => s + c.records_this_month, 0)) },
-        { label: "Failed runs", value: num(d.failed_jobs) },
-        { label: "Running now", value: num(d.running_jobs) },
+        { label: "Customer accounts", value: num(customers.length), note: `${newCustomers} new · ${active} active in 30 days` },
+        { label: "Paying customers", value: num(paying.length), note: `$${mrr.toFixed(0)} a month on paid plans · ${d.payments.count} test payments, $${Number(d.payments.total).toFixed(0)}` },
+        { label: "AI cost this month", value: usd(d.ai.cost_month, 4), note: `Rs ${(d.ai.cost_month * fx).toFixed(2)} · ${usd(d.ai.cost, 4)} all time` },
+        { label: "Failed AI runs", value: `${failRate.toFixed(1)}%`, note: `${d.ai.errors} of ${num(d.ai.runs)} runs · ${d.jobs.failed} failed jobs` },
       ]} />
-      <Panel title="Accounts" flush>
-        <Table head={["Account", "Plan", "Signed up", "Records (month)", "Uploads", "Tokens", "AI cost billed", "At reference price", "Failures"]}>
-          {d.customers.map((c) => (
-            <tr key={c.id}>
-              <td className="td">{c.email}<span className="block text-muted">{c.company}</span>{c.role === "owner" && <Badge tone="info">owner</Badge>}</td>
-              <td className="td">{c.plan}</td><td className="td whitespace-nowrap">{day(c.created_at)}</td>
-              <td className="td">{num(c.records_this_month)}</td><td className="td">{num(c.uploads)}</td><td className="td">{num(c.tokens)}</td>
-              <td className="td">{usd(c.cost_usd)}</td><td className="td">{usd(c.reference_cost_usd)}</td><td className="td">{num(c.failures)}</td>
-            </tr>
-          ))}
+      <Stats items={[
+        { label: "Returns analysed", value: num(customers.reduce((s, c) => s + Number(c.returns), 0)), note: `${num(customers.reduce((s, c) => s + Number(c.uploads), 0))} uploads` },
+        { label: "Sales recorded", value: num(customers.reduce((s, c) => s + Number(c.sales), 0)), note: `$${num(customers.reduce((s, c) => s + Number(c.sales_value), 0), 0)} delivered value, demo data excluded` },
+        { label: "Average AI cost per run", value: usd(perRun, 5), note: `Rs ${(perRun * fx).toFixed(3)} · ${num(d.ai.tokens)} tokens in total` },
+        { label: "Findings and drafts", value: num(customers.reduce((s, c) => s + Number(c.findings), 0)), note: `${num(customers.reduce((s, c) => s + Number(c.drafts), 0))} drafts written for approval` },
+      ]} />
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Sign-ups, last 30 days"><Columns name="Sign-ups" highlightMax={false} data={d.daily.map((x) => ({ label: short(x.day), value: Number(x.signups) }))} /></Panel>
+        <Panel title="AI runs, last 30 days"><Columns name="AI runs" highlightMax={false} data={d.daily.map((x) => ({ label: short(x.day), value: Number(x.runs) }))} /></Panel>
+      </div>
+
+      <Panel title="Customers" flush action={<span className="text-xs text-muted">margin = plan price minus this month&apos;s AI cost</span>}>
+        <Table head={["Account", "Plan", "Joined · last active", "Records this month", "Returns · uploads", "Sales recorded", "AI runs", "AI cost", "Margin this month", "Failures"]}
+          align={["left", "left", "left", "right", "right", "right", "right", "right", "right", "right"]}>
+          {d.customers.map((c) => {
+            const margin = Number(c.price_usd) - Number(c.ai_cost_month);
+            const share = c.monthly_records ? (c.records_month / c.monthly_records) * 100 : 0;
+            return (
+              <tr key={c.id}>
+                <td className="td"><span className="break-all">{c.email}</span>{c.company && <span className="block text-xs text-muted">{c.company}</span>}{c.role === "owner" && <Badge tone="info">owner</Badge>}</td>
+                <td className="td">{LABEL[c.plan] ?? c.plan}<span className="block text-xs text-muted">${Number(c.price_usd).toFixed(0)}/mo</span></td>
+                <td className="td whitespace-nowrap text-sm">{day(c.created_at)}<span className="block text-xs text-muted">{dateTime(c.last_active)}</span></td>
+                <td className={`td tnum text-right ${share >= 100 ? "text-danger" : share >= 80 ? "text-warn" : ""}`}>{num(c.records_month)}<span className="block text-xs text-muted">of {c.monthly_records >= 1000000 ? "no limit" : num(c.monthly_records)}</span></td>
+                <td className="td tnum text-right">{num(c.returns)}<span className="block text-xs text-muted">{num(c.uploads)} uploads</span></td>
+                <td className="td tnum text-right">{num(c.sales)}<span className="block text-xs text-muted">{c.demo_sales ? `+${num(c.demo_sales)} demo` : `${num(c.products)} products`}</span></td>
+                <td className="td tnum text-right">{num(c.ai_runs)}<span className="block text-xs text-muted">{num(c.tokens)} tokens</span></td>
+                <td className="td tnum text-right">{both(c.ai_cost)}</td>
+                <td className={`td tnum text-right ${margin < 0 ? "text-danger" : ""}`}>{Number(c.price_usd) > 0 ? usd(margin, 2) : <span className="text-muted">free plan</span>}</td>
+                <td className={`td tnum text-right ${c.failures ? "text-danger" : "text-muted"}`}>{num(c.failures)}</td>
+              </tr>
+            );
+          })}
         </Table>
       </Panel>
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <Panel title="AI cost by step" flush>
+            {d.by_workflow.length ? (
+              <Table head={["Step", "Runs", "Records", "Tokens", "Cost", "Per run"]} align={["left", "right", "right", "right", "right", "right"]}>
+                {d.by_workflow.map((w) => (
+                  <tr key={w.workflow}>
+                    <td className="td">{WORKFLOW[w.workflow] ?? w.workflow}{w.errors > 0 && <span className="block text-xs text-danger">{w.errors} failed</span>}</td>
+                    <td className="td tnum text-right">{num(w.runs)}</td><td className="td tnum text-right">{num(w.records)}</td>
+                    <td className="td tnum text-right">{num(w.tokens)}</td><td className="td tnum text-right">{both(w.cost)}</td><td className="td tnum text-right">{usd(w.per_run, 5)}</td>
+                  </tr>
+                ))}
+              </Table>
+            ) : <p className="p-5 text-sm text-muted">No AI runs recorded yet.</p>}
+          </Panel>
+        </div>
+        <div className="lg:col-span-2">
+          <Panel title="Customers by plan">
+            <ul className="space-y-2 text-sm">{byPlan.map((p) => <li key={p.plan} className="flex justify-between gap-3"><span>{LABEL[p.plan]}</span><span className="tnum text-muted">{p.n}</span></li>)}</ul>
+          </Panel>
+          <Panel title="Plan changes" flush>
+            {d.plan_events.length ? (
+              <ul className="divide-y divide-line text-sm">
+                {d.plan_events.slice(0, 8).map((e, i) => (
+                  <li key={i} className="px-5 py-2.5"><span className="break-all">{e.email}</span><span className="block text-xs text-muted">{LABEL[e.from_plan ?? ""] ?? e.from_plan} → {LABEL[e.to_plan] ?? e.to_plan} · {Number(e.amount_usd) > 0 ? `$${Number(e.amount_usd).toFixed(0)} test payment` : "downgrade"} · {dateTime(e.created_at)}</span></li>
+                ))}
+              </ul>
+            ) : <p className="p-5 text-sm text-muted">No plan changes yet.</p>}
+          </Panel>
+        </div>
+      </div>
+
       <Panel title="Recent failures" flush>
         {d.errors.length ? (
           <Table head={["When", "Where", "Account", "Technical message", "Execution"]}>

@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { changePlan, saveRules, saveSettings } from "@/app/app/actions";
 import { RulePresets } from "@/components/rule-presets";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel } from "@/components/ui";
 import { day, num } from "@/lib/format";
-import { enterpriseMail, PLANS } from "@/lib/plans";
+import { checkoutHref, PLANS } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
 type Rules = { min_records: number; sku_share_pct: number; vendor_rate_pct: number; vendor_min_price: number };
@@ -35,14 +36,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <div key={plan.id} className={`panel flex flex-col p-5 ${current ? "ring-1 ring-accent/40" : ""}`}>
               <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{plan.name}</h2>{current && <Badge tone="info">current</Badge>}</div>
               <p className="mt-1 flex-1 text-sm text-muted">
-                {plan.price == null ? "Custom volume and price" : `$${plan.price} a month · ${num(plan.records)} records`}
-                {!!plan.price && <span className="block text-xs">Test checkout, no money taken</span>}
+                {`$${plan.price} a month · ${plan.records == null ? "no practical limit" : `${num(plan.records)} records`}`}
+                {!!plan.price && <span className="block text-xs">{plan.byRequest ? "On request · test checkout, no money taken" : "Test checkout, no money taken"}</span>}
               </p>
-              {!current && (plan.selfServe ? (
+              {!current && (plan.price === 0 ? (
                 <form action={changePlan} className="mt-3"><input type="hidden" name="plan" value={plan.id} />
-                  <SubmitButton quiet={plan.id === "trial"} pending="Changing…">{plan.id === "trial" ? "Switch to Trial" : `Choose ${plan.name}`}</SubmitButton>
+                  <SubmitButton quiet pending="Changing…">Switch to Trial</SubmitButton>
                 </form>
-              ) : <a href={enterpriseMail} className="btn-quiet mt-3">Book a call</a>)}
+              ) : <Link href={checkoutHref(plan.id)} className={`${plan.byRequest ? "btn-quiet" : "btn"} mt-3`}>{plan.byRequest ? `Request ${plan.name}` : `Choose ${plan.name}`}</Link>)}
             </div>
           );
         })}

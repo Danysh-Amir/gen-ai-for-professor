@@ -10,8 +10,8 @@ const FAQ = [
   ["What happens at the limit?", "New returns files are blocked until the month resets or you upgrade."],
   ["Will I be charged?", "No. This is a student project with a test checkout: upgrading changes your plan, and no money is taken."],
   ["Does the sample file use my records?", "No. Your first sample upload is free on every plan."],
-  ["Can it connect to my store or CRM?", "Every plan takes CSV and Excel files. Shopify, WooCommerce, Salesforce, HubSpot and courier connections are set up on request for Growth and Enterprise."],
-  ["What does Enterprise include?", "Volume, connections and rules agreed on a call to fit your store. Book a call from this page."],
+  ["Can it connect to my store or CRM?", "Every plan takes CSV and Excel files. Shopify, WooCommerce, Salesforce, HubSpot and courier connections are set up on request for Growth and Pro."],
+  ["How do I get Pro?", "Press Request Pro. While we are in test mode there is no payment gateway: the request page has a Payment confirmed button that switches your account to Pro straight away, and nothing is charged."],
 ];
 
 export default function Pricing() {
