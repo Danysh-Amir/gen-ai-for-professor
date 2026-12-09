@@ -78,7 +78,7 @@ export default function Home() {
             </p>
             <h1 className="mt-7 max-w-5xl font-display text-[clamp(2.6rem,7vw,5.25rem)] leading-[0.98] font-semibold tracking-[-0.045em]" aria-label={HEADLINE}>
               {HEADLINE.split(" ").map((w, i) => (
-                <span key={i} aria-hidden className="word"><span style={{ ["--i" as string]: i } as CSSProperties}>{w}</span>{" "}</span>
+                <span key={i} aria-hidden className="word mr-[0.24em] last:mr-0"><span style={{ ["--i" as string]: i } as CSSProperties}>{w}</span></span>
               ))}
             </h1>
             <p className="hero-rise mt-7 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl" style={{ animationDelay: "200ms" }}>
