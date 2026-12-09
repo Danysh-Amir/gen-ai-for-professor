@@ -4,8 +4,9 @@ export const CONTACT_EMAIL = "admin.return.signal@gmail.com";
 export type Plan = {
   id: "trial" | "starter" | "growth" | "enterprise";
   name: string;
-  price: number | null; // null: agreed on a call
-  records: number | null;
+  price: number;
+  records: number | null; // null: no practical limit
+  byRequest?: boolean; // unlocked through the request and test checkout, not the normal plan switch
   summary: string;
   includes: string[];
   selfServe: boolean;
@@ -28,11 +29,11 @@ export const PLANS: Plan[] = [
     includes: ["5,000 return records a month", "Everything in Starter", "Price-band rules per vendor", "Store and CRM connections on request", "Before-and-after tracking on every fix"],
   },
   {
-    id: "enterprise", name: "Enterprise", price: null, records: null, selfServe: false,
-    summary: "For large catalogues, several stores or custom data.",
-    includes: ["Volume to fit your store", "Connections to your store, CRM and couriers", "Cash-on-delivery refusal risk (on the roadmap)", "Rules tuned to your categories", "A named contact"],
+    id: "enterprise", name: "Pro", price: 99, records: null, selfServe: true, byRequest: true,
+    summary: "For large catalogues, several stores or custom data. Available on request.",
+    includes: ["No practical record limit", "Everything in Growth", "Connections to your store, CRM and couriers set up for you", "Rules tuned to your categories", "A named contact"],
   },
 ];
 
 export const planById = (id: string) => PLANS.find((p) => p.id === id);
-export const enterpriseMail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("ReturnSignal Enterprise")}&body=${encodeURIComponent("Hi, we would like to talk about ReturnSignal Enterprise.\n\nStore name:\nOrders per month:\nStore platform and CRM:\nBest time for a call:")}`;
+export const checkoutHref = (id: Plan["id"]) => `/app/checkout?plan=${id}`;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { enterpriseMail, PLANS } from "@/lib/plans";
+import { checkoutHref, PLANS } from "@/lib/plans";
 
 export function PricingTable() {
   return (
@@ -14,10 +14,10 @@ export function PricingTable() {
             </div>
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.summary}</p>
             <p className="tnum mt-5 text-4xl font-semibold tracking-[-0.03em]">
-              {plan.price == null ? "Custom" : `$${plan.price}`}
-              {plan.price != null && <span className="text-sm font-normal tracking-normal text-muted"> / month</span>}
+              ${plan.price}
+              <span className="text-sm font-normal tracking-normal text-muted"> / month</span>
             </p>
-            <p className="mt-1 h-4 text-xs text-muted">{plan.price ? "Test checkout · no money is taken" : plan.price === 0 ? "No card needed" : "Agreed on a call"}</p>
+            <p className="mt-1 h-4 text-xs text-muted">{plan.byRequest ? "On request · test checkout, no money taken" : plan.price ? "Test checkout · no money is taken" : "No card needed"}</p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {plan.includes.map((line) => (
                 <li key={line} className="flex items-start gap-2.5">
@@ -26,10 +26,10 @@ export function PricingTable() {
                 </li>
               ))}
             </ul>
-            {plan.selfServe ? (
-              <Link href="/signup" className={`${featured ? "btn" : "btn-quiet"} mt-6`}>{plan.price ? "Start on Trial, upgrade any time" : "Start free"}</Link>
+            {plan.byRequest ? (
+              <Link href={checkoutHref(plan.id)} className="btn-quiet mt-6">Request {plan.name}</Link>
             ) : (
-              <a href={enterpriseMail} className="btn-quiet mt-6">Book a call</a>
+              <Link href="/signup" className={`${featured ? "btn" : "btn-quiet"} mt-6`}>{plan.price ? "Start on Trial, upgrade any time" : "Start free"}</Link>
             )}
           </div>
         );

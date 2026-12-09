@@ -216,11 +216,13 @@ export async function decideDraft(form: FormData) {
 export async function changePlan(form: FormData) {
   const { supabase } = await requireUser();
   const plan = planById(String(form.get("plan")));
-  if (!plan || !plan.selfServe) go("/app/settings", "That plan is set up on a call. Use Book a call.");
+  if (!plan) go("/app/settings", "Unknown plan.");
+  const back = plan.price ? `/app/checkout?plan=${plan.id}` : "/app/settings";
+  if (plan.price && form.get("confirmed") !== "yes") go(back, "Confirm the payment to switch plans.");
   const { error } = await supabase.rpc("change_plan", { new_plan: plan.id });
-  if (error) go("/app/settings", "The plan could not be changed. Please try again.");
+  if (error) go(back, "The plan could not be changed. Please try again.");
   revalidatePath("/app", "layout");
-  go("/app/settings", plan.price ? `You are on ${plan.name}. Test checkout: no money was taken.` : `You are on ${plan.name}.`, "notice");
+  go("/app/settings", plan.price ? `Payment confirmed. You are on ${plan.name}. Test mode: no money was taken.` : `You are on ${plan.name}.`, "notice");
 }
 
 export async function saveSettings(form: FormData) {
