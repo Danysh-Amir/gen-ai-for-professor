@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { EMAIL_CODES_ENABLED } from "@/lib/auth-config";
 import { db } from "@/lib/supabase";
 
 const back = (page: string, message: string, kind = "error") => redirect(`/${page}?${kind}=${encodeURIComponent(message)}`);
@@ -54,6 +55,7 @@ const codeShape = z.string().trim().regex(/^\d{6,8}$/, "Enter the code from the 
 const withEmail = (page: string, email: string, extra = "") => `/${page}?email=${encodeURIComponent(email)}${extra}`;
 
 export async function sendLoginCode(form: FormData) {
+  if (!EMAIL_CODES_ENABLED) redirect("/login");
   const parsed = emailOnly.safeParse(Object.fromEntries(form));
   if (!parsed.success) return back("login/code", parsed.error.issues[0].message);
   const supabase = await db();
@@ -75,6 +77,7 @@ export async function verifyCode(form: FormData) {
 }
 
 export async function resendCode(form: FormData) {
+  if (!EMAIL_CODES_ENABLED) redirect("/login");
   const email = String(form.get("email") ?? "").trim();
   const mode = form.get("mode") === "signup" ? "signup" : "login";
   const supabase = await db();
@@ -84,6 +87,7 @@ export async function resendCode(form: FormData) {
 }
 
 export async function sendResetCode(form: FormData) {
+  if (!EMAIL_CODES_ENABLED) redirect("/login");
   const parsed = emailOnly.safeParse(Object.fromEntries(form));
   if (!parsed.success) return back("forgot", parsed.error.issues[0].message);
   const supabase = await db();
