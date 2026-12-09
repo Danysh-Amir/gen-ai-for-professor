@@ -6,8 +6,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "ReturnSignal: find out why orders come back", template: "%s · ReturnSignal" },
-  description: "Upload your returns export. ReturnSignal sorts each return by cause, shows which products, vendors and couriers recur, and drafts the follow-up for you to approve.",
+  title: { default: "ReturnSignal: know what every order really earns", template: "%s · ReturnSignal" },
+  description: "Sales, costs, stock and returns for online shops: true profit per product, COD refusal risk, cash owed by couriers, and stock to order before the next peak.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

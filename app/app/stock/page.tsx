@@ -43,7 +43,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
         { label: "Stock value at cost", value: money(value), note: `${num(items.reduce((s, i) => s + Math.max(0, i.on_hand), 0))} units` },
         { label: "Order now", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).join(", ") : "Nothing will run out within lead time" },
         { label: "Order soon", value: num(items.filter((i) => i.status === "order soon").length), note: "Inside the safety buffer" },
-        { label: "Dead stock", value: money(deadValue), note: `${dead.length} products with no sale in 60 days` },
+        { label: "Dead stock", value: money(deadValue), note: `${dead.length} ${dead.length === 1 ? "product" : "products"} with no sale in 60 days` },
       ]} />
 
       {plan!.seasonal.length > 0 && (
