@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FxLabel } from "@/components/landing/fx";
 import { CALENDLY_URL, CONTACT_EMAIL } from "@/lib/plans";
 
 const EMBED_OPTIONS = "hide_gdpr_banner=1&embed_type=Inline";
@@ -27,8 +28,8 @@ export function Contact() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setOpen(true)} className="scene-btn">Book a 30-minute call</button>
-        <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("ReturnSignal")}`} className="scene-btn-quiet">Email us</a>
+        <button type="button" onClick={() => setOpen(true)} className="scene-btn btn-fx"><FxLabel>Book a 30-minute call</FxLabel></button>
+        <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("ReturnSignal")}`} className="scene-btn-quiet btn-fx"><FxLabel>Email us</FxLabel></a>
       </div>
       <p className="scene-muted mt-6 text-sm">
         {CONTACT_EMAIL}

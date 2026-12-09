@@ -17,6 +17,17 @@ export function MotionRoot() {
     const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
+    // Button floods start where the pointer enters and drain out where it leaves.
+    const flood = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.(".btn-fx") as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--x", `${e.clientX - r.left}px`);
+      el.style.setProperty("--y", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointerover", flood, { passive: true });
+    document.addEventListener("pointerout", flood, { passive: true });
+
     const scenes = q("[data-scene]");
     const setScene = () => {
       const mid = window.innerHeight * 0.5;
@@ -27,7 +38,7 @@ export function MotionRoot() {
 
     if (reduced) {
       window.addEventListener("scroll", setScene, { passive: true });
-      return () => window.removeEventListener("scroll", setScene);
+      return () => { window.removeEventListener("scroll", setScene); document.removeEventListener("pointerover", flood); document.removeEventListener("pointerout", flood); };
     }
 
     const reveals = q("[data-reveal]");
@@ -56,6 +67,8 @@ export function MotionRoot() {
     return () => {
       cancelAnimationFrame(frame);
       io.disconnect();
+      document.removeEventListener("pointerover", flood);
+      document.removeEventListener("pointerout", flood);
       root.classList.remove("motion");
       delete root.dataset.scene;
     };
