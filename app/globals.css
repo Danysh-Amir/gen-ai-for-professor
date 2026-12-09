@@ -120,6 +120,15 @@ html[data-scene="plum"] .scene-root { --scene-bg: #1c1029; --scene-ink: #f3ebff;
 }
 .scene-btn-quiet:hover { background: color-mix(in srgb, var(--scene-ink) 8%, transparent); }
 
+/* Type finishing: balanced headings, no orphans in paragraphs, selection in the scene's colours. */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+.scene-root ::selection { background: color-mix(in srgb, var(--scene-accent) 40%, transparent); color: var(--scene-ink); }
+/* A hairline along the top of the page that fills with scroll, in the scene's accent. */
+.scroll-progress { position: fixed; inset: 0 0 auto 0; z-index: 30; height: 2px; transform-origin: left; transform: scaleX(var(--progress, 0)); background: var(--scene-accent); transition: background-color .9s; pointer-events: none; }
+/* The closing signature: the wordmark set huge and cropped by the page edge. */
+.signature { font-size: clamp(4.5rem, 19vw, 17rem); line-height: .8; letter-spacing: -.06em; color: color-mix(in srgb, var(--scene-ink) 9%, transparent); white-space: nowrap; user-select: none; }
+
 /* The logo's return arrow loops once on hover. */
 .logo-spin { transform-origin: 16px 16px; transform-box: view-box; transition: transform .9s cubic-bezier(.65, 0, .2, 1); }
 .group:hover .logo-spin { transform: rotate(-360deg); }
