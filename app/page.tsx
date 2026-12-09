@@ -87,7 +87,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section data-scene="steel" className="py-32">
+        <section data-scene="steel" className="py-28">
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div data-reveal>
               <h2 className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">Customers write however they like. The AI sorts it out.</h2>
@@ -99,7 +99,7 @@ export default function Home() {
             <div data-reveal style={d(150)}><Sorter /></div>
           </div>
 
-          <div className="mx-auto mt-32 max-w-6xl px-5">
+          <div className="mx-auto mt-28 max-w-6xl px-5">
             <div className="scene-rule border-t" />
             <ol className="mt-14 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(([title, body], i) => (
@@ -116,7 +116,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section data-scene="navy" className="py-32">
+        <section data-scene="navy" className="py-28">
           <div className="mx-auto max-w-6xl px-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <h2 data-reveal className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">What you see each morning</h2>
@@ -154,7 +154,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section data-scene="plum" className="pt-32">
+        <section data-scene="plum" className="pt-24">
           <div className="mx-auto max-w-6xl px-5">
             <h2 data-reveal className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">Start free. Upgrade when it pays for itself.</h2>
             <div data-reveal className="scene-rule mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4">
@@ -173,7 +173,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div id="contact" className="mx-auto mt-40 max-w-6xl scroll-mt-24 px-5 pb-8">
+          <div id="contact" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-5 pb-8">
             <div className="scene-rule border-t pt-24">
               <h2 data-reveal className="font-display text-[clamp(2.5rem,6vw,4.75rem)] leading-[1] font-semibold tracking-[-0.045em]">Talk to us.</h2>
               <p data-reveal className="scene-muted mt-6 max-w-lg leading-relaxed">
@@ -183,6 +183,9 @@ export default function Home() {
             </div>
           </div>
           <SiteFooter />
+          <div aria-hidden className="overflow-hidden px-3 pt-6">
+            <p data-reveal className="signature font-display font-bold">ReturnSignal</p>
+          </div>
         </section>
       </main>
     </div>
