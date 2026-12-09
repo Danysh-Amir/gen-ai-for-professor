@@ -45,11 +45,11 @@ export default function Home() {
       <main className="overflow-x-clip">
         <section className="relative">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-48 mx-auto h-[560px] max-w-5xl rounded-full bg-brand/25 blur-[140px]" />
-          <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-12 sm:pt-24">
+          <div className="relative mx-auto max-w-6xl px-5 pt-14 pb-10 sm:pt-20">
             <p className="hero-rise inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface px-3 py-1 text-xs text-muted">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ok" />For online shops in Pakistan that sell physical products
             </p>
-            <h1 className="hero-rise mt-7 max-w-5xl font-display text-[clamp(2.75rem,8vw,6.25rem)] leading-[0.95] font-semibold tracking-[-0.045em]" style={{ animationDelay: "90ms" }}>
+            <h1 className="hero-rise mt-7 max-w-5xl font-display text-[clamp(2.6rem,7vw,5.25rem)] leading-[0.95] font-semibold tracking-[-0.045em]" style={{ animationDelay: "90ms" }}>
               Every order, followed all the way to the money.
             </h1>
             <p className="hero-rise mt-7 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl" style={{ animationDelay: "200ms" }}>
@@ -98,7 +98,7 @@ export default function Home() {
                 {MARGINS.map((m) => (
                   <li key={m.name} className="grid grid-cols-[8.5rem_1fr_3.5rem] items-center gap-3 text-sm">
                     <span className={m.margin < 0 ? "text-danger" : "text-muted"}>{m.name}</span>
-                    <div className="h-2 rounded-full bg-line">{m.margin > 0 && <GrowBar share={(m.margin / 60) * 100} color="var(--color-accent)" />}</div>
+                    <div className="h-2 rounded-full bg-line">{m.margin > 0 ? <GrowBar share={(m.margin / 60) * 100} color="var(--color-accent)" /> : <div className="h-full w-2 rounded-full bg-danger" />}</div>
                     <span className={`tnum text-right ${m.margin < 0 ? "font-semibold text-danger" : ""}`}>{m.margin}%</span>
                   </li>
                 ))}
@@ -110,7 +110,16 @@ export default function Home() {
               <h3 className="text-sm text-muted">Stock</h3>
               <p className="mt-3 font-display text-2xl leading-snug font-semibold tracking-[-0.02em]">Order 134 black tees today.</p>
               <p className="mt-2 text-sm text-muted">9 days of stock left, and the vendor takes 21 days.</p>
-              <div className="mt-5 h-2 rounded-full bg-line"><GrowBar share={30} color="var(--color-danger)" /></div>
+              <div className="mt-6 space-y-3 text-xs">
+                <div>
+                  <div className="mb-1.5 flex justify-between text-muted"><span>Stock lasts</span><span className="tnum text-danger">9 days</span></div>
+                  <div className="h-2 rounded-full bg-line"><GrowBar share={30} color="var(--color-danger)" /></div>
+                </div>
+                <div>
+                  <div className="mb-1.5 flex justify-between text-muted"><span>Vendor needs</span><span className="tnum">21 days</span></div>
+                  <div className="h-2 rounded-full bg-line"><GrowBar share={70} color="var(--color-muted)" /></div>
+                </div>
+              </div>
               <div className="mt-auto border-t border-line pt-5">
                 <p className="text-sm">Before Eid ul Fitr last year, black tees sold 2.2 times faster.</p>
                 <p className="mt-1 text-sm text-muted">Order about 73 extra by 26 January.</p>

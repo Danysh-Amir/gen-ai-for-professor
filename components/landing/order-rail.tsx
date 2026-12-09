@@ -39,6 +39,17 @@ export function OrderRail() {
       setTotals({ delivered: 72, refused: 14, returned: 14, kept: 1310, lostRefused: 70, lostReturned: 160 });
       return;
     }
+    // Start from a short simulated history, made with the same rules as the live parcels.
+    const seed = { delivered: 0, refused: 0, returned: 0, kept: 0, lostRefused: 0, lostReturned: 0 };
+    for (let i = 0; i < 40; i++) {
+      const p = pick(PRODUCTS);
+      const cod = Math.random() < 0.72;
+      const roll = Math.random();
+      if (cod && roll < 0.17) { seed.refused++; seed.lostRefused += SHIP * 2; }
+      else if (roll > 0.84) { seed.returned++; seed.lostReturned += SHIP * 2 + HANDLING + (Math.random() < 0.5 ? p.cost : 0); }
+      else { seed.delivered++; seed.kept += p.price - p.cost - SHIP; }
+    }
+    setTotals(seed);
     let visible = true;
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.1 });
     if (stage.current) io.observe(stage.current);
@@ -139,7 +150,7 @@ export function OrderRail() {
           <p className={`tnum font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl ${net < 0 ? "text-danger" : ""}`}>{usd(net)}</p>
         </div>
         <p className="max-w-xs text-xs leading-relaxed text-muted">
-          {totals.delivered + totals.refused + totals.returned} orders so far. Refusals and returns took back {usd(totals.lostRefused + totals.lostReturned)} of the {usd(totals.kept)} the delivered ones earned.
+          {totals.delivered + totals.refused + totals.returned} sample orders so far. Refusals and returns took back {usd(totals.lostRefused + totals.lostReturned)} of the {usd(totals.kept)} the delivered ones earned.
         </p>
       </div>
       <p className="sr-only">An animation of sample orders: most are delivered and add profit, some are refused at the door and cost delivery both ways, and some are returned with a cause. A running total shows what the orders really made.</p>

@@ -21,7 +21,7 @@ export function Sorter() {
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState(0);
   const [phase, setPhase] = useState<"typing" | "sorted">("typing");
-  const [done, setDone] = useState<Done[]>([]);
+  const [done, setDone] = useState<Done[]>(() => CASES.slice(-3).reverse().map((c, i) => ({ ...c, key: -i - 10 })));
   const box = useRef<HTMLDivElement>(null);
   const visible = useRef(true);
   const reduced = useRef(false);
@@ -86,7 +86,7 @@ export function Sorter() {
           )}
         </div>
       </div>
-      <ul className="mt-3 space-y-1.5" aria-label="Recently sorted">
+      <ul className="mt-3 min-h-[10.5rem] space-y-1.5" aria-label="Recently sorted">
         {done.map((d) => (
           <li key={d.key} className="slide-in flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm odd:bg-raised/50">
             <span className="min-w-0 truncate text-muted">{d.text}</span>
