@@ -65,7 +65,7 @@ export function Sorter() {
   }, [typed, phase, index, current]);
 
   return (
-    <div ref={box} className="rounded-[24px] border border-line-strong bg-surface p-4 sm:p-6">
+    <div ref={box} className="rounded-[24px] border border-line-strong bg-surface p-4 text-ink shadow-[0_40px_100px_-40px_rgba(14,19,36,0.55)] sm:p-6">
       <div className="rounded-2xl border border-line bg-canvas p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3 text-xs text-muted">
           <span>Return reason, {current.product.toLowerCase()}</span>
@@ -89,7 +89,7 @@ export function Sorter() {
       <ul className="mt-3 min-h-[10.5rem] space-y-1.5" aria-label="Recently sorted">
         {done.map((d) => (
           <li key={d.key} className="slide-in flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm odd:bg-raised/50">
-            <span className="min-w-0 truncate text-muted">{d.text}</span>
+            <span className="min-w-0 truncate text-ink/75">{d.text}</span>
             <span className="flex shrink-0 items-center gap-1.5 text-xs" style={{ color: d.color }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: d.color }} />{d.review ? "To a person" : d.cause}</span>
           </li>
         ))}

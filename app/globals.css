@@ -129,6 +129,32 @@ p { text-wrap: pretty; }
 /* The closing signature: the wordmark set huge and cropped by the page edge. */
 .signature { font-size: clamp(4.5rem, 19vw, 17rem); line-height: .8; letter-spacing: -.06em; color: color-mix(in srgb, var(--scene-ink) 9%, transparent); white-space: nowrap; user-select: none; }
 
+/* Hero headline: after the entrance, a slow wave of weight ripples through the letters.
+   While a mouse is over it, the wave pauses and the motion engine sets each letter's weight. */
+.hero-type .hc { display: inline-block; animation: weight-wave 7s cubic-bezier(.45, 0, .55, 1) infinite; animation-delay: calc(1.6s + var(--n) * 55ms); }
+.hero-type.pressing .hc { animation: none; }
+@keyframes weight-wave { 0%, 14%, 100% { font-weight: 600; } 6% { font-weight: 800; } 10% { font-weight: 450; } }
+
+/* Boxes come alive on hover: accent border, a wash of the scene's accent, a lift and a glow. */
+.tile { transition: transform .45s cubic-bezier(.2, .8, .2, 1), border-color .35s, box-shadow .45s, background-color .35s; }
+.tile:hover {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--scene-accent) 70%, transparent);
+  background-color: color-mix(in srgb, var(--scene-accent) 9%, var(--color-surface));
+  box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--scene-accent) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--scene-accent) 25%, transparent);
+}
+.plan { position: relative; transition: background-color .35s, color .35s; border-radius: 0; }
+.plan::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--scene-accent); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
+.plan:hover { background-color: color-mix(in srgb, var(--scene-accent) 12%, transparent); }
+.plan:hover::before { transform: scaleX(1); }
+.plan:hover p:nth-child(2) { color: var(--scene-accent); }
+.plan p:nth-child(2) { transition: color .35s; }
+@media (min-width: 1024px) { .plan { padding-right: 1.5rem; } .plan:first-child { padding-left: 1.5rem; } }
+.step { border-radius: 1rem; padding: 1.25rem; margin: -1.25rem; transition: background-color .35s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.step:hover { background-color: color-mix(in srgb, var(--scene-accent) 10%, transparent); transform: translateY(-4px); }
+.step > span:first-child { display: inline-block; transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); }
+.step:hover > span:first-child { transform: scale(1.25) rotate(-6deg); }
+
 /* The logo's return arrow loops once on hover. */
 .logo-spin { transform-origin: 16px 16px; transform-box: view-box; transition: transform .9s cubic-bezier(.65, 0, .2, 1); }
 .group:hover .logo-spin { transform: rotate(-360deg); }
@@ -172,4 +198,6 @@ p { text-wrap: pretty; }
   .parcel, .flow-dash, .bump, .slide-in, .pop-in, .hero-rise, .caret::after, .word > span { animation: none !important; }
   .scene-root { transition: none; }
   .btn-fx, .btn-fx::before, .roll > span, .roll::after, .logo-spin { transition: none !important; }
+  .hero-type .hc { animation: none !important; }
+  .tile:hover, .step:hover { transform: none; }
 }

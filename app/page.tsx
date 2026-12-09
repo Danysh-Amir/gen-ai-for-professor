@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
 import { FxLink } from "@/components/landing/fx";
+import { HeroHeadline } from "@/components/landing/hero-headline";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
 import { Sorter } from "@/components/landing/sorter";
@@ -53,11 +54,7 @@ export default function Home() {
 
       <main>
         <section data-scene="night" className="mx-auto max-w-6xl px-5 pt-36 pb-28 sm:pt-44">
-          <h1 className="max-w-5xl font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] font-semibold tracking-[-0.045em]" aria-label={HEADLINE}>
-            {HEADLINE.split(" ").map((w, i) => (
-              <span key={i} aria-hidden className="word mr-[0.24em] last:mr-0"><span style={{ ["--i" as string]: i } as CSSProperties}>{w}</span></span>
-            ))}
-          </h1>
+          <HeroHeadline text={HEADLINE} />
           <div className="hero-rise mt-10 flex flex-wrap items-end justify-between gap-8" style={{ animationDelay: "550ms" }}>
             <p className="scene-muted max-w-md text-lg leading-relaxed">
               Sales, costs, stock and returns for online shops in Pakistan, and a clear list of what to fix first.
@@ -103,7 +100,7 @@ export default function Home() {
             <div className="scene-rule border-t" />
             <ol className="mt-14 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(([title, body], i) => (
-                <li key={title} data-reveal style={d(i * 100)}>
+                <li key={title} data-reveal style={d(i * 100)} className="step">
                   <span className="scene-accent font-display text-5xl font-semibold tracking-[-0.04em]">{i + 1}</span>
                   <h3 className="mt-4 text-lg font-semibold">{title}</h3>
                   <p className="scene-muted mt-2 text-sm leading-relaxed">{body}</p>
@@ -124,7 +121,7 @@ export default function Home() {
             </div>
 
             <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              <article data-reveal className="panel p-7 lg:col-span-2">
+              <article data-reveal className="tile panel p-7 text-ink lg:col-span-2">
                 <h3 className="text-sm text-muted">Profit after delivery, fees and returns</h3>
                 <p className="mt-2 font-display text-5xl font-semibold tracking-[-0.04em]"><CountUp to={60823} prefix="$" /></p>
                 <ul className="mt-8 space-y-3.5">
@@ -139,12 +136,12 @@ export default function Home() {
               </article>
 
               <div className="grid gap-5">
-                <article data-reveal style={d(120)} className="panel p-7">
+                <article data-reveal style={d(120)} className="tile panel p-7 text-ink">
                   <h3 className="text-sm text-muted">Stock</h3>
                   <p className="mt-3 font-display text-2xl leading-snug font-semibold tracking-[-0.02em]">Order 134 black tees today.</p>
                   <p className="mt-2 text-sm text-muted">9 days of stock left. The vendor takes 21.</p>
                 </article>
-                <article data-reveal style={d(220)} className="panel p-7">
+                <article data-reveal style={d(220)} className="tile panel p-7 text-ink">
                   <h3 className="text-sm text-muted">Cash on delivery</h3>
                   <p className="mt-3 font-display text-2xl leading-snug font-semibold tracking-[-0.02em]"><CountUp to={14} /> parcels on the way are likely to be refused.</p>
                   <p className="mt-2 text-sm text-muted">Couriers still owe you <CountUp to={5872} prefix="$" />.</p>
@@ -159,7 +156,7 @@ export default function Home() {
             <h2 data-reveal className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">Start free. Upgrade when it pays for itself.</h2>
             <div data-reveal className="scene-rule mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4">
               {PLANS.map((plan, i) => (
-                <div key={plan.id} className={`scene-rule border-b py-8 lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""}`}>
+                <div key={plan.id} className={`plan scene-rule border-b py-8 lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""}`}>
                   <p className="text-sm font-medium">{plan.name}</p>
                   <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em]">${plan.price}<span className="scene-muted text-base font-normal tracking-normal"> / month</span></p>
                   <p className="scene-muted mt-2 text-sm">{plan.records == null ? "No practical record limit" : `${plan.records.toLocaleString("en-US")} return records a month`}{plan.byRequest ? ", on request" : ""}</p>
