@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CALENDLY_URL, CONTACT_EMAIL } from "@/lib/plans";
 
-const EMBED = `${CALENDLY_URL}?hide_gdpr_banner=1&background_color=0f1012&text_color=edeef0&primary_color=8b8df9`;
+const EMBED_OPTIONS = "hide_gdpr_banner=1&hide_landing_page_details=1&background_color=0f1012&text_color=edeef0&primary_color=8b8df9&embed_type=Inline";
 
 /** Contact options at the end of the landing page: email, or book a call on Calendly without leaving the page. */
 export function Contact() {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
+  // Calendly's inline embed needs to know which site it sits on.
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => { setSrc(`${CALENDLY_URL}?${EMBED_OPTIONS}&embed_domain=${encodeURIComponent(window.location.host)}`); }, []);
   const copy = async () => {
     try { await navigator.clipboard.writeText(CONTACT_EMAIL); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* the mailto link still works */ }
   };
@@ -47,7 +50,7 @@ export function Contact() {
             <span className="font-medium">Choose a time</span>
             <span className="text-xs text-muted">Times are shown in your time zone</span>
           </div>
-          <iframe title="Book a 30-minute call with ReturnSignal" src={EMBED} loading="lazy" className="h-[660px] w-full bg-surface" />
+          {src ? <iframe title="Book a 30-minute call with ReturnSignal" src={src} loading="lazy" className="h-[700px] w-full bg-surface" /> : <div className="h-[700px]" />}
         </div>
       </div>
     </section>
