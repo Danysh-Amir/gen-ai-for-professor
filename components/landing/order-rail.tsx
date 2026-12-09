@@ -99,16 +99,31 @@ export function OrderRail() {
         <span className="rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">Sample orders, not a real shop</span>
       </div>
 
-      <div className="relative h-[330px] sm:h-[360px]" aria-hidden>
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <g fill="none" stroke="var(--color-line-strong)" strokeWidth="0.6" vectorEffect="non-scaling-stroke">
-            <path d="M27 50 H52" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
+      {order && <p key={`m-${order.id}`} className="slide-in truncate border-b border-line px-5 py-2 text-xs text-muted sm:hidden">New order: <span className="text-ink">{order.product}</span>, {order.city}, {order.cod ? "cash on delivery" : "prepaid"}, ${order.price}</p>}
+      <div className="relative h-[300px] [--rail-start:4%] [--rail-fork:22%] [--rail-turn:36%] [--rail-end:50%] sm:h-[360px] sm:[--rail-start:27%] sm:[--rail-fork:52%] sm:[--rail-turn:64%] sm:[--rail-end:71%]" aria-hidden>
+        <svg className="sm:hidden absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <g fill="none">
+            <path d="M4 50 H22" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
+            <path d="M22 50 C28 50 28 20 36 20 H52" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
+            <path d="M22 50 H52" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
+            <path d="M22 50 C28 50 28 80 36 80 H52" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
+          </g>
+          <g fill="none" strokeWidth="1.2" className="flow-dash">
+            <path d="M4 50 H22" stroke="var(--color-muted)" vectorEffect="non-scaling-stroke" opacity=".55" />
+            <path d="M22 50 C28 50 28 20 36 20 H52" stroke="var(--color-ok)" vectorEffect="non-scaling-stroke" opacity=".55" />
+            <path d="M22 50 H52" stroke="var(--color-danger)" vectorEffect="non-scaling-stroke" opacity=".55" />
+            <path d="M22 50 C28 50 28 80 36 80 H52" stroke="var(--color-warn)" vectorEffect="non-scaling-stroke" opacity=".55" />
+          </g>
+        </svg>
+        <svg className="hidden sm:block absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <g fill="none">
+            <path d="M4 50 H52" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
             <path d="M52 50 C58 50 58 20 64 20 H73" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
             <path d="M52 50 H73" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
             <path d="M52 50 C58 50 58 80 64 80 H73" vectorEffect="non-scaling-stroke" strokeWidth="10" stroke="#16181d" />
           </g>
-          <g fill="none" strokeWidth="1.2" vectorEffect="non-scaling-stroke" className="flow-dash">
-            <path d="M27 50 H52" stroke="var(--color-muted)" vectorEffect="non-scaling-stroke" opacity=".5" />
+          <g fill="none" strokeWidth="1.2" className="flow-dash">
+            <path d="M4 50 H52" stroke="var(--color-muted)" vectorEffect="non-scaling-stroke" opacity=".55" />
             <path d="M52 50 C58 50 58 20 64 20 H73" stroke="var(--color-ok)" vectorEffect="non-scaling-stroke" opacity=".55" />
             <path d="M52 50 H73" stroke="var(--color-danger)" vectorEffect="non-scaling-stroke" opacity=".55" />
             <path d="M52 50 C58 50 58 80 64 80 H73" stroke="var(--color-warn)" vectorEffect="non-scaling-stroke" opacity=".55" />
@@ -119,7 +134,7 @@ export function OrderRail() {
           <span key={p.id} className="parcel" style={{ ["--lane" as string]: LANES[p.outcome], ["--dur" as string]: `${DURATION}ms` }} onAnimationEnd={() => land(p)} />
         ))}
 
-        <div className="absolute top-1/2 left-3 w-[24%] min-w-[118px] -translate-y-1/2">
+        <div className="absolute top-1/2 left-3 hidden w-[24%] -translate-y-1/2 sm:block">
           <p className="mb-2 text-xs text-muted">New order</p>
           {order ? (
             <div key={order.id} className="slide-in rounded-xl border border-line-strong bg-raised/90 p-3 text-sm shadow-lg">
@@ -131,13 +146,13 @@ export function OrderRail() {
         </div>
 
         {bins.map((b) => (
-          <div key={b.key} className="absolute right-3 w-[25%] min-w-[118px] -translate-y-1/2" style={{ top: LANES[b.key] }}>
+          <div key={b.key} className="absolute right-2 w-[44%] -translate-y-1/2 sm:right-3 sm:w-[25%]" style={{ top: LANES[b.key] }}>
             <div key={bumped === b.key ? `${b.key}-${totals[b.key]}` : b.key} className={`${bumped === b.key ? "bump" : ""} rounded-xl border bg-surface/90 px-3 py-2`} style={{ borderColor: `color-mix(in srgb, ${b.color} 35%, transparent)` }}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-xs font-medium" style={{ color: b.color }}>{b.title}</span>
                 <span className="tnum text-xs text-muted">{totals[b.key]}</span>
               </div>
-              <p className="tnum mt-0.5 text-lg leading-tight font-semibold">{b.money}</p>
+              <p className="tnum mt-0.5 text-base leading-tight font-semibold sm:text-lg">{b.money}</p>
               <p className="hidden truncate text-[11px] text-muted sm:block">{b.note}</p>
             </div>
           </div>
