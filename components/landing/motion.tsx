@@ -29,6 +29,15 @@ export function MotionRoot() {
       el.style.setProperty("--y", `${e.clientY - r.top}px`);
     };
 
+    // The light behind a heading follows the pointer while it is over the heading.
+    const glow = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.(".glow-hover") as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--gx", `${e.clientX - r.left + 80}px`);
+      el.style.setProperty("--gy", `${e.clientY - r.top + 80}px`);
+    };
+
     let queued = false;
     const update = () => {
       queued = false;
@@ -64,7 +73,9 @@ export function MotionRoot() {
     window.addEventListener("resize", schedule, { passive: true });
     document.addEventListener("pointerover", flood, { passive: true });
     document.addEventListener("pointerout", flood, { passive: true });
+    document.addEventListener("pointermove", glow, { passive: true });
     return () => {
+      document.removeEventListener("pointermove", glow);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       document.removeEventListener("pointerover", flood);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
 import { FxLink } from "@/components/landing/fx";
+import { Heading } from "@/components/landing/heading";
 import { HeroHeadline } from "@/components/landing/hero-headline";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
@@ -87,7 +88,7 @@ export default function Home() {
         <section data-scene="steel" className="py-28">
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div data-reveal>
-              <h2 className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">Customers write however they like. The AI sorts it out.</h2>
+              <Heading text="Customers write however they like. The AI sorts it out." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
               <p className="scene-muted mt-6 max-w-md leading-relaxed">
                 English, Roman Urdu, or barely a word. Each return gets a cause you can act on. Unclear ones go to a person, and instructions hidden in the text are ignored and flagged.
               </p>
@@ -116,7 +117,7 @@ export default function Home() {
         <section data-scene="navy" className="py-28">
           <div className="mx-auto max-w-6xl px-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 data-reveal className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">What you see each morning</h2>
+              <Heading text="What you see each morning" className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
               <span data-reveal className="scene-muted text-sm">Figures from the built-in demo store</span>
             </div>
 
@@ -153,7 +154,7 @@ export default function Home() {
 
         <section data-scene="plum" className="pt-24">
           <div className="mx-auto max-w-6xl px-5">
-            <h2 data-reveal className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.035em]">Start free. Upgrade when it pays for itself.</h2>
+            <Heading text="Start free. Upgrade when it pays for itself." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
             <div data-reveal className="scene-rule mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4">
               {PLANS.map((plan, i) => (
                 <div key={plan.id} className={`plan scene-rule border-b py-8 lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""}`}>
@@ -172,7 +173,7 @@ export default function Home() {
 
           <div id="contact" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-5 pb-8">
             <div className="scene-rule border-t pt-24">
-              <h2 data-reveal className="font-display text-[clamp(2.5rem,6vw,4.75rem)] leading-[1] font-semibold tracking-[-0.045em]">Talk to us.</h2>
+              <Heading text="Talk to us." className="font-display text-[clamp(2.5rem,6vw,4.75rem)] leading-[1] tracking-[-0.045em]" />
               <p data-reveal className="scene-muted mt-6 max-w-lg leading-relaxed">
                 Want Pro, a store or CRM connection, or a walk-through with your own data? Book a call, or email and we will reply within a working day.
               </p>
