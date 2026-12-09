@@ -140,18 +140,21 @@ p { text-wrap: pretty; }
 .tile:hover {
   transform: translateY(-6px);
   border-color: color-mix(in srgb, var(--scene-accent) 70%, transparent);
-  background-color: color-mix(in srgb, var(--scene-accent) 9%, var(--color-surface));
+  background-color: color-mix(in srgb, var(--scene-accent) 14%, var(--color-surface));
+  background-image: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--scene-accent) 28%, transparent), transparent 60%);
   box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--scene-accent) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--scene-accent) 25%, transparent);
 }
+.tile h3 { transition: color .35s; }
+.tile:hover h3 { color: var(--scene-accent); }
 .plan { position: relative; transition: background-color .35s, color .35s; border-radius: 0; }
 .plan::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--scene-accent); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
-.plan:hover { background-color: color-mix(in srgb, var(--scene-accent) 12%, transparent); }
+.plan:hover { background-color: color-mix(in srgb, var(--scene-accent) 18%, transparent); }
 .plan:hover::before { transform: scaleX(1); }
 .plan:hover p:nth-child(2) { color: var(--scene-accent); }
 .plan p:nth-child(2) { transition: color .35s; }
 @media (min-width: 1024px) { .plan { padding-right: 1.5rem; } .plan:first-child { padding-left: 1.5rem; } }
 .step { border-radius: 1rem; padding: 1.25rem; margin: -1.25rem; transition: background-color .35s, transform .45s cubic-bezier(.2, .8, .2, 1); }
-.step:hover { background-color: color-mix(in srgb, var(--scene-accent) 10%, transparent); transform: translateY(-4px); }
+.step:hover { background-color: color-mix(in srgb, var(--scene-accent) 16%, transparent); transform: translateY(-4px); }
 .step > span:first-child { display: inline-block; transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); }
 .step:hover > span:first-child { transform: scale(1.25) rotate(-6deg); }
 
