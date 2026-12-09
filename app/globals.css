@@ -35,6 +35,8 @@
 }
 
 html { color-scheme: dark; }
+/* Glows and scattered words may spill past the edges; never let them add a sideways scrollbar. (clip keeps sticky working.) */
+html, body { overflow-x: clip; }
 /* Scene colours outside the landing page, so hover effects work on every page. */
 :root { --scene-bg: #08090a; --scene-ink: #edeef0; --scene-muted: #9197a1; --scene-line: #1f2125; --scene-accent: #8b8df9; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
