@@ -1,10 +1,31 @@
 import Link from "next/link";
 
+/** The mark: a parcel with a return arrow looping around it. Spins once when the wordmark is hovered. */
+export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden className={className}>
+      <defs>
+        <linearGradient id="rs-mark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#9a9cff" />
+          <stop offset="1" stopColor="#5e6ad2" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#rs-mark)" />
+      <g className="logo-spin">
+        <path d="M23.3 12.2A8 8 0 1 0 24 18.4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M24.4 7.9v4.8h-4.8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <path d="M12.6 14.6 16 12.8l3.4 1.8v3.8L16 20.2l-3.4-1.8z" fill="#fff" />
+      <path d="M12.6 14.6 16 16.4l3.4-1.8M16 16.4v3.8" fill="none" stroke="#5e6ad2" strokeWidth=".9" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Wordmark({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-      <span aria-hidden className="grid h-6 w-6 place-items-center rounded-md bg-brand text-[10px] font-bold text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)_inset]">RS</span>
-      ReturnSignal
+    <Link href={href} className="group inline-flex items-center gap-2.5" aria-label="ReturnSignal home">
+      <LogoMark className="h-7 w-7 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105" />
+      <span className="font-display text-[17px] font-semibold tracking-[-0.03em]">ReturnSignal</span>
     </Link>
   );
 }

@@ -120,6 +120,28 @@ html[data-scene="plum"] .scene-root { --scene-bg: #1c1029; --scene-ink: #f3ebff;
 }
 .scene-btn-quiet:hover { background: color-mix(in srgb, var(--scene-ink) 8%, transparent); }
 
+/* The logo's return arrow loops once on hover. */
+.logo-spin { transform-origin: 16px 16px; transform-box: view-box; transition: transform .9s cubic-bezier(.65, 0, .2, 1); }
+.group:hover .logo-spin { transform: rotate(-360deg); }
+
+/* Button hover: colour floods out from where the pointer enters (and drains out where it leaves),
+   while the label rolls up and a fresh copy rolls in from below. */
+.btn-fx { position: relative; overflow: hidden; isolation: isolate; transition: color .5s cubic-bezier(.7, 0, .2, 1), background-color .9s, border-color .9s, transform .3s ease; }
+.btn-fx::before {
+  content: ""; position: absolute; z-index: -1; left: var(--x, 50%); top: var(--y, 50%); width: 260%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--fx-fill); transform: translate(-50%, -50%) scale(0); transition: transform .65s cubic-bezier(.7, 0, .2, 1);
+}
+.btn-fx:hover::before, .btn-fx:focus-visible::before { transform: translate(-50%, -50%) scale(1); }
+.btn-fx:hover, .btn-fx:focus-visible { color: var(--fx-ink); transform: scale(1.04); }
+.btn-fx:active { transform: scale(.97); }
+.roll { position: relative; display: inline-block; overflow: hidden; height: 1.3em; line-height: 1.3em; white-space: nowrap; vertical-align: top; }
+.roll > span { display: block; transition: transform .55s cubic-bezier(.7, 0, .2, 1); }
+.roll::after { content: attr(data-text); position: absolute; inset: 100% 0 auto 0; transition: transform .55s cubic-bezier(.7, 0, .2, 1); }
+.btn-fx:hover .roll > span, .btn-fx:hover .roll::after, .btn-fx:focus-visible .roll > span, .btn-fx:focus-visible .roll::after { transform: translateY(-100%); }
+.scene-btn.btn-fx { --fx-fill: var(--scene-accent); --fx-ink: var(--scene-bg); }
+.scene-btn-quiet.btn-fx { --fx-fill: var(--scene-ink); --fx-ink: var(--scene-bg); }
+.scene-btn-quiet.btn-fx:hover { background: transparent; border-color: var(--scene-ink); }
+
 /* Kinetic sentence: words fly in from scattered positions as --k goes from 1 to 0. */
 .kw {
   display: inline-block;
@@ -140,4 +162,5 @@ html[data-scene="plum"] .scene-root { --scene-bg: #1c1029; --scene-ink: #f3ebff;
 @media (prefers-reduced-motion: reduce) {
   .parcel, .flow-dash, .bump, .slide-in, .pop-in, .hero-rise, .caret::after, .word > span { animation: none !important; }
   .scene-root { transition: none; }
+  .btn-fx, .btn-fx::before, .roll > span, .roll::after, .logo-spin { transition: none !important; }
 }

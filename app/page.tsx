@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
+import { FxLink } from "@/components/landing/fx";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
 import { Sorter } from "@/components/landing/sorter";
@@ -45,7 +46,7 @@ export default function Home() {
             <Link href="/pricing" className="scene-muted px-1.5 py-1.5 hover:opacity-80">Pricing</Link>
             <a href="#contact" className="scene-muted hidden px-1.5 py-1.5 hover:opacity-80 sm:inline">Contact</a>
             <Link href="/login" className="scene-muted px-1.5 py-1.5 hover:opacity-80">Sign in</Link>
-            <Link href="/signup" className="scene-btn px-4! py-1.5!">Sign up</Link>
+            <FxLink href="/signup" size="sm">Sign up</FxLink>
           </nav>
         </div>
       </header>
@@ -62,8 +63,8 @@ export default function Home() {
               Sales, costs, stock and returns for online shops in Pakistan, and a clear list of what to fix first.
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link href="/signup" className="scene-btn">Create a free account</Link>
-              <Link href="/pricing" className="scene-btn-quiet">See plans</Link>
+              <FxLink href="/signup">Create a free account</FxLink>
+              <FxLink href="/pricing" variant="quiet">See plans</FxLink>
             </div>
           </div>
           <div className="hero-rise mt-20" style={{ animationDelay: "750ms" }}>
@@ -166,8 +167,8 @@ export default function Home() {
               ))}
             </div>
             <div data-reveal className="mt-10 flex flex-wrap items-center gap-3">
-              <Link href="/signup" className="scene-btn">Start free</Link>
-              <Link href="/pricing" className="scene-btn-quiet">Compare plans</Link>
+              <FxLink href="/signup">Start free</FxLink>
+              <FxLink href="/pricing" variant="quiet">Compare plans</FxLink>
               <span className="scene-muted text-sm">Paid plans use a test checkout. No money is taken.</span>
             </div>
           </div>
