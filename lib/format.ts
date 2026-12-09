@@ -39,7 +39,16 @@ export const FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "vendor_ref", label: "Vendor", hint: "For vendor scorecards" },
   { key: "rider_ref", label: "Rider or courier", hint: "For delivery scorecards" },
   { key: "price", label: "Item price", hint: "Selling price, for vendor price-band rules" },
+  { key: "quantity", label: "Quantity", hint: "Units in the order line" },
+  { key: "payment_method", label: "Payment method", hint: "COD or prepaid" },
+  { key: "city", label: "City", hint: "For courier and refusal comparisons" },
+  { key: "outcome", label: "Delivery status", hint: "Delivered, refused, returned or pending" },
+  { key: "shipping_cost", label: "Delivery cost", hint: "What the courier charges you" },
+  { key: "discount", label: "Discount", hint: "" },
 ];
+
+/** Fields only orders files carry. */
+export const ORDER_ONLY = ["quantity", "payment_method", "city", "outcome", "shipping_cost", "discount"];
 
 export const money = (n: number | string | null | undefined) =>
   n == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));

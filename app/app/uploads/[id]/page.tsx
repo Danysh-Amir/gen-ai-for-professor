@@ -5,7 +5,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { SubmitButton } from "@/components/submit-button";
 import { UploadStatus } from "@/components/upload-status";
 import { Badge, Flash, Notice, PageHeader, Panel, Stats, Table } from "@/components/ui";
-import { dateTime, FIELDS, money, num } from "@/lib/format";
+import { dateTime, FIELDS, money, num, ORDER_ONLY } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 export const maxDuration = 60;
@@ -29,7 +29,7 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
   const detail: Detail = upload.ai_mapping ?? {};
   const mapping: Record<string, string> = upload.column_mapping ?? {};
   const issues: Issue[] = upload.validation ?? [];
-  const fields = upload.kind === "orders" ? FIELDS.filter((f) => ["order_id", "sku", "date", "customer_ref", "vendor_ref", "rider_ref"].includes(f.key)) : FIELDS;
+  const fields = upload.kind === "orders" ? FIELDS.filter((f) => ["order_id", "sku", "date", "customer_ref", "vendor_ref", "rider_ref", "price", ...ORDER_ONLY].includes(f.key)) : FIELDS.filter((f) => !ORDER_ONLY.includes(f.key));
 
   return (
     <>

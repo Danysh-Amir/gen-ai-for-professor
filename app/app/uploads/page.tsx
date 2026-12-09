@@ -18,7 +18,7 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
         <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-start">
           <label><span className="label">File (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="file-drop" /></label>
           <label><span className="label">What is in it</span>
-            <select name="kind" className="field"><option value="returns">Returns and refunds</option><option value="orders">All orders (for return rates)</option></select>
+            <select name="kind" className="field"><option value="returns">Returns and refunds</option><option value="orders">Orders and sales (for profit, stock and return rates)</option></select>
           </label>
           <div className="sm:pt-[26px]"><SubmitButton pending="Uploading and reading…">Upload</SubmitButton></div>
         </form>

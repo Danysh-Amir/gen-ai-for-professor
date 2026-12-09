@@ -7,26 +7,45 @@ import { requireUser, type Usage } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, profile } = await requireUser();
-  const [usageResult, review, drafts] = await Promise.all([
+  const [usageResult, review, drafts, plan] = await Promise.all([
     supabase.rpc("usage_summary"),
     supabase.from("incidents").select("id", { count: "exact", head: true }).eq("user_id", profile.id).eq("needs_review", true).eq("review_status", "pending"),
     supabase.from("drafts").select("id", { count: "exact", head: true }).eq("user_id", profile.id).eq("status", "pending"),
+    supabase.rpc("stock_plan"),
   ]);
+  const restock = ((plan.data as { items?: { status: string }[] } | null)?.items ?? []).filter((i) => i.status === "order now").length;
   const usage = usageResult.data as Usage | null;
   const share = usage ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
   const groups = [
     {
       items: [
         { href: "/app", label: "Dashboard", icon: "dashboard", exact: true },
-        { href: "/app/incidents?view=review", label: "Review queue", icon: "review", count: review.count ?? 0, urgent: true },
-        { href: "/app/approvals", label: "Approvals", icon: "approvals", count: drafts.count ?? 0 },
+        { href: "/app/profit", label: "Profit", icon: "profit" },
       ],
     },
     {
-      title: "Analyse",
+      title: "Sell",
       items: [
-        { href: "/app/incidents", label: "Returns", icon: "returns" },
+        { href: "/app/sales", label: "Sales", icon: "sales" },
+        { href: "/app/products", label: "Products", icon: "products" },
+        { href: "/app/stock", label: "Stock", icon: "stock", count: restock ?? 0, urgent: true },
+        { href: "/app/partners", label: "Vendors and couriers", icon: "partners" },
+      ],
+    },
+    {
+      title: "Deliver",
+      items: [
+        { href: "/app/cod", label: "Cash on delivery", icon: "cod" },
+        { href: "/app/couriers", label: "Couriers by city", icon: "couriers" },
+      ],
+    },
+    {
+      title: "Returns",
+      items: [
+        { href: "/app/incidents?view=review", label: "Review queue", icon: "review", count: review.count ?? 0, urgent: true },
         { href: "/app/findings", label: "Findings", icon: "findings" },
+        { href: "/app/approvals", label: "Approvals", icon: "approvals", count: drafts.count ?? 0 },
+        { href: "/app/incidents", label: "All returns", icon: "returns" },
         { href: "/app/scorecards", label: "Scorecards", icon: "scorecards" },
         { href: "/app/digests", label: "Weekly summaries", icon: "digests" },
       ],
@@ -36,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       items: [
         { href: "/app/uploads", label: "Uploads", icon: "uploads" },
         { href: "/app/connections", label: "Connections", icon: "connections" },
+        { href: "/app/costs", label: "Costs", icon: "costs" },
         { href: "/app/settings", label: "Plan and settings", icon: "settings" },
         ...(profile.role === "owner" ? [{ href: "/admin", label: "Owner admin", icon: "admin" }] : []),
       ],

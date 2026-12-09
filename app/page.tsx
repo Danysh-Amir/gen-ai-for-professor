@@ -37,14 +37,14 @@ export default function Home() {
           <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-[480px] max-w-4xl rounded-full bg-brand/20 blur-[120px]" />
           <div className="relative mx-auto max-w-6xl px-5 pt-20 pb-16 sm:pt-28">
             <p className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface px-3 py-1 text-xs text-muted">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ok" />For small online shops that sell physical products
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ok" />For online shops in Pakistan that sell physical products
             </p>
             <h1 className="mt-6 max-w-4xl text-5xl leading-[1.05] font-semibold tracking-[-0.04em] sm:text-7xl">
-              Find out why orders come back.
+              Know what every order really earns.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
-              ReturnSignal reads your returns export, sorts every record by cause, shows which products, vendors and couriers keep recurring,
-              and drafts the follow-up for you to approve.
+              ReturnSignal tracks sales, costs and stock for your online shop, then shows where the money leaks: returns sorted by cause,
+              parcels likely to be refused, cash couriers still owe you, and stock to order before the next Eid or 11.11.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="btn rounded-full px-5 py-2.5">Create a free account</Link>

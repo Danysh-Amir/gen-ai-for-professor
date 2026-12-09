@@ -7,23 +7,28 @@ const RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 export default async function Findings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
-  const { data, error } = await supabase.from("findings").select("*").eq("user_id", profile.id).limit(200);
+  const [{ data, error }, { data: costs }] = await Promise.all([
+    supabase.from("findings").select("*").eq("user_id", profile.id).limit(200),
+    supabase.rpc("finding_money"),
+  ]);
   if (error) throw new Error("findings");
+  const cost = new Map(((costs ?? []) as { finding_id: string; monthly_cost: number; total_cost: number }[]).map((c) => [c.finding_id, c]));
   const live = (s: string) => s === "open" || s === "investigating";
   const today = new Date().toISOString().slice(0, 10);
-  const rows = [...data].sort((a, b) => Number(!live(a.status)) - Number(!live(b.status)) || RANK[a.severity] - RANK[b.severity]);
+  const rows = [...data].sort((a, b) => Number(!live(a.status)) - Number(!live(b.status)) 
+    || Number(cost.get(b.id)?.monthly_cost ?? 0) - Number(cost.get(a.id)?.monthly_cost ?? 0) || RANK[a.severity] - RANK[b.severity]);
   return (
     <>
-      <PageHeader title="Findings" description="Repeating patterns found by fixed rules over your records. Each links to its evidence." />
+      <PageHeader title="Findings" description="Repeating patterns found by fixed rules over your records, ordered by what they cost you each month in refunds, return delivery, handling and written-off stock." />
       <Flash params={await searchParams} />
       {rows.length ? (
         <Panel flush>
-          <Table head={["Severity", "Pattern", "Refund value", "Status", "Owner"]} align={["left", "left", "right", "left", "left"]}>
+          <Table head={["Severity", "Pattern", "Costs a month", "Status", "Owner"]} align={["left", "left", "right", "left", "left"]}>
             {rows.map((f) => (
               <tr key={f.id}>
                 <td className="td"><Severity level={f.severity} /></td>
                 <td className="td min-w-64"><Link href={`/app/findings/${f.id}`} className="transition-colors hover:text-accent">{f.title}</Link>{f.confidence !== f.severity && <span className="mt-0.5 block text-xs text-muted">{f.confidence} confidence</span>}</td>
-                <td className="td text-right whitespace-nowrap">{money(f.metrics?.refunds)}</td>
+                <td className="td text-right whitespace-nowrap"><span className="tnum font-semibold">{money(cost.get(f.id)?.monthly_cost ?? 0)}</span><span className="block text-xs text-muted">{money(cost.get(f.id)?.total_cost ?? f.metrics?.refunds)} in total</span></td>
                 <td className="td"><Badge tone={f.status === "open" ? "neutral" : f.status === "investigating" ? "info" : f.status === "resolved" ? "ok" : "neutral"}>{f.status}</Badge></td>
                 <td className="td whitespace-nowrap">
                   {f.owner ? <span>{f.owner}</span> : <span className="text-muted">Unassigned</span>}

@@ -1,0 +1,112 @@
+import Link from "next/link";
+import { recordStock } from "@/app/app/store-actions";
+import { Field } from "@/components/store";
+import { Badge, Empty, Flash, PageHeader, Panel, Stats, Table, type Tone } from "@/components/ui";
+import { day, money, num } from "@/lib/format";
+import { requireUser } from "@/lib/session";
+
+type Item = {
+  sku: string; name: string; vendor_ref: string | null; on_hand: number; daily: number; lead_time_days: number; safety_days: number;
+  days_cover: number | null; reorder_point: number; suggested_qty: number; status: string; stock_value: number; last_sale: string | null; dead: boolean;
+};
+type Seasonal = { event: string; starts: string; sku: string; name: string; uplift: number; extra_units: number; order_by: string };
+type Plan = { as_of: string; items: Item[]; events: { name: string; starts: string; ends: string }[]; seasonal: Seasonal[] };
+
+const TONE: Record<string, Tone> = { "order now": "danger", "order soon": "warn", ok: "ok", "no recent sales": "neutral", "no sales": "neutral" };
+const daysBetween = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+
+export default async function Stock({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const params = await searchParams;
+  const { supabase } = await requireUser();
+  const { data } = await supabase.rpc("stock_plan");
+  const plan = data as Plan | null;
+  const items = plan?.items ?? [];
+  if (!items.length) {
+    return (
+      <>
+        <PageHeader eyebrow="Hub" title="Stock" description="What you have, how fast it sells, and when to reorder." />
+        <Flash params={params} />
+        <Empty title="No stock tracked yet" body="Add products with their opening stock. Sales take units out automatically; returns in good condition put them back." href="/app/products/new" cta="Add a product" />
+      </>
+    );
+  }
+  const urgent = items.filter((i) => i.status === "order now");
+  const dead = items.filter((i) => i.dead);
+  const value = items.reduce((s, i) => s + Math.max(0, i.stock_value), 0);
+  const deadValue = dead.reduce((s, i) => s + Math.max(0, i.stock_value), 0);
+
+  return (
+    <>
+      <PageHeader eyebrow="Hub" title="Stock" description={`Stock on hand from what you received, minus what went out, plus refused parcels and good-condition returns. Demand is the last 30 days to ${day(plan?.as_of)}.`} />
+      <Flash params={params} />
+      <Stats items={[
+        { label: "Stock value at cost", value: money(value), note: `${num(items.reduce((s, i) => s + Math.max(0, i.on_hand), 0))} units` },
+        { label: "Order now", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).join(", ") : "Nothing will run out within lead time" },
+        { label: "Order soon", value: num(items.filter((i) => i.status === "order soon").length), note: "Inside the safety buffer" },
+        { label: "Dead stock", value: money(deadValue), note: `${dead.length} products with no sale in 60 days` },
+      ]} />
+
+      {plan!.seasonal.length > 0 && (
+        <Panel title="Stock up before the next peak" action={<span className="text-xs text-muted">based on the same event last year</span>}>
+          <ul className="divide-y divide-line">
+            {plan!.seasonal.map((s) => {
+              const left = daysBetween(plan!.as_of, s.order_by);
+              return (
+                <li key={`${s.event}-${s.sku}`} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium"><Link href={`/app/products/${encodeURIComponent(s.sku)}`} className="link">{s.name}</Link> sold {s.uplift}× its normal rate in the three weeks before {s.event} last year.</p>
+                    <p className="mt-0.5 text-xs text-muted">{s.event} starts around {day(s.starts)}. Order about {num(s.extra_units)} extra units by {day(s.order_by)} to have them on the shelf in time.</p>
+                  </div>
+                  <Badge tone={left < 0 ? "danger" : left <= 14 ? "warn" : "info"}>{left < 0 ? `${-left} days late` : `${left} days to order`}</Badge>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      )}
+
+      <Panel title="Restock plan" flush>
+        <Table head={["Product", "On hand", "Sells a day", "Days of cover", "Reorder at", "Suggested order", "Status"]} align={["left", "right", "right", "right", "right", "right", "left"]}>
+          {items.map((i) => (
+            <tr key={i.sku}>
+              <td className="td"><Link href={`/app/products/${encodeURIComponent(i.sku)}`} className="link font-medium">{i.name}</Link><div className="text-xs text-muted">{i.vendor_ref ?? i.sku} · {i.lead_time_days}-day lead time</div></td>
+              <td className={`td tnum text-right ${i.on_hand < 0 ? "text-danger" : ""}`}>{num(i.on_hand)}</td>
+              <td className="td tnum text-right">{num(i.daily, 1)}</td>
+              <td className="td tnum text-right">{i.days_cover == null ? "–" : num(i.days_cover)}</td>
+              <td className="td tnum text-right text-muted">{num(i.reorder_point)}</td>
+              <td className="td tnum text-right font-semibold">{i.suggested_qty > 0 ? num(i.suggested_qty) : "–"}</td>
+              <td className="td"><Badge tone={TONE[i.status] ?? "neutral"}>{i.dead ? "dead stock" : i.status}</Badge></td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+      <p className="mb-6 -mt-2 text-xs text-muted">Suggested order covers lead time, safety days and the next 30 days of sales. Negative stock means sales were recorded before stock was entered.</p>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Record stock">
+          <form action={recordStock} className="grid gap-3 sm:grid-cols-2">
+            <Field label="Product"><select name="sku" required className="field">{items.map((i) => <option key={i.sku} value={i.sku}>{i.name}</option>)}</select></Field>
+            <Field label="Type"><select name="kind" className="field"><option value="received">Received from vendor</option><option value="adjustment">Adjustment</option></select></Field>
+            <Field label="Units"><input name="quantity" type="number" required className="field" /></Field>
+            <Field label="Note"><input name="note" maxLength={200} className="field" /></Field>
+            <div><button className="btn">Record</button></div>
+          </form>
+        </Panel>
+        <Panel title="Coming up">
+          {plan!.events.length ? (
+            <ul className="space-y-2 text-sm">
+              {plan!.events.map((e) => <li key={`${e.name}-${e.starts}`} className="flex justify-between gap-3"><span>{e.name}</span><span className="tnum text-muted">{day(e.starts)}</span></li>)}
+            </ul>
+          ) : <p className="text-sm text-muted">No sales events in the next four months.</p>}
+          <p className="mt-3 text-xs text-muted">Islamic dates are estimates and move by a day or two with the moon sighting.</p>
+        </Panel>
+      </div>
+      {dead.length > 0 && (
+        <Panel title="Dead stock">
+          <p className="mb-3 text-sm text-muted">These have not sold in 60 days. Bundle them, discount them, or return them to the vendor before they tie up more cash.</p>
+          <ul className="space-y-1.5 text-sm">{dead.map((d) => <li key={d.sku} className="flex justify-between gap-3"><Link href={`/app/products/${encodeURIComponent(d.sku)}`} className="link">{d.name}</Link><span className="tnum text-muted">{num(d.on_hand)} units · {money(d.stock_value)} · last sale {d.last_sale ? day(d.last_sale) : "never"}</span></li>)}</ul>
+        </Panel>
+      )}
+    </>
+  );
+}

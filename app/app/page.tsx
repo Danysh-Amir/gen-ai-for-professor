@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CauseBreakdown } from "@/components/causes";
 import { Columns } from "@/components/charts";
 import { Empty, Flash, Notice, Panel, Severity, Stats, Table } from "@/components/ui";
-import { CATEGORIES, monthLabel, money, num } from "@/lib/format";
+import { CATEGORIES, day, monthLabel, money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 type Dashboard = {
@@ -23,18 +23,26 @@ function Initials({ text, i }: { text: string; i: number }) {
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
-  const { data, error } = await supabase.rpc("dashboard_data");
+  const [{ data, error }, { data: findingRows }, { data: costs }, { data: profitData }, { data: planData }, { data: codData }] = await Promise.all([
+    supabase.rpc("dashboard_data"),
+    supabase.from("findings").select("id, title, severity, status, metrics").eq("user_id", profile.id).in("status", ["open", "investigating"]).limit(100),
+    supabase.rpc("finding_money"),
+    supabase.rpc("profit_report", { p_from: null, p_to: null }),
+    supabase.rpc("stock_plan"),
+    supabase.rpc("cod_report"),
+  ]);
   if (error) throw new Error("dashboard");
   const d = data as Dashboard;
-  const { data: findingRows } = await supabase.from("findings").select("id, title, severity, status, metrics").eq("user_id", profile.id)
-    .in("status", ["open", "investigating"]).limit(100);
-  const findings = [...(findingRows ?? [])].sort((a, b) => (RANK[a.severity] ?? 3) - (RANK[b.severity] ?? 3)).slice(0, 5);
+  const cost = new Map(((costs ?? []) as { finding_id: string; monthly_cost: number }[]).map((c) => [c.finding_id, Number(c.monthly_cost)]));
+  const findings = [...(findingRows ?? [])].sort((a, b) => (cost.get(b.id) ?? 0) - (cost.get(a.id) ?? 0) || (RANK[a.severity] ?? 3) - (RANK[b.severity] ?? 3)).slice(0, 5);
+  const store = <StoreStrip profit={profitData as StoreProfit | null} plan={planData as StorePlan | null} cod={codData as StoreCod | null} />;
 
   if (!d.totals.incidents) {
     return (
       <>
         <h1 className="mb-8 text-2xl font-semibold tracking-[-0.02em]">Dashboard</h1>
         <Flash params={await searchParams} />
+        {store}
         <Empty title="No returns analysed yet" body="Upload a returns export, or try the labelled sample file, and your figures appear here."
           href={profile.onboarded_at ? "/app/uploads" : "/app/onboarding"} cta={profile.onboarded_at ? "Upload returns" : "Start set-up"} />
       </>
@@ -61,6 +69,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link href="/app/uploads" className="btn">Upload returns</Link>
       </header>
       <Flash params={await searchParams} />
+      {store}
       {d.totals.unclassified > 0 && <Notice tone="warn">{d.totals.unclassified} records have no category yet. Open the upload and run the analysis again.</Notice>}
       <Stats items={[
         { label: "Return records", value: num(d.totals.incidents), href: "/app/incidents" },
@@ -87,7 +96,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <Link href={`/app/findings/${f.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm transition-colors hover:bg-raised/60">
                   <span className="w-20 shrink-0"><Severity level={f.severity} /></span>
                   <span className="min-w-0 flex-1">{f.title}{f.status === "investigating" && <span className="text-accent"> · investigating</span>}</span>
-                  {f.metrics?.refunds != null && <span className="tnum text-muted">{money(f.metrics.refunds)}</span>}
+                  {cost.get(f.id) ? <span className="tnum text-muted">{money(cost.get(f.id))}/mo</span> : f.metrics?.refunds != null && <span className="tnum text-muted">{money(f.metrics.refunds)}</span>}
                 </Link>
               </li>
             ))}
@@ -114,5 +123,37 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         ) : <p className="p-5 text-sm text-muted">Your files have no SKU column.</p>}
       </Panel>
     </>
+  );
+}
+
+type StoreProfit = { totals: Record<string, number>; fixed_costs: number; has_sales: boolean; products: { sku: string; name: string | null; profit: number }[] };
+type StorePlan = { items: { status: string; name: string }[]; seasonal: { event: string; name: string; order_by: string }[] };
+type StoreCod = { queue: { score: number }[]; cash: { amount: number }[] };
+
+/** One line of store health above the returns analysis: profit, stock, COD and the next seasonal order. */
+function StoreStrip({ profit, plan, cod }: { profit: StoreProfit | null; plan: StorePlan | null; cod: StoreCod | null }) {
+  if (!profit?.has_sales) return null;
+  const t = profit.totals;
+  const urgent = (plan?.items ?? []).filter((i) => i.status === "order now");
+  const risky = (cod?.queue ?? []).filter((q) => q.score >= 30).length;
+  const owed = (cod?.cash ?? []).reduce((s, c) => s + Number(c.amount), 0);
+  const next = plan?.seasonal?.[0];
+  const loser = profit.products.find((p) => p.profit < 0);
+  return (
+    <section className="mb-8">
+      <div className="mb-3 flex items-baseline justify-between gap-3"><h2 className="text-sm font-semibold">Store</h2><Link href="/app/profit" className="link text-xs">Profit report →</Link></div>
+      <Stats items={[
+        { label: "Gross profit", value: money(t.gross_profit), note: `${money(t.revenue)} revenue · ${t.revenue ? ((t.gross_profit / t.revenue) * 100).toFixed(1) : 0}% margin`, href: "/app/profit" },
+        { label: "Lost to returns and refusals", value: money(t.refunds + t.return_cost + t.refused_shipping), note: `${num(t.returns)} returns · ${num(t.refused)} refused` },
+        { label: "Restock now", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).slice(0, 2).join(", ") : "Stock covers lead times", href: "/app/stock" },
+        { label: "COD cash with couriers", value: money(owed), note: `${num(risky)} pending parcels likely to be refused`, href: "/app/cod" },
+      ]} />
+      {(next || loser) && (
+        <ul className="-mt-3 space-y-1.5 text-sm text-muted">
+          {next && <li>Seasonal: order extra <Link href="/app/stock" className="link">{next.name}</Link> by {day(next.order_by)} for {next.event}.</li>}
+          {loser && <li>Margin: <Link href={`/app/products/${encodeURIComponent(loser.sku)}`} className="link">{loser.name ?? loser.sku}</Link> loses money after delivery, fees and returns.</li>}
+        </ul>
+      )}
+    </section>
   );
 }
