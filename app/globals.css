@@ -29,6 +29,9 @@
   --color-cause-other: #4a4e57;
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains);
+  --font-display: var(--font-bricolage);
+  --color-kraft: #c9a46b;
+  --color-kraft-dark: #8f6f3f;
 }
 
 html { color-scheme: dark; }
@@ -64,3 +67,34 @@ tbody tr { transition: background-color 120ms; }
 tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 70%, transparent); }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Landing page motion. Everything here is switched off for people who ask for reduced motion. */
+.parcel {
+  position: absolute; left: 0; top: 0; width: 26px; height: 20px; margin: -10px 0 0 -13px; border-radius: 4px;
+  background: linear-gradient(180deg, #d6b47e, var(--color-kraft)); box-shadow: inset 0 -3px 0 var(--color-kraft-dark), 0 6px 14px -6px rgba(0,0,0,.7);
+  animation: rail var(--dur, 3600ms) cubic-bezier(.45,.05,.35,1) forwards;
+}
+.parcel::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 3px; width: 5px; margin-left: -2.5px; background: rgba(255,255,255,.28); }
+@keyframes rail {
+  0% { left: 27%; top: 50%; opacity: 0; transform: scale(.6); }
+  8% { opacity: 1; transform: scale(1); }
+  46% { left: 52%; top: 50%; }
+  74% { left: 64%; top: var(--lane); }
+  92% { left: 71%; top: var(--lane); opacity: 1; transform: scale(1); }
+  100% { left: 73%; top: var(--lane); opacity: 0; transform: scale(.5); }
+}
+.flow-dash { stroke-dasharray: 4 7; animation: flow 1.1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -11; } }
+.bump { animation: bump 450ms ease-out; }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.slide-in { animation: slide-in 420ms cubic-bezier(.2,.8,.2,1); }
+@keyframes slide-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop-in 380ms cubic-bezier(.2,1.4,.4,1); }
+@keyframes pop-in { from { opacity: 0; transform: scale(.85) translateX(-8px); } to { opacity: 1; transform: none; } }
+.caret::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: var(--color-accent); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero-rise { animation: hero-rise 900ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .parcel, .flow-dash, .bump, .slide-in, .pop-in, .hero-rise, .caret::after { animation: none !important; }
+}
