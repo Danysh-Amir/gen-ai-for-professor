@@ -95,6 +95,57 @@ tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 70%, transpa
 @keyframes blink { 50% { opacity: 0; } }
 .hero-rise { animation: hero-rise 900ms cubic-bezier(.2,.8,.2,1) both; }
 @keyframes hero-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+/* Cursor light: a soft glow that follows the pointer underneath all content. */
+.cursor-glow {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgba(94, 106, 210, 0.13), transparent 60%);
+}
+/* Fine grain over the page so large dark areas never look flat. */
+.grain::after {
+  content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Slow light behind the hero. */
+.aurora { position: absolute; border-radius: 9999px; filter: blur(110px); pointer-events: none; }
+.aurora-a { animation: drift-a 22s ease-in-out infinite alternate; }
+.aurora-b { animation: drift-b 26s ease-in-out infinite alternate; }
+@keyframes drift-a { from { transform: translate(-8%, -4%) scale(1); } to { transform: translate(14%, 10%) scale(1.25); } }
+@keyframes drift-b { from { transform: translate(10%, 6%) scale(1.1); } to { transform: translate(-12%, -8%) scale(.9); } }
+
+/* Headline: each word rises out of its own mask. */
+.word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
+.word > span { display: inline-block; animation: word-up 1.1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i) * 65ms + 120ms); }
+@keyframes word-up { from { transform: translateY(115%) rotate(5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Scroll reveals, only once the motion engine has started. */
+.motion [data-reveal] {
+  opacity: 0; transform: translateY(32px); filter: blur(10px);
+  transition: opacity .95s cubic-bezier(.16, 1, .3, 1) var(--d, 0ms), transform 1.1s cubic-bezier(.16, 1, .3, 1) var(--d, 0ms), filter .9s ease var(--d, 0ms);
+}
+.motion [data-reveal="scale"] { transform: translateY(40px) scale(.94); }
+.motion [data-reveal="left"] { transform: translateX(-36px); }
+.motion [data-reveal="blur"] { transform: none; filter: blur(16px); }
+.motion [data-reveal][data-in] { opacity: 1; transform: none; filter: none; }
+[data-words] span { transition: opacity .25s linear; }
+[data-tilt] { transform-style: preserve-3d; will-change: transform; }
+[data-magnetic] { will-change: transform; }
+[data-marquee] { will-change: transform; }
+
+/* Border light that follows the pointer across a card. */
+.spot { position: relative; isolation: isolate; }
+.spot::before, .spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.spot::before {
+  padding: 1px; z-index: 1;
+  background: radial-gradient(380px circle at var(--x, 50%) var(--y, 50%), rgba(185, 187, 253, .75), rgba(139, 141, 249, .18) 35%, transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.spot::after { z-index: -1; background: radial-gradient(520px circle at var(--x, 50%) var(--y, 50%), rgba(94, 106, 210, .10), transparent 55%); }
+.spot:hover::before, .spot:hover::after { opacity: 1; }
+
+/* The steps line fills as the section scrolls past. */
+.progress-line { transform-origin: left; transform: scaleX(var(--p, 0)); }
+
 @media (prefers-reduced-motion: reduce) {
-  .parcel, .flow-dash, .bump, .slide-in, .pop-in, .hero-rise, .caret::after { animation: none !important; }
+  .parcel, .flow-dash, .bump, .slide-in, .pop-in, .hero-rise, .caret::after, .aurora-a, .aurora-b, .word > span { animation: none !important; }
+  .cursor-glow { display: none; }
 }
