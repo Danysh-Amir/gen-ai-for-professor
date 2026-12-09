@@ -93,7 +93,7 @@ export function OrderRail() {
   ];
 
   return (
-    <div ref={stage} className="relative overflow-hidden rounded-[28px] border border-line-strong bg-[radial-gradient(120%_90%_at_30%_0%,#14162a_0%,#0b0c0f_55%)] shadow-[0_50px_140px_-50px_rgba(94,106,210,0.55)]">
+    <div ref={stage} className="relative overflow-hidden rounded-[28px] text-ink border border-line-strong bg-[radial-gradient(120%_90%_at_30%_0%,#14162a_0%,#0b0c0f_55%)] shadow-[0_50px_140px_-50px_rgba(94,106,210,0.55)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-sm">
         <span className="font-medium">Every order, followed to the money</span>
         <span className="rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">Sample orders, not a real shop</span>
