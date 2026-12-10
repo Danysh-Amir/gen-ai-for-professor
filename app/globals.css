@@ -298,3 +298,24 @@ p { text-wrap: pretty; }
 .nav-cta { transition: color .5s cubic-bezier(.7, 0, .2, 1), background-color .9s, box-shadow .4s ease, transform .3s ease; }
 .nav-cta:hover, .nav-cta:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--scene-accent) 22%, transparent), 0 12px 32px -10px var(--scene-accent); }
 @media (prefers-reduced-motion: reduce) { .nav-pill, .nav-link, .nav-cta { transition: none !important; } }
+
+/* Plan text: rises in letter by letter on first view; once settled, hovering rolls the price over like an odometer and waves the name. */
+.pc, .pn { position: relative; display: inline-block; vertical-align: bottom; }
+.pc { overflow: hidden; }
+.pc > span, .pn > span { display: inline-block; transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .7s ease; }
+.pc::after { content: attr(data-c); position: absolute; left: 0; top: 100%; }
+.plan-row:not(.in) .pc > span, .plan-row:not(.in) .pn > span { opacity: 0; transform: translateY(105%); }
+.plan-row.in:not(.settled) .pc > span, .plan-row.in:not(.settled) .pn > span { transition-delay: calc(var(--d) * 45ms); }
+.plan-row.settled .pc > span, .plan-row.settled .pc::after { transition: transform .5s cubic-bezier(.7, 0, .2, 1); transition-delay: calc(var(--i) * 40ms); }
+.plan-row.settled .plan-cell.is-on .pc > span, .plan-row.settled .plan-cell.is-on .pc::after { transform: translateY(-100%); }
+.plan-row.settled .plan-cell.is-on .pn > span { animation: plan-wave .6s cubic-bezier(.3, .7, .3, 1) both; animation-delay: calc(var(--i) * 35ms); }
+@keyframes plan-wave { 0% { transform: none; } 40% { transform: translateY(-35%); } 100% { transform: none; } }
+.plan-line, .plan-unit { display: inline-block; transition: transform .6s cubic-bezier(.2, .8, .2, 1), color .35s, opacity .7s ease; }
+.plan-row:not(.in) .plan-line { opacity: 0; transform: translateY(8px); }
+.plan-row.in:not(.settled) .plan-line { transition-delay: calc(var(--d) * 45ms); }
+.plan-row.settled .plan-cell.is-on .plan-line { transform: translateX(6px); color: color-mix(in srgb, var(--scene-accent) 40%, var(--scene-ink)); }
+.plan-row.settled .plan-cell.is-on .plan-unit { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .plan-row .pc > span, .plan-row .pn > span, .plan-row .plan-line { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
+  .pc::after { display: none; }
+}
