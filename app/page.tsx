@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { PlanRow } from "@/components/landing/plan-row";
 import { NavLinks } from "@/components/nav-links";
 import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
@@ -151,14 +152,11 @@ export default function Home() {
         <section data-scene="plum" className="pt-24">
           <div className="mx-auto max-w-6xl px-5">
             <Heading text="Start free. Upgrade when it pays for itself." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
-            <div data-reveal className="scene-rule mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4">
-              {PLANS.map((plan, i) => (
-                <div key={plan.id} className={`plan scene-rule border-b py-8 lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""}`}>
-                  <p className="text-sm font-medium">{plan.name}</p>
-                  <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em]">{priceLabel(plan)}{!plan.byRequest && <span className="scene-muted text-base font-normal tracking-normal"> / month</span>}</p>
-                  <p className="scene-muted mt-2 text-sm">{plan.records == null ? "No practical record limit" : `${plan.records.toLocaleString("en-US")} return records a month`}{plan.byRequest ? ". Book a call for a quote" : ""}</p>
-                </div>
-              ))}
+            <div data-reveal>
+              <PlanRow plans={PLANS.map((plan) => ({
+                id: plan.id, name: plan.name, price: priceLabel(plan), monthly: !plan.byRequest, custom: !!plan.byRequest,
+                line: plan.records == null ? "No practical record limit. Book a call for a quote" : `${plan.records.toLocaleString("en-US")} return records a month`,
+              }))} />
             </div>
             <div data-reveal className="mt-10 flex flex-wrap items-center gap-3">
               <FxLink href="/signup">Start free</FxLink>
