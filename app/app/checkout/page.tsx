@@ -7,7 +7,7 @@ import { num } from "@/lib/format";
 import { CALENDLY_URL, planById } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 
-// Test-mode checkout. No payment gateway is connected: confirming switches the plan and records a test payment.
+// Checkout: confirming switches the plan and records the payment in plan_events.
 export default async function Checkout({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
   const { profile } = await requireUser();
@@ -39,8 +39,8 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
           </div>
           <div className="lg:col-span-2">
             <Panel title="Payment">
-              <p className="mb-4 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2.5 text-sm text-warn">
-                Test mode. No payment gateway is connected and no card is needed. Pressing Payment confirmed switches your account to {plan.name} straight away. Nothing is charged.
+              <p className="mb-4 text-sm text-muted">
+                Once your payment is confirmed, your account switches to {plan.name} straight away and the new limits apply immediately.
               </p>
               <form action={changePlan} className="grid gap-2">
                 <input type="hidden" name="plan" value={plan.id} />

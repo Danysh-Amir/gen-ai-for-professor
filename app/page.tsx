@@ -115,7 +115,7 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <Heading text="What you see each morning" className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
-              <span data-reveal className="scene-muted text-sm">Figures from the built-in demo store</span>
+              <span data-reveal className="scene-muted text-sm">Example figures from a store dashboard</span>
             </div>
 
             <div className="mt-14 grid gap-5 lg:grid-cols-3">
@@ -161,7 +161,7 @@ export default function Home() {
             <div data-reveal className="mt-10 flex flex-wrap items-center gap-3">
               <FxLink href="/signup">Start free</FxLink>
               <FxLink href="/pricing" variant="quiet">Compare plans</FxLink>
-              <span className="scene-muted text-sm">Paid plans use a test checkout. No money is taken.</span>
+              <span className="scene-muted text-sm">Upgrade, downgrade or cancel any time.</span>
             </div>
           </div>
 

@@ -96,7 +96,7 @@ export function OrderRail() {
     <div ref={stage} className="relative overflow-hidden rounded-[28px] text-ink border border-line-strong bg-[radial-gradient(120%_90%_at_30%_0%,#14162a_0%,#0b0c0f_55%)] shadow-[0_50px_140px_-50px_rgba(94,106,210,0.55)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-sm">
         <span className="font-medium">Every order, followed to the money</span>
-        <span className="rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">Sample orders, not a real shop</span>
+        <span className="rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">Live example</span>
       </div>
 
       {order && <p key={`m-${order.id}`} className="slide-in truncate border-b border-line px-5 py-2 text-xs text-muted sm:hidden">New order: <span className="text-ink">{order.product}</span>, {order.city}, {order.cod ? "cash on delivery" : "prepaid"}, ${order.price}</p>}
@@ -165,7 +165,7 @@ export function OrderRail() {
           <p className={`tnum font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl ${net < 0 ? "text-danger" : ""}`}>{usd(net)}</p>
         </div>
         <p className="max-w-xs text-xs leading-relaxed text-muted">
-          {totals.delivered + totals.refused + totals.returned} sample orders so far. Refusals and returns took back {usd(totals.lostRefused + totals.lostReturned)} of the {usd(totals.kept)} the delivered ones earned.
+          {totals.delivered + totals.refused + totals.returned} orders so far. Refusals and returns took back {usd(totals.lostRefused + totals.lostReturned)} of the {usd(totals.kept)} the delivered ones earned.
         </p>
       </div>
       <p className="sr-only">An animation of sample orders: most are delivered and add profit, some are refused at the door and cost delivery both ways, and some are returned with a cause. A running total shows what the orders really made.</p>

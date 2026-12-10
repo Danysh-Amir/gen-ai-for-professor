@@ -8,7 +8,7 @@ export type Plan = {
   name: string;
   price: number;
   records: number | null; // null: no practical limit
-  byRequest?: boolean; // custom quote: book a meeting first, then the plan is activated through the test checkout
+  byRequest?: boolean; // custom quote: book a meeting first, then the plan is activated through checkout
   summary: string;
   includes: string[];
   selfServe: boolean;

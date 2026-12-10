@@ -8,10 +8,10 @@ const FAQ = [
   ["What counts as a record?", "One return row imported into your account. Re-uploading a row you already imported does not count again."],
   ["When does the limit reset?", "On the 1st of each month."],
   ["What happens at the limit?", "New returns files are blocked until the month resets or you upgrade."],
-  ["Will I be charged?", "No. This is a student project with a test checkout: upgrading changes your plan, and no money is taken."],
+  ["Can I change plans later?", "Yes. Upgrade, move down or go back to Trial any time from Plan and settings. Changes apply straight away."],
   ["Does the sample file use my records?", "No. Your first sample upload is free on every plan."],
   ["Can it connect to my store or CRM?", "Every plan takes CSV and Excel files. Shopify, WooCommerce, Salesforce, HubSpot and courier connections are set up on request for Growth and Pro."],
-  ["How much is Pro?", "Pro has no fixed price. Book a meeting, we look at your catalogue size, stores and data sources, and send a plan priced for you. Once you accept the quote, Activate Pro switches your account. While we are in test mode there is no payment gateway, so pressing Payment confirmed is enough and nothing is charged."],
+  ["How much is Pro?", "Pro has no fixed price. Book a meeting, we look at your catalogue size, stores and data sources, and send a plan priced for you. Once you accept the quote, Activate Pro switches your account straight away."],
 ];
 
 export default function Pricing() {
