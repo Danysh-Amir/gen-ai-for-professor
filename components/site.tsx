@@ -37,7 +37,7 @@ export function SiteHeader() {
         <Wordmark />
         <nav className="flex items-center gap-1 text-sm whitespace-nowrap sm:gap-4">
           <Link href="/pricing" className="px-1.5 py-1.5 text-muted transition-colors hover:text-ink">Pricing</Link>
-          <Link href="/#contact" className="hidden px-1.5 py-1.5 text-muted transition-colors hover:text-ink sm:inline">Contact</Link>
+          <Link href="/contact" className="hidden px-1.5 py-1.5 text-muted transition-colors hover:text-ink sm:inline">Contact</Link>
           <Link href="/login" className="px-1.5 py-1.5 text-muted transition-colors hover:text-ink">Sign in</Link>
           <Link href="/signup" className="btn rounded-full px-4 py-1.5">Sign up</Link>
         </nav>
@@ -61,7 +61,7 @@ export function SiteFooter() {
           <Link href="/pricing" className="transition-colors hover:text-ink">Pricing</Link>
           <Link href="/login" className="transition-colors hover:text-ink">Sign in</Link>
           <Link href="/signup" className="transition-colors hover:text-ink">Create account</Link>
-          <Link href="/#contact" className="transition-colors hover:text-ink">Contact</Link>
+          <Link href="/contact" className="transition-colors hover:text-ink">Contact</Link>
         </nav>
       </div>
     </footer>

@@ -20,7 +20,7 @@ export default async function Costs({ searchParams }: { searchParams: Promise<Re
       <form action={saveCosts}>
         <Panel title="Per order">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Marketplace or platform fee (%)" hint="Daraz, Shopify payments, card fees"><input name="platform_fee_pct" type="number" step="0.01" min={0} max={100} defaultValue={c?.platform_fee_pct ?? 0} className="field" /></Field>
+            <Field label="Marketplace or platform fee (%)" hint="Amazon, eBay, Shopify Payments, Daraz, card fees"><input name="platform_fee_pct" type="number" step="0.01" min={0} max={100} defaultValue={c?.platform_fee_pct ?? 0} className="field" /></Field>
             <Field label="Courier COD fee (%)" hint="Charged on cash the courier collects"><input name="cod_fee_pct" type="number" step="0.01" min={0} max={100} defaultValue={c?.cod_fee_pct ?? 0} className="field" /></Field>
             <Field label="Delivery cost per parcel" hint="Used when an order does not say"><input name="default_shipping_cost" type="number" step="0.01" min={0} defaultValue={c?.default_shipping_cost ?? 0} className="field" /></Field>
           </div>

@@ -11,7 +11,7 @@ const PRODUCTS = [
   { name: "White sneaker", price: 63, cost: 26 },
   { name: "Vitamin C serum", price: 24, cost: 6 },
 ];
-const CITIES = ["Lahore", "Karachi", "Islamabad", "Faisalabad", "Multan", "Peshawar"];
+const CITIES = ["London", "Manchester", "New York", "Austin", "Leeds", "Chicago", "Lahore", "Karachi"];
 const REASONS = ["Size or fit", "Damaged in delivery", "Not as described", "Defect or quality"];
 const SHIP = 2.5;
 const HANDLING = 1;

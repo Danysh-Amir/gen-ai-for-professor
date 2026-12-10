@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CATEGORIES, FIELDS } from "@/lib/format";
+import { cleanCsv } from "@/lib/csv";
+import { CATEGORIES, FIELDS, REPORT_LANGUAGES } from "@/lib/format";
 import { callEngine, EngineError } from "@/lib/n8n";
 import { planById } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
@@ -58,7 +59,9 @@ async function startIntake(session: Session, uploadId: string) {
   });
 }
 
-async function createUpload(session: Session, file: { name: string; bytes: ArrayBuffer | Buffer; type: string }, kind: string, sample: boolean, from: string) {
+type Part = { batch: string };
+
+async function createUpload(session: Session, file: { name: string; bytes: ArrayBuffer | Buffer; type: string }, kind: string, sample: boolean, from: string, part?: Part) {
   const { supabase, profile } = session;
   const id = randomUUID();
   const name = file.name.replace(/[^\w.\-]+/g, "_").slice(-80);
@@ -68,28 +71,95 @@ async function createUpload(session: Session, file: { name: string; bytes: Array
     await supabase.rpc("log_failure", { p_source: "Website: store file", p_message: stored.error.message });
     go(from, "The file could not be stored. Please try again.");
   }
-  const row = await supabase.from("uploads").insert({ id, user_id: profile.id, kind, filename: name, file_path: filePath, is_sample: sample });
+  const row = await supabase.from("uploads").insert({
+    id, user_id: profile.id, kind, filename: name, file_path: filePath, is_sample: sample,
+    ...(part ? { batch_id: part.batch, role: "part" } : {}),
+  });
   if (row.error) go(from, "The upload could not be saved. Please try again.");
-  await startIntake(session, id);
+  if (part) {
+    // Several files are read side by side; the combine page waits for all of them.
+    try {
+      const signed = await supabase.storage.from("uploads").createSignedUrl(filePath, 900);
+      if (!signed.data) throw new EngineError("The stored file could not be opened. Please upload it again.");
+      await callEngine("intake", { user_id: profile.id, upload_id: id, filename: name, signed_url: signed.data.signedUrl });
+    } catch (error) {
+      await supabase.rpc("log_failure", { p_source: "Website: start file reading", p_message: explain(error), p_upload: id });
+    }
+  } else await startIntake(session, id);
   return id;
+}
+
+const MAX_FILES = 5;
+
+/** Reads a chosen file, tidying CSVs so the reader always gets one regular comma-separated table. */
+async function prepare(file: File) {
+  const extension = file.name.toLowerCase().split(".").pop();
+  if (extension === "xlsx") return { name: file.name, bytes: await file.arrayBuffer(), type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
+  const raw = Buffer.from(await file.arrayBuffer());
+  let text = raw.toString("utf8");
+  // Excel on Windows often saves CSVs in Windows-1252: £ and accented letters would break as UTF-8.
+  if (text.includes("\uFFFD")) text = new TextDecoder("windows-1252").decode(raw);
+  const name = file.name.replace(/\.(txt|tsv)$/i, ".csv");
+  return { name: name.toLowerCase().endsWith(".csv") ? name : `${name}.csv`, bytes: Buffer.from(cleanCsv(text), "utf8"), type: "text/csv" };
 }
 
 export async function uploadFile(form: FormData) {
   const session = await requireUser();
   const from = String(form.get("from")) === "onboarding" ? "/app/onboarding?step=2" : "/app/uploads";
   const kind = form.get("kind") === "orders" ? "orders" : "returns";
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) go(from, "Choose a CSV or Excel file first.");
-  const extension = file.name.toLowerCase().split(".").pop();
-  if (extension !== "csv" && extension !== "xlsx") go(from, "Only .csv and .xlsx files can be read. Export your sheet in one of those formats.");
-  if (file.size > 4 * 1024 * 1024) go(from, "The file is larger than 4 MB. Split it into smaller exports.");
+  const files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+  if (!files.length) go(from, "Choose a CSV or Excel file first.");
+  if (files.length > MAX_FILES) go(from, `Choose up to ${MAX_FILES} files at a time.`);
+  for (const file of files) {
+    const extension = file.name.toLowerCase().split(".").pop();
+    if (!["csv", "xlsx", "txt", "tsv"].includes(extension ?? "")) go(from, `${file.name} cannot be read. Use .csv or .xlsx files (Excel: File, Save as, CSV or Excel workbook).`);
+    if (file.size > 4 * 1024 * 1024) go(from, `${file.name} is larger than 4 MB. Split it into smaller exports and upload them together.`);
+  }
   if (kind === "returns") {
     const blocked = await overLimit(session);
     if (blocked) go(from, blocked);
   }
-  const type = extension === "csv" ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  const id = await createUpload(session, { name: file.name, bytes: await file.arrayBuffer(), type }, kind, false, from);
-  go(`/app/uploads/${id}`);
+  if (files.length === 1) {
+    const id = await createUpload(session, await prepare(files[0]), kind, false, from);
+    go(`/app/uploads/${id}`);
+  }
+  const batch = randomUUID();
+  for (const file of files) await createUpload(session, await prepare(file), kind, false, from, { batch });
+  go(`/app/uploads/combine/${batch}`);
+}
+
+const choiceFrom = (form: FormData) => {
+  const files: Record<string, string> = {};
+  const keys: Record<string, string> = {};
+  for (const [name, value] of form.entries()) {
+    const v = String(value);
+    if (name.startsWith("mode_") && ["stack", "join", "skip"].includes(v)) files[name.slice(5)] = v;
+    if (name.startsWith("key_") && ["order_id", "sku", "customer_ref"].includes(v)) keys[name.slice(4)] = v;
+  }
+  return { files, keys };
+};
+
+export async function combineFiles(form: FormData) {
+  const { supabase } = await requireUser();
+  const batch = String(form.get("batch"));
+  const page = `/app/uploads/combine/${batch}`;
+  if (form.get("approve") !== "yes") go(page, "Tick the box to confirm the combined preview looks right.");
+  const { data, error } = await supabase.rpc("combine_apply", { p_batch: batch, p_choice: choiceFrom(form) });
+  if (error || !data) go(page, error?.message ?? "The files could not be combined. Please try again.");
+  go(`/app/uploads/${data}`, "Combined. Check the columns once more, then run the analysis.", "notice");
+}
+
+export async function savePartMapping(form: FormData) {
+  const { supabase } = await requireUser();
+  const id = String(form.get("upload_id"));
+  const mapping: Record<string, string> = {};
+  for (const field of FIELDS) {
+    const column = String(form.get(`map_${field.key}`) ?? "");
+    if (column) mapping[field.key] = column;
+  }
+  const { error } = await supabase.rpc("save_part_mapping", { p_upload: id, p_mapping: mapping });
+  if (error) go(`/app/uploads/${id}`, error.message);
+  go(String(form.get("back") || `/app/uploads/${id}`), "Column matches saved.", "notice");
 }
 
 export async function useSample(form: FormData) {
@@ -108,6 +178,8 @@ export async function useSample(form: FormData) {
 export async function rereadFile(form: FormData) {
   const session = await requireUser();
   const id = String(form.get("upload_id"));
+  const { data: row } = await session.supabase.from("uploads").select("role").eq("id", id).eq("user_id", session.profile.id).maybeSingle();
+  if (row?.role === "combined") go(`/app/uploads/${id}`, "A combined file is rebuilt from its parts. Upload the files again to start over.");
   await startIntake(session, id);
   go(`/app/uploads/${id}`);
 }
@@ -127,11 +199,11 @@ export async function runAnalysis(form: FormData) {
     if (headers.includes(column)) mapping[field.key] = column;
   }
   if (upload.kind === "returns") {
-    if (!mapping.reason && !mapping.notes) go(page, "Map a return reason or support notes column.");
-    if (!mapping.order_id && !mapping.sku) go(page, "Map an order ID or SKU column.");
+    if (!mapping.reason && !mapping.notes) go(page, "This file has no column saying why items came back. Pick the reason or notes column below if we missed it, or upload it together with a file that has one.");
+    if (!mapping.order_id && !mapping.sku) go(page, "This file has no order number or SKU. Pick it below if we missed it, or upload it together with a file that has one.");
     const blocked = await overLimit(session);
     if (blocked) go(page, blocked);
-  } else if (!mapping.order_id) go(page, "An orders file needs an order ID column.");
+  } else if (!mapping.order_id) go(page, "An orders file needs an order number. Pick it below if we missed it, or upload it together with a file that has one.");
 
   try {
     await callEngine("analyze", { user_id: profile.id, upload_id: id, mapping });
@@ -227,9 +299,11 @@ export async function changePlan(form: FormData) {
 
 export async function saveSettings(form: FormData) {
   const { supabase, profile } = await requireUser();
+  const language = String(form.get("report_language") ?? "English");
   const { error } = await supabase.from("profiles").update({
     company: String(form.get("company") ?? "").trim().slice(0, 80) || null,
     monitoring_enabled: form.get("monitoring") === "on",
+    report_language: REPORT_LANGUAGES.includes(language) ? language : "English",
   }).eq("id", profile.id);
   if (error) go("/app/settings", "Settings could not be saved. Please try again.");
   go("/app/settings", "Settings saved.", "notice");

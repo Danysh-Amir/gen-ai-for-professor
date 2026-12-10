@@ -17,9 +17,9 @@ const HEADLINE = "Every order, followed all the way to the money.";
 const SENTENCE = "Most online shops know what they *sell. Very few know what they *keep.";
 const STEPS = [
   ["Add your products", "Price, what each one costs you, and how long your vendor takes."],
-  ["Bring in your orders", "Upload a CSV or Excel export, or type in WhatsApp and Instagram orders."],
+  ["Bring in your orders", "Upload messy CSV or Excel exports, even several at once. The AI lines them up and asks before using them."],
   ["Upload your returns", "The AI sorts each one by cause and sends the unclear ones to you."],
-  ["Act on the list", "Restock in time, call risky COD parcels, fix what loses money."],
+  ["Act on the list", "Restock in time, chase risky parcels, fix what loses money."],
 ];
 // Figures in the morning brief come from the built-in demo store, and are labelled as such.
 const MARGINS = [
@@ -47,7 +47,7 @@ export default function Home() {
           <Wordmark />
           <nav className="flex items-center gap-1 text-sm whitespace-nowrap sm:gap-5">
             <Link href="/pricing" className="scene-muted px-1.5 py-1.5 hover:opacity-80">Pricing</Link>
-            <a href="#contact" className="scene-muted hidden px-1.5 py-1.5 hover:opacity-80 sm:inline">Contact</a>
+            <Link href="/contact" className="scene-muted hidden px-1.5 py-1.5 hover:opacity-80 sm:inline">Contact</Link>
             <Link href="/login" className="scene-muted px-1.5 py-1.5 hover:opacity-80">Sign in</Link>
             <FxLink href="/signup" size="sm">Sign up</FxLink>
           </nav>
@@ -58,7 +58,7 @@ export default function Home() {
         <section data-scene="night" className="mx-auto max-w-6xl px-5 pt-36 pb-28 sm:pt-44">
           <HeroHeadline text={HEADLINE} />
           <div className="hero-rise mt-10 flex flex-wrap items-end justify-between gap-8" style={{ animationDelay: "550ms" }}>
-            <Sub onLoad className="scene-muted max-w-md text-lg leading-relaxed" text="*Sales, *costs, *stock and *returns for online shops in Pakistan, and a clear list of what to fix first." />
+            <Sub onLoad className="scene-muted max-w-md text-lg leading-relaxed" text="*Sales, *costs, *stock and *returns for online shops in the UK, the US and beyond, and a clear list of what to fix first." />
             <div className="flex flex-wrap items-center gap-3">
               <FxLink href="/signup">Create a free account</FxLink>
               <FxLink href="/pricing" variant="quiet">See plans</FxLink>
@@ -84,17 +84,18 @@ export default function Home() {
           </div>
         </section>
 
-        <section data-scene="steel" className="py-28">
-          <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section data-scene="tide" className="relative py-28">
+          <div aria-hidden className="tide-light" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div data-reveal>
               <Heading text="Customers write however they like. The AI sorts it out." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
-              <Sub className="scene-muted mt-6 max-w-md leading-relaxed" text="*English, *Roman *Urdu, or barely a word. Each return gets a *cause you can act on. Unclear ones go to a *person, and instructions hidden in the text are *ignored and *flagged." />
-              <p className="scene-muted mt-6 max-w-md text-sm">Cases from the product&apos;s own test set, with the answer it is tested against.</p>
+              <Sub className="scene-muted mt-6 max-w-md leading-relaxed" text="*Any *language, any spelling, or barely a word. Each return gets a *cause you can act on. Unclear ones go to a *person, and instructions hidden in the text are *ignored and *flagged." />
+              <p className="scene-muted mt-6 max-w-md text-sm">English, Spanish, French, German, Polish, Roman Urdu and more. Reports come back in the language you choose.</p>
             </div>
-            <div data-reveal style={d(150)}><Sorter /></div>
+            <div data-reveal style={d(150)} className="tide-card"><Sorter /></div>
           </div>
 
-          <div className="mx-auto mt-28 max-w-6xl px-5">
+          <div className="relative mx-auto mt-28 max-w-6xl px-5">
             <div className="scene-rule border-t" />
             <ol className="mt-14 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(([title, body], i) => (

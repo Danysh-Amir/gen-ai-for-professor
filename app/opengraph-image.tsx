@@ -21,7 +21,7 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.02, letterSpacing: -3, maxWidth: 980 }}>Every order, followed all the way to the money.</div>
-          <div style={{ fontSize: 30, color: "#a9a6e6" }}>Sales, costs, stock and returns for online shops in Pakistan.</div>
+          <div style={{ fontSize: 30, color: "#a9a6e6" }}>Sales, costs, stock and returns for online shops in the UK, the US and beyond.</div>
         </div>
       </div>
     ),

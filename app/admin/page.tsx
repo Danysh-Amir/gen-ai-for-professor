@@ -29,10 +29,13 @@ const WORKFLOW: Record<string, string> = { mapping: "Column matching", classify:
 
 export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase } = await requireOwner();
-  const [{ data, error }, drill] = await Promise.all([
+  const [{ data, error }, drill, contactsRes] = await Promise.all([
     supabase.rpc("admin_dashboard"),
     supabase.from("app_settings").select("value").eq("key", "failure_drill").single(),
+    supabase.rpc("admin_contacts"),
   ]);
+  type Contact = { id: string; name: string; email: string; company: string | null; website: string | null; country: string | null; orders: string | null; platform: string | null; topic: string | null; reply_by: string; message: string; created_at: string };
+  const contacts = (contactsRes.data ?? []) as Contact[];
   if (error) throw new Error("admin");
   const d = data as Dashboard;
   const drillOn = drill.data?.value === true;
@@ -132,6 +135,22 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
           </Panel>
         </div>
       </div>
+
+      <Panel title="Contact form messages" flush action={<span className="text-xs text-muted">{num(contacts.length)} most recent</span>}>
+        {contacts.length ? (
+          <Table head={["Received", "From", "Shop", "Need", "Message"]}>
+            {contacts.map((c) => (
+              <tr key={c.id}>
+                <td className="td whitespace-nowrap">{dateTime(c.created_at)}</td>
+                <td className="td"><a href={`mailto:${c.email}?subject=${encodeURIComponent("Re: your message to ReturnSignal")}`} className="link">{c.name}</a><span className="block text-xs text-muted">{c.email}</span></td>
+                <td className="td text-sm">{c.company ?? "–"}<span className="block text-xs text-muted">{[c.country, c.platform, c.orders && `${c.orders} orders`].filter(Boolean).join(" · ")}</span></td>
+                <td className="td text-sm">{c.topic ?? "–"}{c.reply_by === "call" && <span className="block"><Badge tone="info">wants a call</Badge></span>}</td>
+                <td className="td max-w-md whitespace-pre-line text-sm text-muted">{c.message}</td>
+              </tr>
+            ))}
+          </Table>
+        ) : <p className="p-4 text-sm text-muted">No messages yet.</p>}
+      </Panel>
 
       <Panel title="Recent failures" flush>
         {d.errors.length ? (

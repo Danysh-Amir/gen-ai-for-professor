@@ -10,8 +10,8 @@ export const viewport: Viewport = { themeColor: "#08090a", colorScheme: "dark" }
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gen-ai-five-sigma.vercel.app"),
-  openGraph: { type: "website", siteName: "ReturnSignal", title: "ReturnSignal: know what every order really earns", description: "Sales, costs, stock and returns for online shops in Pakistan, and a clear list of what to fix first." },
-  twitter: { card: "summary_large_image", title: "ReturnSignal: know what every order really earns", description: "Sales, costs, stock and returns for online shops in Pakistan, and a clear list of what to fix first." },
+  openGraph: { type: "website", siteName: "ReturnSignal", title: "ReturnSignal: know what every order really earns", description: "Sales, costs, stock and returns for online shops in the UK, the US and beyond, and a clear list of what to fix first." },
+  twitter: { card: "summary_large_image", title: "ReturnSignal: know what every order really earns", description: "Sales, costs, stock and returns for online shops in the UK, the US and beyond, and a clear list of what to fix first." },
   title: { default: "ReturnSignal: know what every order really earns", template: "%s · ReturnSignal" },
   description: "Sales, costs, stock and returns for online shops: true profit per product, COD refusal risk, cash owed by couriers, and stock to order before the next peak.",
 };

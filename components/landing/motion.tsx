@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * Landing page motion, driven by data attributes:
- *   data-scene="night|indigo|steel|navy|plum"  the page's colours crossfade to this scene while it fills the middle of the screen
+ *   data-scene="night|indigo|tide|navy|plum"  the page's colours crossfade to this scene while it fills the middle of the screen
  *   data-kinetic                                its words fly from scattered positions into the sentence as it scrolls through
  *   data-reveal                                 rises into place once, when it scrolls into view (delay with style --d)
  *   .btn-fx                                     its hover flood starts where the pointer enters and drains where it leaves
