@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { recordStock } from "@/app/app/store-actions";
+import { recordStock, removeStockMove } from "@/app/app/store-actions";
 import { Field } from "@/components/store";
 import { Badge, Empty, Flash, PageHeader, Panel, Stats, Table, type Tone } from "@/components/ui";
 import { day, money, num } from "@/lib/format";
@@ -17,8 +17,12 @@ const daysBetween = (a: string, b: string) => Math.round((new Date(b).getTime() 
 
 export default async function Stock({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
-  const { supabase } = await requireUser();
-  const { data } = await supabase.rpc("stock_plan");
+  const { supabase, profile } = await requireUser();
+  const [{ data }, { data: moves }] = await Promise.all([
+    supabase.rpc("stock_plan"),
+    supabase.from("stock_movements").select("id, sku, quantity, kind, note, moved_at").eq("user_id", profile.id)
+      .order("created_at", { ascending: false }).limit(8),
+  ]);
   const plan = data as Plan | null;
   const items = plan?.items ?? [];
   if (!items.length) {
@@ -101,6 +105,24 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
           <p className="mt-3 text-xs text-muted">Sales dates for your market, set in Plan and settings. Dates are estimates: Prime Day is announced each year, and Eid moves with the moon sighting.</p>
         </Panel>
       </div>
+      {(moves ?? []).length > 0 && (
+        <Panel title="Recent stock moves" flush>
+          <Table head={["Date", "Product", "Units", "Type", ""]} align={["left", "left", "right"]}>
+            {(moves ?? []).map((m) => (
+              <tr key={m.id}>
+                <td className="td text-sm tnum">{day(m.moved_at)}</td>
+                <td className="td text-sm">{items.find((i) => i.sku === m.sku)?.name ?? m.sku}{m.note && <div className="text-xs text-muted">{m.note}</div>}</td>
+                <td className="td tnum text-right">{m.quantity > 0 ? "+" : ""}{num(m.quantity)}</td>
+                <td className="td text-sm text-muted">{m.kind === "received" ? "Received" : m.kind === "opening" ? "Opening stock" : "Adjustment"}</td>
+                <td className="td text-right">
+                  <form action={removeStockMove}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="back" value="/app/stock" />
+                    <button className="text-xs text-muted hover:text-danger" aria-label={`Remove this stock move of ${m.sku}`}>Remove</button></form>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        </Panel>
+      )}
       {dead.length > 0 && (
         <Panel title="Dead stock">
           <p className="mb-3 text-sm text-muted">These have not sold in 60 days. Bundle them, discount them, or return them to the vendor before they tie up more cash.</p>

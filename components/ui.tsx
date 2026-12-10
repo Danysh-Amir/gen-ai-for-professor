@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { undoChange } from "@/app/app/store-actions";
 
 export function PageHeader({ title, description, eyebrow, children }: { title: string; description?: string; eyebrow?: string; children?: React.ReactNode }) {
   return (
@@ -55,7 +56,19 @@ export function Flash({ params }: { params: Record<string, string | string[] | u
   return (
     <>
       {typeof params.error === "string" && <Notice tone="danger">{params.error}</Notice>}
-      {typeof params.notice === "string" && <Notice tone="ok">{params.notice}</Notice>}
+      {typeof params.notice === "string" && (
+        <Notice tone="ok">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>{params.notice}</span>
+            {typeof params.undo === "string" && /^[0-9a-f-]{36}$/.test(params.undo) && (
+              <form action={undoChange}>
+                <input type="hidden" name="id" value={params.undo} />
+                <button className="text-sm font-semibold underline underline-offset-2">Undo</button>
+              </form>
+            )}
+          </span>
+        </Notice>
+      )}
     </>
   );
 }

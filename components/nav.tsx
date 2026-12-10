@@ -13,6 +13,7 @@ const ICONS: Record<string, React.ReactNode> = {
   digests: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   uploads: <><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></>,
   connections: <><path d="M9 7H6a5 5 0 000 10h3M15 7h3a5 5 0 010 10h-3M8 12h8" /></>,
+  activity: <><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></>,
   profit: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   sales: <><path d="M6 6h15l-2 9H8z" /><path d="M6 6 5 3H2" /><circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" /></>,
