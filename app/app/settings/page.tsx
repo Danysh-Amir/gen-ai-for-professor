@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SubTabs } from "@/components/nav";
-import { TABS } from "@/components/tabs";
+import { TABS as SECTION_TABS } from "@/components/tabs";
 import { changePlan, saveRules, saveSettings } from "@/app/app/actions";
 import { RulePresets } from "@/components/rule-presets";
 import { SubmitButton } from "@/components/submit-button";
@@ -26,7 +26,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Plan and settings" description={profile.email} />
-      <SubTabs tabs={TABS.settings} />
+      <SubTabs tabs={SECTION_TABS.settings} />
       <Flash params={await searchParams} />
       <Panel title="This month">
         <p className="text-sm">{num(usage.used)} of {num(usage.limit)} records used on {usage.label}. Resets {day(usage.resets)}. Your first sample file does not count.</p>
