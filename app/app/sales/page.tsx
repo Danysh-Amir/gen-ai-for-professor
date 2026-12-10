@@ -48,7 +48,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
             { label: "Orders", value: num(total) },
             { label: "On the way", value: num(byOutcome.pending), href: href({ status: "pending" }) },
             { label: "Refused at the door", value: num(byOutcome.refused), note: total ? `${((byOutcome.refused / total) * 100).toFixed(1)}% of orders` : undefined, href: href({ status: "refused" }) },
-            { label: "Returned after delivery", value: num(byOutcome.returned), href: href({ status: "returned" }) },
+            { label: "Marked returned", value: num(byOutcome.returned), note: "Status on the order. Return records are under Returns.", href: href({ status: "returned" }) },
           ]} />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <Tabs items={[{ href: href({ status: null }), label: "All", active: !status }, ...Object.entries(OUTCOMES).map(([k, v]) => ({ href: href({ status: k }), label: v.label, active: status === k }))]} />

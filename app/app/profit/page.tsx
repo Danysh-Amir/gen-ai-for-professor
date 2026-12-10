@@ -73,7 +73,7 @@ export default async function Profit({ searchParams }: { searchParams: Promise<R
         { label: "Revenue", value: money(t.revenue), note: `${num(t.orders)} orders · ${num(t.units)} units delivered` },
         { label: "Gross profit", value: money(t.gross_profit), note: `${margin.toFixed(1)}% margin after returns` },
         { label: "Net after fixed costs", value: money(net), note: `${money(r.fixed_costs)} rent, staff and ads` },
-        { label: "Lost to returns and refusals", value: money(leak), note: `${num(t.returns)} returns · ${num(t.refused)} refused`, href: "/app/findings" },
+        { label: "Lost to returns and refusals", value: money(leak), note: `${num(t.returns)} returns · ${num(t.refused)} refused${t.unlinked_returns ? ` · ${num(t.unlinked_returns)} returns have no product code` : ""}`, href: "/app/findings" },
       ]} />
 
       <div className="grid gap-5 lg:grid-cols-5">

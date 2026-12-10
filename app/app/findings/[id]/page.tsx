@@ -35,14 +35,16 @@ export default async function Finding({ params, searchParams }: { params: Promis
   const { id } = await params;
   const { data: finding } = await supabase.from("findings").select("*").eq("id", id).eq("user_id", profile.id).maybeSingle();
   if (!finding) notFound();
-  const [evidence, drafts, jobs, history] = await Promise.all([
+  const [evidence, drafts, jobs, history, money_] = await Promise.all([
     supabase.from("incidents").select("*").in("id", finding.evidence_ids.slice(0, 100)).order("incident_date", { ascending: false }),
     supabase.from("drafts").select("*").eq("finding_id", id).order("created_at", { ascending: false }).limit(1),
     supabase.from("jobs").select("*").eq("finding_id", id).order("started_at", { ascending: false }).limit(1),
     PARTY[finding.party_type]
       ? supabase.from("incidents").select("incident_date").eq("user_id", profile.id).eq(PARTY[finding.party_type], finding.party_ref).not("incident_date", "is", null).limit(2000)
       : Promise.resolve({ data: [] as { incident_date: string }[] }),
+    supabase.rpc("finding_money"),
   ]);
+  const cost = ((money_.data ?? []) as { finding_id: string; monthly_cost: number; total_cost: number }[]).find((c) => c.finding_id === id);
   const draft = drafts.data?.[0];
   const job = jobs.data?.[0];
   const running = finding.status === "investigating" && job?.status === "running";
@@ -77,7 +79,12 @@ export default async function Finding({ params, searchParams }: { params: Promis
       <Flash params={await searchParams} />
 
       <Panel title="What the records show">
-        <p className="text-sm">{measured(finding)} Refund value on the matching records: {money(finding.metrics.refunds)}.</p>
+        <p className="text-sm">{measured(finding)}</p>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border border-line px-3 py-2"><dt className="text-xs text-muted">Refunds on these returns</dt><dd className="tnum text-lg font-semibold">{money(finding.metrics.refunds ?? 0)}</dd></div>
+          {cost && <div className="rounded-lg border border-line px-3 py-2"><dt className="text-xs text-muted">Full cost: refunds, delivery back, handling and written-off stock</dt><dd className="tnum text-lg font-semibold">{money(cost.total_cost)}</dd></div>}
+          {cost && <div className="rounded-lg border border-line px-3 py-2"><dt className="text-xs text-muted">Full cost, averaged per month</dt><dd className="tnum text-lg font-semibold">{money(cost.monthly_cost)}</dd></div>}
+        </dl>
         {finding.explanation && <p className="mt-3 text-sm"><span className="mr-2"><Badge tone="info">AI explanation, not verified</Badge></span>{finding.explanation}</p>}
         {missing.length > 0 && <p className="mt-3 text-sm text-muted">Gaps in the evidence: {missing.map(([k, n]) => `${n} without ${names[k]}`).join(", ")}.</p>}
       </Panel>
