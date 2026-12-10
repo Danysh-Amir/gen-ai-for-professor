@@ -106,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       <Panel title="Most returned products" flush action={<Link href="/app/scorecards" className="link text-sm">Scorecards</Link>}>
         {d.skus.length ? (
-          <Table head={["Product", "Returns", "Refunds (USD)"]} align={["left", "right", "right"]}>
+          <Table head={["Product", "Returns", "Refunds"]} align={["left", "right", "right"]}>
             {d.skus.map((s, i) => (
               <tr key={s.sku}>
                 <td className="td">

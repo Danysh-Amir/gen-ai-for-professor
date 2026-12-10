@@ -98,7 +98,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
               {plan!.events.map((e) => <li key={`${e.name}-${e.starts}`} className="flex justify-between gap-3"><span>{e.name}</span><span className="tnum text-muted">{day(e.starts)}</span></li>)}
             </ul>
           ) : <p className="text-sm text-muted">No sales events in the next four months.</p>}
-          <p className="mt-3 text-xs text-muted">Islamic dates are estimates and move by a day or two with the moon sighting.</p>
+          <p className="mt-3 text-xs text-muted">Sales dates for your market, set in Plan and settings. Dates are estimates: Prime Day is announced each year, and Eid moves with the moon sighting.</p>
         </Panel>
       </div>
       {dead.length > 0 && (

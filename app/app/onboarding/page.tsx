@@ -2,6 +2,7 @@ import Link from "next/link";
 import { saveCompany, uploadFile, useSample as loadSample } from "@/app/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Flash, PageHeader, Panel } from "@/components/ui";
+import { MARKETS } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 const STEPS = ["Your shop", "Your returns", "Check the columns"];
@@ -23,6 +24,11 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         <Panel>
           <form action={saveCompany} className="grid gap-4">
             <label><span className="label">Shop or company name</span><input name="company" className="field" defaultValue={profile.company ?? ""} maxLength={80} required /></label>
+            <label><span className="label">Where you sell</span>
+              <select name="market" className="field" defaultValue={profile.market ?? "US"}>
+                {Object.entries(MARKETS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+              </select>
+              <span className="mt-1 block text-xs text-muted">Sets your currency and sales calendar. You can change both later in Plan and settings.</span></label>
             <label className="flex gap-2 text-sm"><input type="checkbox" name="monitoring" defaultChecked className="mt-0.5" />Write me a summary every Monday</label>
             <div><SubmitButton pending="Saving…">Continue</SubmitButton></div>
           </form>

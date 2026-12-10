@@ -6,7 +6,7 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cleanCsv } from "@/lib/csv";
-import { CATEGORIES, FIELDS, REPORT_LANGUAGES } from "@/lib/format";
+import { CATEGORIES, CURRENCIES, FIELDS, MARKETS, REPORT_LANGUAGES } from "@/lib/format";
 import { callEngine, EngineError } from "@/lib/n8n";
 import { planById } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
@@ -300,10 +300,14 @@ export async function changePlan(form: FormData) {
 export async function saveSettings(form: FormData) {
   const { supabase, profile } = await requireUser();
   const language = String(form.get("report_language") ?? "English");
+  const market = String(form.get("market") ?? "US");
+  const currency = String(form.get("currency") ?? "USD");
   const { error } = await supabase.from("profiles").update({
     company: String(form.get("company") ?? "").trim().slice(0, 80) || null,
     monitoring_enabled: form.get("monitoring") === "on",
     report_language: REPORT_LANGUAGES.includes(language) ? language : "English",
+    market: market in MARKETS ? market : "US",
+    currency: currency in CURRENCIES ? currency : "USD",
   }).eq("id", profile.id);
   if (error) go("/app/settings", "Settings could not be saved. Please try again.");
   go("/app/settings", "Settings saved.", "notice");
@@ -311,9 +315,13 @@ export async function saveSettings(form: FormData) {
 
 export async function saveCompany(form: FormData) {
   const { supabase, profile } = await requireUser();
+  const market = String(form.get("market") ?? "US");
+  const chosen = market in MARKETS ? (market as keyof typeof MARKETS) : "US";
   await supabase.from("profiles").update({
     company: String(form.get("company") ?? "").trim().slice(0, 80) || null,
     monitoring_enabled: form.get("monitoring") === "on",
+    market: chosen,
+    currency: MARKETS[chosen].currency,
   }).eq("id", profile.id);
   redirect("/app/onboarding?step=2");
 }
