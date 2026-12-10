@@ -17,8 +17,8 @@ export function Sub({ text, className = "", onLoad = false }: Props) {
         const m = word.match(/^(.*?)([.,;:!?]*)$/)!;
         const style = { ["--n" as string]: n, ["--k" as string]: key ? k++ : 0 } as CSSProperties;
         return (
-          <span key={n} className="sw" style={style}>
-            {key ? <><span className="key">{m[1]}</span>{m[2]}</> : word}{" "}
+          <span key={n}>
+            <span className="sw" style={style}>{key ? <><span className="key">{m[1]}</span>{m[2]}</> : word}</span>{" "}
           </span>
         );
       })}
