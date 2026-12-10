@@ -1,13 +1,14 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { flash } from "@/lib/flash";
 import { requireOwner } from "@/lib/session";
 
 export async function toggleDrill(form: FormData) {
   const { supabase } = await requireOwner();
   const on = form.get("on") === "true";
   const { error } = await supabase.rpc("set_setting", { p_key: "failure_drill", p_value: on });
-  redirect(`/admin?${error ? "error=" + encodeURIComponent("Could not change the drill.") : "notice=" + encodeURIComponent(on ? "Failure drill is ON. The next analysis or investigation will fail on purpose." : "Failure drill is off.")}`);
+  if (error) return flash("/admin", "Could not change the drill.", "error");
+  return flash("/admin", on ? "Failure drill is ON. The next analysis or investigation will fail on purpose." : "Failure drill is off.");
 }
 
 export async function saveEconomics(form: FormData) {
@@ -21,11 +22,11 @@ export async function saveEconomics(form: FormData) {
   ];
   const fields = ["usd_pkr", "fixed_costs_usd", "input_per_m", "output_per_m", "manual_minutes_per_record", "hourly_cost_usd"];
   if (fields.some((name) => !(Number(form.get(name)) >= 0))) {
-    redirect("/admin/economics?error=" + encodeURIComponent("Enter numbers of zero or more."));
+    return flash("/admin/economics", "Enter numbers of zero or more.", "error");
   }
   for (const [key, value] of values) {
     const { error } = await supabase.rpc("set_setting", { p_key: key, p_value: value });
-    if (error) redirect("/admin/economics?error=" + encodeURIComponent("Could not save."));
+    if (error) return flash("/admin/economics", "Could not save.", "error");
   }
-  redirect("/admin/economics?notice=Saved.");
+  return flash("/admin/economics", "Saved.");
 }

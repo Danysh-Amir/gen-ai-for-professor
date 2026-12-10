@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cleanCsv } from "@/lib/csv";
 import { CATEGORIES, CURRENCIES, FIELDS, MARKETS, REPORT_LANGUAGES } from "@/lib/format";
+import { flash } from "@/lib/flash";
 import { callEngine, EngineError } from "@/lib/n8n";
 import { planById } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
@@ -15,9 +16,10 @@ import { requireUser, type Usage } from "@/lib/session";
 
 type Session = Awaited<ReturnType<typeof requireUser>>;
 
-function go(to: string, message?: string, kind: "error" | "notice" = "error"): never {
-  const joined = message ? `${to}${to.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(message)}` : to;
-  redirect(joined);
+/** Goes to a page, with a message shown there when one is given. */
+async function go(to: string, message?: string, kind: "error" | "notice" = "error"): Promise<never> {
+  if (message) return flash(to, message, kind);
+  redirect(to);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -44,7 +46,7 @@ async function overLimit({ supabase }: Session) {
 async function startIntake(session: Session, uploadId: string) {
   const { supabase, profile } = session;
   const { data: upload } = await supabase.from("uploads").select("id, file_path, filename, updated_at").eq("id", uploadId).eq("user_id", profile.id).single();
-  if (!upload) go("/app/uploads", "That upload was not found.");
+  if (!upload) return go("/app/uploads", "That upload was not found.");
   const signed = await supabase.storage.from("uploads").createSignedUrl(upload.file_path, 900);
   try {
     if (!signed.data) throw new EngineError("The stored file could not be opened. Please upload it again.");
@@ -69,13 +71,13 @@ async function createUpload(session: Session, file: { name: string; bytes: Array
   const stored = await supabase.storage.from("uploads").upload(filePath, file.bytes, { contentType: file.type });
   if (stored.error) {
     await supabase.rpc("log_failure", { p_source: "Website: store file", p_message: stored.error.message });
-    go(from, "The file could not be stored. Please try again.");
+    return go(from, "The file could not be stored. Please try again.");
   }
   const row = await supabase.from("uploads").insert({
     id, user_id: profile.id, kind, filename: name, file_path: filePath, is_sample: sample,
     ...(part ? { batch_id: part.batch, role: "part" } : {}),
   });
-  if (row.error) go(from, "The upload could not be saved. Please try again.");
+  if (row.error) return go(from, "The upload could not be saved. Please try again.");
   if (part) {
     // Several files are read side by side; the combine page waits for all of them.
     try {
@@ -108,24 +110,24 @@ export async function uploadFile(form: FormData) {
   const from = String(form.get("from")) === "onboarding" ? "/app/onboarding?step=2" : "/app/uploads";
   const kind = form.get("kind") === "orders" ? "orders" : "returns";
   const files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-  if (!files.length) go(from, "Choose a CSV or Excel file first.");
-  if (files.length > MAX_FILES) go(from, `Choose up to ${MAX_FILES} files at a time.`);
+  if (!files.length) return go(from, "Choose a CSV or Excel file first.");
+  if (files.length > MAX_FILES) return go(from, `Choose up to ${MAX_FILES} files at a time.`);
   for (const file of files) {
     const extension = file.name.toLowerCase().split(".").pop();
-    if (!["csv", "xlsx", "txt", "tsv"].includes(extension ?? "")) go(from, `${file.name} cannot be read. Use .csv or .xlsx files (Excel: File, Save as, CSV or Excel workbook).`);
-    if (file.size > 4 * 1024 * 1024) go(from, `${file.name} is larger than 4 MB. Split it into smaller exports and upload them together.`);
+    if (!["csv", "xlsx", "txt", "tsv"].includes(extension ?? "")) return go(from, `${file.name} cannot be read. Use .csv or .xlsx files (Excel: File, Save as, CSV or Excel workbook).`);
+    if (file.size > 4 * 1024 * 1024) return go(from, `${file.name} is larger than 4 MB. Split it into smaller exports and upload them together.`);
   }
   if (kind === "returns") {
     const blocked = await overLimit(session);
-    if (blocked) go(from, blocked);
+    if (blocked) return go(from, blocked);
   }
   if (files.length === 1) {
     const id = await createUpload(session, await prepare(files[0]), kind, false, from);
-    go(`/app/uploads/${id}`);
+    return go(`/app/uploads/${id}`);
   }
   const batch = randomUUID();
   for (const file of files) await createUpload(session, await prepare(file), kind, false, from, { batch });
-  go(`/app/uploads/combine/${batch}`);
+  return go(`/app/uploads/combine/${batch}`);
 }
 
 const choiceFrom = (form: FormData) => {
@@ -143,10 +145,10 @@ export async function combineFiles(form: FormData) {
   const { supabase } = await requireUser();
   const batch = String(form.get("batch"));
   const page = `/app/uploads/combine/${batch}`;
-  if (form.get("approve") !== "yes") go(page, "Tick the box to confirm the combined preview looks right.");
+  if (form.get("approve") !== "yes") return go(page, "Tick the box to confirm the combined preview looks right.");
   const { data, error } = await supabase.rpc("combine_apply", { p_batch: batch, p_choice: choiceFrom(form) });
-  if (error || !data) go(page, error?.message ?? "The files could not be combined. Please try again.");
-  go(`/app/uploads/${data}`);
+  if (error || !data) return go(page, error?.message ?? "The files could not be combined. Please try again.");
+  return go(`/app/uploads/${data}`);
 }
 
 export async function savePartMapping(form: FormData) {
@@ -158,8 +160,8 @@ export async function savePartMapping(form: FormData) {
     if (column) mapping[field.key] = column;
   }
   const { error } = await supabase.rpc("save_part_mapping", { p_upload: id, p_mapping: mapping });
-  if (error) go(`/app/uploads/${id}`, error.message);
-  go(String(form.get("back") || `/app/uploads/${id}`), "Column matches saved.", "notice");
+  if (error) return go(`/app/uploads/${id}`, error.message);
+  return go(String(form.get("back") || `/app/uploads/${id}`), "Column matches saved.", "notice");
 }
 
 export async function useSample(form: FormData) {
@@ -167,21 +169,21 @@ export async function useSample(form: FormData) {
   const kind = form.get("kind") === "orders" ? "orders" : "returns";
   if (kind === "returns") {
     const blocked = await overLimit(session);
-    if (blocked) go("/app/uploads", blocked);
+    if (blocked) return go("/app/uploads", blocked);
   }
   const name = `${kind}-sample.csv`;
   const bytes = await readFile(path.join(process.cwd(), "public", "sample", name));
   const id = await createUpload(session, { name, bytes, type: "text/csv" }, kind, true, "/app/uploads");
-  go(`/app/uploads/${id}`);
+  return go(`/app/uploads/${id}`);
 }
 
 export async function rereadFile(form: FormData) {
   const session = await requireUser();
   const id = String(form.get("upload_id"));
   const { data: row } = await session.supabase.from("uploads").select("role").eq("id", id).eq("user_id", session.profile.id).maybeSingle();
-  if (row?.role === "combined") go(`/app/uploads/${id}`, "A combined file is rebuilt from its parts. Upload the files again to start over.");
+  if (row?.role === "combined") return go(`/app/uploads/${id}`, "A combined file is rebuilt from its parts. Upload the files again to start over.");
   await startIntake(session, id);
-  go(`/app/uploads/${id}`);
+  return go(`/app/uploads/${id}`);
 }
 
 export async function runAnalysis(form: FormData) {
@@ -190,7 +192,7 @@ export async function runAnalysis(form: FormData) {
   const id = String(form.get("upload_id"));
   const page = `/app/uploads/${id}`;
   const { data: upload } = await supabase.from("uploads").select("id, kind, headers, updated_at").eq("id", id).eq("user_id", profile.id).single();
-  if (!upload) go("/app/uploads", "That upload was not found.");
+  if (!upload) return go("/app/uploads", "That upload was not found.");
 
   const headers: string[] = upload.headers ?? [];
   const mapping: Record<string, string> = {};
@@ -199,38 +201,38 @@ export async function runAnalysis(form: FormData) {
     if (headers.includes(column)) mapping[field.key] = column;
   }
   if (upload.kind === "returns") {
-    if (!mapping.reason && !mapping.notes) go(page, "This file has no column saying why items came back. Pick the reason or notes column below if we missed it, or upload it together with a file that has one.");
-    if (!mapping.order_id && !mapping.sku) go(page, "This file has no order number or SKU. Pick it below if we missed it, or upload it together with a file that has one.");
+    if (!mapping.reason && !mapping.notes) return go(page, "This file has no column saying why items came back. Pick the reason or notes column below if we missed it, or upload it together with a file that has one.");
+    if (!mapping.order_id && !mapping.sku) return go(page, "This file has no order number or SKU. Pick it below if we missed it, or upload it together with a file that has one.");
     const blocked = await overLimit(session);
-    if (blocked) go(page, blocked);
-  } else if (!mapping.order_id) go(page, "An orders file needs an order number. Pick it below if we missed it, or upload it together with a file that has one.");
+    if (blocked) return go(page, blocked);
+  } else if (!mapping.order_id) return go(page, "An orders file needs an order number. Pick it below if we missed it, or upload it together with a file that has one.");
 
   try {
     await callEngine("analyze", { user_id: profile.id, upload_id: id, mapping });
   } catch (error) {
     await supabase.rpc("log_failure", { p_source: "Website: start analysis", p_message: explain(error), p_upload: id });
-    go(page);
+    return go(page);
   }
   await supabase.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", profile.id).is("onboarded_at", null);
   await settle(async () => {
     const { data } = await supabase.from("uploads").select("updated_at").eq("id", id).single();
     return data?.updated_at !== upload.updated_at;
   });
-  go(page);
+  return go(page);
 }
 
 export async function reviewIncident(form: FormData) {
   const { supabase, profile } = await requireUser();
   const category = String(form.get("category"));
-  if (!(category in CATEGORIES)) go("/app/incidents", "Choose a category.");
+  if (!(category in CATEGORIES)) return go("/app/incidents", "Choose a category.");
   const unchanged = category === form.get("previous");
   const { error } = await supabase.from("incidents")
     .update({ category, needs_review: false, review_status: unchanged ? "confirmed" : "corrected" })
     .eq("id", String(form.get("id"))).eq("user_id", profile.id);
-  if (error) go("/app/incidents", "Your decision could not be saved. Please try again.");
+  if (error) return go("/app/incidents", "Your decision could not be saved. Please try again.");
   await supabase.rpc("refresh_insights");
   revalidatePath("/app/incidents");
-  go("/app/incidents?view=review", unchanged ? "Category confirmed." : "Category corrected.", "notice");
+  return go("/app/incidents?view=review", unchanged ? "Category confirmed." : "Category corrected.", "notice");
 }
 
 export async function investigate(form: FormData) {
@@ -238,25 +240,25 @@ export async function investigate(form: FormData) {
   const id = String(form.get("finding_id"));
   const page = `/app/findings/${id}`;
   const { data: finding } = await supabase.from("findings").select("id, updated_at").eq("id", id).eq("user_id", profile.id).single();
-  if (!finding) go("/app/findings", "That finding was not found.");
+  if (!finding) return go("/app/findings", "That finding was not found.");
   try {
     await callEngine("investigate", { user_id: profile.id, finding_id: id });
   } catch (error) {
     await supabase.rpc("log_failure", { p_source: "Website: start investigation", p_message: explain(error) });
-    go(page, explain(error));
+    return go(page, explain(error));
   }
   await settle(async () => {
     const { data } = await supabase.from("findings").select("updated_at").eq("id", id).single();
     return data?.updated_at !== finding.updated_at;
   });
-  go(page);
+  return go(page);
 }
 
 export async function updateFinding(form: FormData) {
   const { supabase, profile } = await requireUser();
   const id = String(form.get("finding_id"));
   const status = String(form.get("status"));
-  if (!["open", "resolved", "dismissed"].includes(status)) go(`/app/findings/${id}`, "Unknown status.");
+  if (!["open", "resolved", "dismissed"].includes(status)) return go(`/app/findings/${id}`, "Unknown status.");
   const { data: current } = await supabase.from("findings").select("acted_at").eq("id", id).eq("user_id", profile.id).single();
   const note = String(form.get("action_note") ?? "").trim().slice(0, 600) || null;
   const due = String(form.get("due_date") ?? "");
@@ -270,8 +272,8 @@ export async function updateFinding(form: FormData) {
       acted_at: current?.acted_at ?? (note ? now : null),
     })
     .eq("id", id).eq("user_id", profile.id);
-  if (error) go(`/app/findings/${id}`, "The change could not be saved. Please try again.");
-  go(`/app/findings/${id}`, "Saved.", "notice");
+  if (error) return go(`/app/findings/${id}`, "The change could not be saved. Please try again.");
+  return go(`/app/findings/${id}`, "Saved.", "notice");
 }
 
 export async function decideDraft(form: FormData) {
@@ -281,20 +283,20 @@ export async function decideDraft(form: FormData) {
     p_draft: String(form.get("draft_id")), p_decision: decision,
     p_message: String(form.get("message") ?? "").replace(/\r\n/g, "\n"), p_note: String(form.get("note") ?? ""),
   });
-  if (error) go("/app/approvals", error.message);
-  go("/app/approvals", decision === "approved" ? "Approved. Copy the message when you are ready to send it; nothing was sent for you." : "Rejected. Nothing was sent.", "notice");
+  if (error) return go("/app/approvals", error.message);
+  return go("/app/approvals", decision === "approved" ? "Approved. Copy the message when you are ready to send it; nothing was sent for you." : "Rejected. Nothing was sent.", "notice");
 }
 
 export async function changePlan(form: FormData) {
   const { supabase } = await requireUser();
   const plan = planById(String(form.get("plan")));
-  if (!plan) go("/app/settings", "Unknown plan.");
+  if (!plan) return go("/app/settings", "Unknown plan.");
   const back = plan.price ? `/app/checkout?plan=${plan.id}` : "/app/settings";
-  if (plan.price && form.get("confirmed") !== "yes") go(back, "Confirm the payment to switch plans.");
+  if (plan.price && form.get("confirmed") !== "yes") return go(back, "Confirm the payment to switch plans.");
   const { error } = await supabase.rpc("change_plan", { new_plan: plan.id });
-  if (error) go(back, "The plan could not be changed. Please try again.");
+  if (error) return go(back, "The plan could not be changed. Please try again.");
   revalidatePath("/app", "layout");
-  go("/app/settings", plan.price ? `Payment confirmed. You are now on ${plan.name}.` : `You are on ${plan.name}.`, "notice");
+  return go("/app/settings", plan.price ? `Payment confirmed. You are now on ${plan.name}.` : `You are on ${plan.name}.`, "notice");
 }
 
 export async function saveSettings(form: FormData) {
@@ -309,8 +311,8 @@ export async function saveSettings(form: FormData) {
     market: market in MARKETS ? market : "US",
     currency: currency in CURRENCIES ? currency : "USD",
   }).eq("id", profile.id);
-  if (error) go("/app/settings", "Settings could not be saved. Please try again.");
-  go("/app/settings", "Settings saved.", "notice");
+  if (error) return go("/app/settings", "Settings could not be saved. Please try again.");
+  return go("/app/settings", "Settings saved.", "notice");
 }
 
 export async function saveCompany(form: FormData) {
@@ -330,16 +332,16 @@ export async function digestNow() {
   const { supabase, profile } = await requireUser();
   const count = async () => (await supabase.from("digests").select("id", { count: "exact", head: true }).eq("user_id", profile.id)).count ?? 0;
   const { count: records } = await supabase.from("incidents").select("id", { count: "exact", head: true }).eq("user_id", profile.id);
-  if (!records) go("/app/digests", "Upload some returns first; there is nothing to summarise yet.");
+  if (!records) return go("/app/digests", "Upload some returns first; there is nothing to summarise yet.");
   const before = await count();
   try {
     await callEngine("digest", { user_id: profile.id });
   } catch (error) {
     await supabase.rpc("log_failure", { p_source: "Website: request summary", p_message: explain(error) });
-    go("/app/digests", explain(error));
+    return go("/app/digests", explain(error));
   }
   await settle(async () => (await count()) > before);
-  go("/app/digests", "Summary requested. If it is not listed yet, refresh in a minute.", "notice");
+  return go("/app/digests", "Summary requested. If it is not listed yet, refresh in a minute.", "notice");
 }
 
 /** A number within range, or a message saying what is wrong. Values are never quietly changed. */
@@ -361,7 +363,7 @@ export async function saveRules(form: FormData) {
     inRange(form.get("vendor_min_price"), "Item price for the vendor rule", 0, 10_000_000, false),
   ];
   const problem = values.find((v) => typeof v === "string");
-  if (problem) go(`/app/settings?error=${encodeURIComponent(problem as string)}#rules`);
+  if (problem) return go("/app/settings#rules", problem as string);
   const [minRecords, skuShare, vendorRate, vendorPrice] = values as number[];
   const { error } = await supabase.rpc("save_rule_settings", {
     p_min_records: minRecords,
@@ -369,7 +371,7 @@ export async function saveRules(form: FormData) {
     p_vendor_rate_pct: vendorRate,
     p_vendor_min_price: vendorPrice,
   });
-  if (error) go(`/app/settings?error=${encodeURIComponent("The rules could not be saved. Please try again.")}#rules`);
+  if (error) return go("/app/settings#rules", "The rules could not be saved. Please try again.");
   revalidatePath("/app", "layout");
-  go(`/app/settings?notice=${encodeURIComponent("Rules saved. Findings and scorecards were recalculated.")}#rules`);
+  return go("/app/settings#rules", "Rules saved. Findings and scorecards were recalculated.", "notice");
 }
