@@ -154,7 +154,7 @@ export default function Home() {
             <Heading text="Start free. Upgrade when it pays for itself." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
             <div data-reveal>
               <PlanRow plans={PLANS.map((plan) => ({
-                id: plan.id, name: plan.name, price: priceLabel(plan), monthly: !plan.byRequest, custom: !!plan.byRequest,
+                id: plan.id, name: plan.name, price: priceLabel(plan), monthly: !plan.byRequest, custom: !!plan.byRequest, featured: plan.id === "growth",
                 line: plan.records == null ? "No practical record limit. Book a call for a quote" : `${plan.records.toLocaleString("en-US")} return records a month`,
               }))} />
             </div>

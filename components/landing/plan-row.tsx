@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 
-export type PlanCell = { id: string; name: string; price: string; monthly: boolean; line: string; custom: boolean };
+export type PlanCell = { id: string; name: string; price: string; monthly: boolean; line: string; custom: boolean; featured?: boolean };
 
 type Box = { x: number; y: number; w: number; h: number; on: boolean; snap: boolean };
 
@@ -59,12 +59,15 @@ export function PlanRow({ plans }: { plans: PlanCell[] }) {
 
   return (
     <div ref={row} className={`plan-row scene-rule relative mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4 ${seen ? "in" : ""} ${settled ? "settled" : ""}`} onPointerLeave={hide} onPointerMove={light}>
-      <span ref={glider} aria-hidden className={`plan-glider ${box.snap ? "snap" : ""}`}
+      <span ref={glider} aria-hidden className={`plan-glider ${box.snap ? "snap" : ""} ${active != null && plans[active]?.featured ? "gold" : ""}`}
         style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h, opacity: box.on ? 1 : 0 }} />
       {plans.map((p, i) => (
         <div key={p.id} tabIndex={0} onPointerEnter={(e) => show(e.currentTarget, i)} onFocus={(e) => show(e.currentTarget, i)} onBlur={hide}
-          className={`plan-cell scene-rule relative border-b py-8 outline-none lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""} ${active === i ? "is-on" : ""}`}>
-          <p className="plan-name text-sm font-medium"><Chars text={p.name} base={i * 4} cls="pn" /></p>
+          className={`plan-cell scene-rule relative border-b py-8 outline-none lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""} ${active === i ? "is-on" : ""} ${p.featured ? "is-featured" : ""}`}>
+          <div className="flex items-center gap-2.5">
+            <p className="plan-name text-sm font-medium"><Chars text={p.name} base={i * 4} cls="pn" /></p>
+            {p.featured && <span className="plan-badge">Best value</span>}
+          </div>
           <p className={`plan-price mt-3 font-display font-semibold tracking-[-0.03em] whitespace-nowrap ${p.custom ? "text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[2.5rem]" : "text-4xl"}`}>
             <Chars text={p.price} base={i * 4 + 2} cls="pc" />{p.monthly && <span className="plan-unit scene-muted text-base font-normal tracking-normal"> / month</span>}
           </p>
