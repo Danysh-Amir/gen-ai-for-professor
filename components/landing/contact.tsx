@@ -27,7 +27,6 @@ export function Contact() {
         <a href="/contact" className="scene-btn-quiet btn-fx"><FxLabel>Send us a message</FxLabel></a>
         <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("ReturnSignal")}`} className="scene-btn-quiet btn-fx"><FxLabel>Email us</FxLabel></a>
       </div>
-      <p className="scene-muted mt-6 text-sm">{CONTACT_EMAIL}</p>
 
       <dialog ref={dialog} onClose={() => setOpen(false)} onClick={(e) => { if (e.target === dialog.current) setOpen(false); }}
         className="m-auto w-[min(960px,94vw)] overflow-hidden rounded-2xl border border-line-strong bg-surface p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm">
