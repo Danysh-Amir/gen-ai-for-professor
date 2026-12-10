@@ -342,20 +342,34 @@ export async function digestNow() {
   go("/app/digests", "Summary requested. If it is not listed yet, refresh in a minute.", "notice");
 }
 
-const clamp = (v: FormDataEntryValue | null, lo: number, hi: number, fallback: number) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
-};
+/** A number within range, or a message saying what is wrong. Values are never quietly changed. */
+function inRange(v: FormDataEntryValue | null, label: string, lo: number, hi: number, integer = true): number | string {
+  const raw = String(v ?? "").trim();
+  const n = Number(raw);
+  if (raw === "" || !Number.isFinite(n)) return `${label} must be a number.`;
+  if (integer && !Number.isInteger(n)) return `${label} must be a whole number.`;
+  if (n < lo || n > hi) return `${label} must be between ${lo} and ${hi.toLocaleString("en")}.`;
+  return n;
+}
 
 export async function saveRules(form: FormData) {
   const { supabase } = await requireUser();
+  const values = [
+    inRange(form.get("min_records"), "Fewest records for a finding", 2, 50),
+    inRange(form.get("sku_share_pct"), "Share of a product's returns with one cause", 10, 90),
+    inRange(form.get("vendor_rate_pct"), "Vendor return rate", 1, 90),
+    inRange(form.get("vendor_min_price"), "Item price for the vendor rule", 0, 10_000_000, false),
+  ];
+  const problem = values.find((v) => typeof v === "string");
+  if (problem) go(`/app/settings?error=${encodeURIComponent(problem as string)}#rules`);
+  const [minRecords, skuShare, vendorRate, vendorPrice] = values as number[];
   const { error } = await supabase.rpc("save_rule_settings", {
-    p_min_records: Math.round(clamp(form.get("min_records"), 2, 50, 4)),
-    p_sku_share_pct: Math.round(clamp(form.get("sku_share_pct"), 10, 90, 40)),
-    p_vendor_rate_pct: Math.round(clamp(form.get("vendor_rate_pct"), 1, 90, 20)),
-    p_vendor_min_price: clamp(form.get("vendor_min_price"), 0, 10_000_000, 1000),
+    p_min_records: minRecords,
+    p_sku_share_pct: skuShare,
+    p_vendor_rate_pct: vendorRate,
+    p_vendor_min_price: vendorPrice,
   });
-  if (error) go("/app/settings#rules", "The rules could not be saved. Please try again.");
+  if (error) go(`/app/settings?error=${encodeURIComponent("The rules could not be saved. Please try again.")}#rules`);
   revalidatePath("/app", "layout");
-  go("/app/settings#rules", "Rules saved. Findings and scorecards were recalculated.", "notice");
+  go(`/app/settings?notice=${encodeURIComponent("Rules saved. Findings and scorecards were recalculated.")}#rules`);
 }

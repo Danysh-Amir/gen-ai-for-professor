@@ -6,6 +6,7 @@ type Product = { sku: string; name: string; category: string | null; vendor_ref:
 export function ProductForm({ product, vendors }: { product?: Product; vendors: string[] }) {
   return (
     <form action={saveProduct} className="space-y-4">
+      <input type="hidden" name="mode" value={product ? "edit" : "create"} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="SKU">
           {product ? <><input value={product.sku} disabled className="field font-mono opacity-70" /><input type="hidden" name="sku" value={product.sku} /></>
