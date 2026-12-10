@@ -304,15 +304,33 @@ export async function decideDraft(form: FormData) {
 }
 
 export async function changePlan(form: FormData) {
-  const { supabase } = await requireUser();
+  const { supabase, profile } = await requireUser();
   const plan = planById(String(form.get("plan")));
   if (!plan) return go("/app/settings", "Unknown plan.");
+  if (plan.byRequest) return go(`/app/checkout?plan=${plan.id}`, "Pro starts once we have agreed your quote. Send a request below.");
   const back = plan.price ? `/app/checkout?plan=${plan.id}` : "/app/settings";
-  if (plan.price && form.get("confirmed") !== "yes") return go(back, "Confirm the payment to switch plans.");
+  if (plan.price && form.get("agree") !== "yes") return go(back, "Tick the box to agree to pay the invoice.");
   const { error } = await supabase.rpc("change_plan", { new_plan: plan.id });
   if (error) return go(back, "The plan could not be changed. Please try again.");
   revalidatePath("/app", "layout");
-  return go("/app/settings", plan.price ? `Payment confirmed. You are now on ${plan.name}.` : `You are on ${plan.name}.`, "notice");
+  return go("/app/settings", plan.price
+    ? `You are now on ${plan.name}. We will email the invoice to ${profile.email} within one working day.`
+    : `You are on ${plan.name}.`, "notice");
+}
+
+export async function requestPro(form: FormData) {
+  const { supabase } = await requireUser();
+  const note = String(form.get("note") ?? "").trim().slice(0, 1000);
+  const { error } = await supabase.rpc("request_pro", { p_note: note });
+  if (error) return go("/app/checkout?plan=enterprise", error.message.includes("already") ? error.message : "Your request could not be sent. Please try again.");
+  revalidatePath("/app/checkout");
+  return go("/app/checkout?plan=enterprise", "Request sent. We will reply within one working day to agree your quote.", "notice");
+}
+
+export async function withdrawProRequest() {
+  const { supabase } = await requireUser();
+  await supabase.rpc("withdraw_pro_request");
+  return go("/app/checkout?plan=enterprise", "Request withdrawn.", "notice");
 }
 
 export async function saveSettings(form: FormData) {
