@@ -1,13 +1,38 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 
 // Store operations: sales, catalogue, stock, costs, COD. Row level security backs every write.
 
-function go(to: string, message: string, kind: "error" | "notice" = "notice"): never {
-  redirect(`${to}${to.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(message)}`);
+function go(to: string, message: string, kind: "error" | "notice" = "notice", undo?: string | null): never {
+  const extra = undo ? `&undo=${encodeURIComponent(undo)}` : "";
+  redirect(`${to}${to.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(message)}${extra}`);
+}
+
+type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
+
+/** The newest activity entry of a kind, so a notice can offer to undo it. */
+async function lastChange(supabase: Client, userId: string, action: string) {
+  const { data } = await supabase.from("activity_log").select("id").eq("user_id", userId).eq("action", action).is("undone_at", null)
+    .gte("at", new Date(Date.now() - 60_000).toISOString()).order("at", { ascending: false }).limit(1).maybeSingle();
+  return (data?.id as string | undefined) ?? null;
+}
+
+/** The page the person came from, without old notices, for actions shared across pages. */
+async function cameFrom(fallback: string) {
+  const ref = (await headers()).get("referer");
+  if (!ref) return fallback;
+  try {
+    const url = new URL(ref);
+    if (!url.pathname.startsWith("/app")) return fallback;
+    for (const k of ["notice", "error", "undo"]) url.searchParams.delete(k);
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return fallback;
+  }
 }
 
 const text = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -44,20 +69,19 @@ function refresh() {
   for (const p of ["/app", "/app/profit", "/app/sales", "/app/products", "/app/stock", "/app/cod", "/app/couriers", "/app/partners", "/app/findings"]) revalidatePath(p);
 }
 
-export async function addSale(form: FormData) {
-  const { supabase, profile } = await requireUser();
-  const back = "/app/sales/new";
+/** Reads and checks the sale form. The database checks the same rules again. */
+async function saleFrom(form: FormData, back: string, supabase: Client, userId: string) {
   const sku = text(form, "sku", 80);
   if (!sku) go(back, "Choose a product.", "error");
-  const { data: product } = await supabase.from("products").select("price, vendor_ref").eq("user_id", profile.id).eq("sku", sku).maybeSingle();
+  const { data: product } = await supabase.from("products").select("price, vendor_ref").eq("user_id", userId).eq("sku", sku).maybeSingle();
   const quantity = checked(form, "quantity", "Quantity", back, { min: 1, max: 10000, fallback: 1, integer: true });
   const price = checked(form, "price", "Price", back, { max: 10_000_000, fallback: Number(product?.price ?? 0) });
   const discount = checked(form, "discount", "Discount", back, { max: 10_000_000, fallback: 0 });
   const delivery = checked(form, "delivery_charge", "Delivery charged to the customer", back, { max: 1_000_000, fallback: 0 });
-  const shipping = text(form, "shipping_cost", 20) === "" ? "" : String(checked(form, "shipping_cost", "Shipping cost", back, { max: 1_000_000 }));
+  const shipping = text(form, "shipping_cost", 20) === "" ? "" : String(checked(form, "shipping_cost", "What the courier charges you", back, { max: 1_000_000 }));
   if (discount > quantity * price + delivery) go(back, "The discount is bigger than the order total.", "error");
-  const sale = {
-    order_id: text(form, "order_id", 80) || `M-${Date.now().toString(36).toUpperCase()}`,
+  return {
+    order_id: text(form, "order_id", 80),
     sku,
     quantity: String(quantity),
     price: String(price),
@@ -70,29 +94,67 @@ export async function addSale(form: FormData) {
     order_date: checkedDate(form, "order_date", "Order date", back),
     rider_ref: text(form, "rider_ref", 80),
     customer_ref: text(form, "customer_ref", 80),
+    vendor_ref: (product?.vendor_ref as string | null) ?? "",
   };
-  const { error } = await supabase.rpc("add_sale", { p: { ...sale, vendor_ref: product?.vendor_ref ?? "" } });
+}
+
+export async function addSale(form: FormData) {
+  const { supabase, profile } = await requireUser();
+  const back = "/app/sales/new";
+  const sale = await saleFrom(form, back, supabase, profile.id);
+  if (!sale.order_id) sale.order_id = `M-${Date.now().toString(36).toUpperCase()}`;
+  const { error } = await supabase.rpc("add_sale", { p: sale });
   if (error) go(back, error.message, "error");
   refresh();
-  go(form.get("again") ? "/app/sales/new" : "/app/sales", `Sale ${sale.order_id} recorded.`);
+  go(form.get("again") ? "/app/sales/new" : "/app/sales", `Sale ${sale.order_id} recorded.`, "notice", await lastChange(supabase, profile.id, "sale_added"));
+}
+
+export async function updateSale(form: FormData) {
+  const { supabase, profile } = await requireUser();
+  const orderId = text(form, "order_id", 80);
+  const back = `/app/sales/edit?order=${encodeURIComponent(orderId)}&sku=${encodeURIComponent(text(form, "sku", 80))}`;
+  const sale = await saleFrom(form, back, supabase, profile.id);
+  const { error } = await supabase.rpc("update_sale", { p: sale });
+  if (error) go(back, error.message, "error");
+  refresh();
+  go("/app/sales", `Sale ${orderId} updated.`, "notice", await lastChange(supabase, profile.id, "sale_edited"));
+}
+
+export async function deleteSale(form: FormData) {
+  const { supabase } = await requireUser();
+  const orderId = text(form, "order_id", 80);
+  const { data, error } = await supabase.rpc("delete_sale", { p_order: orderId, p_sku: text(form, "sku", 80) });
+  if (error) go("/app/sales", error.message, "error");
+  refresh();
+  go("/app/sales", `Sale ${orderId} deleted.`, "notice", data as string);
+}
+
+export async function undoChange(form: FormData) {
+  const { supabase } = await requireUser();
+  const back = await cameFrom("/app/activity");
+  const { data, error } = await supabase.rpc("undo_activity", { p_id: text(form, "id", 40) });
+  if (error) go(back, error.message, "error");
+  refresh();
+  revalidatePath("/app/activity");
+  go(back, `Undone: ${String(data ?? "the change")}.`);
 }
 
 export async function setOutcome(form: FormData) {
-  const { supabase } = await requireUser();
+  const { supabase, profile } = await requireUser();
   const back = text(form, "back", 200) || "/app/sales";
   const { error } = await supabase.rpc("set_order_outcome", { p_order: text(form, "order_id", 80), p_outcome: text(form, "outcome", 12) });
   if (error) go(back, error.message, "error");
   refresh();
-  go(back, "Order updated.");
+  go(back, "Order updated.", "notice", await lastChange(supabase, profile.id, "outcome_changed"));
 }
 
 export async function markRemitted(form: FormData) {
-  const { supabase } = await requireUser();
+  const { supabase, profile } = await requireUser();
   const courier = text(form, "courier", 80);
   const { data, error } = await supabase.rpc("mark_remitted", { p_courier: courier });
   if (error) go("/app/cod", error.message, "error");
   refresh();
-  go("/app/cod", `Marked ${data ?? 0} orders from ${courier} as paid.`);
+  go("/app/cod", `Marked ${data ?? 0} orders from ${courier} as paid.`, "notice", await lastChange(supabase, profile.id, "cod_paid"));
 }
 
 export async function saveProduct(form: FormData) {
@@ -123,9 +185,15 @@ export async function saveProduct(form: FormData) {
     ? await supabase.from("products").insert(row)
     : await supabase.from("products").upsert(row, { onConflict: "user_id,sku" });
   if (error) go(back, error.code === "23505" ? `SKU ${sku} is already in your catalogue.` : error.message, "error");
+  let backdated = 0;
+  if (!creating && form.get("backdate")) {
+    const { data: n } = await supabase.rpc("apply_cost_to_past", { p_sku: sku });
+    backdated = Number(n ?? 0);
+  }
   if (opening > 0) await supabase.from("stock_movements").insert({ user_id: profile.id, sku, quantity: opening, kind: "opening", note: "Opening stock" });
   refresh();
-  go(`/app/products/${encodeURIComponent(sku)}`, "Product saved.");
+  const saved = creating ? "Product added." : backdated ? `Product saved. The new unit cost now applies to ${backdated} past orders too.` : "Product saved. Past sales keep the cost they were sold at.";
+  go(`/app/products/${encodeURIComponent(sku)}`, saved, "notice", creating ? null : await lastChange(supabase, profile.id, backdated ? "cost_backdated" : "product_changed"));
 }
 
 export async function deleteProduct(form: FormData) {
@@ -134,7 +202,7 @@ export async function deleteProduct(form: FormData) {
   const { error } = await supabase.from("products").delete().eq("user_id", profile.id).eq("sku", sku);
   if (error) go(`/app/products/${encodeURIComponent(sku)}`, error.message, "error");
   refresh();
-  go("/app/products", `${sku} removed from the catalogue. Its sales history stays.`);
+  go("/app/products", `${sku} removed from the catalogue. Its sales history stays.`, "notice", await lastChange(supabase, profile.id, "product_removed"));
 }
 
 export async function recordStock(form: FormData) {
@@ -151,7 +219,16 @@ export async function recordStock(form: FormData) {
   });
   if (error) go(back, error.message, "error");
   refresh();
-  go(back, `${kind === "received" ? "Received" : "Adjusted"} ${Math.abs(quantity)} units of ${sku}.`);
+  go(back, `${kind === "received" ? "Received" : "Adjusted"} ${Math.abs(quantity)} units of ${sku}.`, "notice", await lastChange(supabase, profile.id, "stock_moved"));
+}
+
+export async function removeStockMove(form: FormData) {
+  const { supabase, profile } = await requireUser();
+  const back = text(form, "back", 200) || "/app/stock";
+  const { error } = await supabase.rpc("remove_stock_move", { p_id: text(form, "id", 40) });
+  if (error) go(back, error.message, "error");
+  refresh();
+  go(back, "Stock move removed.", "notice", await lastChange(supabase, profile.id, "stock_move_removed"));
 }
 
 export async function saveCosts(form: FormData) {
@@ -190,7 +267,7 @@ export async function deleteFixedCost(form: FormData) {
   const { supabase, profile } = await requireUser();
   await supabase.from("fixed_costs").delete().eq("user_id", profile.id).eq("id", text(form, "id", 40));
   refresh();
-  go("/app/costs", "Cost removed.");
+  go("/app/costs", "Cost removed.", "notice", await lastChange(supabase, profile.id, "fixed_cost_removed"));
 }
 
 export async function loadDemoStore() {

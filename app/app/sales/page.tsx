@@ -35,7 +35,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHeader eyebrow="Sell" title="Sales" description="Every order, from uploaded files, manual entry or the demo store. Update an order when the courier reports back.">
+      <PageHeader eyebrow="Sell" title="Sales" description="Every order, from uploaded files, manual entry or the demo store. Update an order when the courier reports back, or open it to correct or delete it.">
         <Link href="/app/uploads?kind=orders" className="btn-quiet">Upload orders</Link>
         <Link href="/app/sales/new" className="btn">Record a sale</Link>
       </PageHeader>
@@ -75,6 +75,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
                         {Object.entries(OUTCOMES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                       </select>
                       <button className="btn-quiet px-2 py-1 text-xs">Save</button>
+                      <Link href={`/app/sales/edit?order=${encodeURIComponent(o.order_id)}&sku=${encodeURIComponent(o.sku)}`} className="btn-quiet px-2 py-1 text-xs" aria-label={`Edit or delete ${o.order_id}`}>Edit</Link>
                     </form>
                   </td>
                 </tr>

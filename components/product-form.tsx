@@ -24,6 +24,12 @@ export function ProductForm({ product, vendors }: { product?: Product; vendors: 
         <Field label="Safety stock (days)" hint="Extra cover for slow deliveries"><input name="safety_days" type="number" min={0} max={365} defaultValue={product?.safety_days ?? 7} className="field" /></Field>
         {!product && <Field label="Units in stock now" hint="Recorded as opening stock"><input name="opening_stock" type="number" min={0} defaultValue={0} className="field" /></Field>}
       </div>
+      {product && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="backdate" value="1" className="mt-1" />
+          <span>Also use this unit cost for past sales<span className="block text-xs text-muted">Leave unticked to keep past profit as it was: each sale keeps the cost it was sold at.</span></span>
+        </label>
+      )}
       <button className="btn">{product ? "Save changes" : "Add product"}</button>
     </form>
   );
