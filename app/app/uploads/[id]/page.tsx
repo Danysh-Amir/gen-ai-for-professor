@@ -77,8 +77,10 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
           <Stats items={[
             { label: "Rows in file", value: num(upload.row_count) },
             { label: "Imported", value: num(upload.imported_count), note: upload.skipped_count ? `${upload.skipped_count} skipped as empty or duplicate` : undefined },
-            { label: "Refund value", value: upload.kind === "orders" ? "–" : money(analysis?.metrics?.refunds) },
-            { label: "Sent to review", value: upload.kind === "orders" ? "–" : num(analysis?.metrics?.needs_review), href: "/app/incidents?view=review", note: analysis?.metrics?.suspicious ? `${analysis.metrics.suspicious} contained text trying to instruct the AI` : undefined },
+            ...(upload.kind === "orders" ? [] : [
+              { label: "Refunds", value: money(analysis?.metrics?.refunds) },
+              { label: "Sent to review", value: num(analysis?.metrics?.needs_review), href: "/app/incidents?view=review", note: analysis?.metrics?.suspicious ? `${analysis.metrics.suspicious} contained text trying to instruct the AI` : undefined },
+            ]),
           ]} />
           <div className="mb-4 flex flex-wrap gap-2"><Link href="/app" className="btn">Open dashboard</Link><Link href="/app/findings" className="btn-quiet">See findings</Link></div>
         </>
@@ -97,7 +99,7 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
           <ul className="grid gap-2 text-sm">
             {issues.filter((i) => i.level !== "error").map((issue) => (
               <li key={issue.message} className="flex items-start gap-2">
-                <Badge tone={issue.level === "warning" ? "warn" : "info"}>{issue.level === "warning" ? "check" : "tidied"}</Badge><span>{issue.message}</span>
+                <Badge tone={issue.level === "warning" ? "warn" : "info"}>{issue.level === "warning" ? "check" : "fixed"}</Badge><span>{issue.message}</span>
               </li>
             ))}
             {issues.every((i) => i.level === "error") && <li className="text-muted">Nothing else to report.</li>}

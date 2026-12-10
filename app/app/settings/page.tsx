@@ -8,7 +8,7 @@ import { CALENDLY_URL, checkoutHref, PLANS, priceLabel } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
 type Rules = { min_records: number; sku_share_pct: number; vendor_rate_pct: number; vendor_min_price: number };
-const DEFAULT_RULES: Rules = { min_records: 4, sku_share_pct: 40, vendor_rate_pct: 20, vendor_min_price: 1000 };
+const DEFAULT_RULES: Rules = { min_records: 4, sku_share_pct: 40, vendor_rate_pct: 20, vendor_min_price: 50 };
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
@@ -18,7 +18,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   ]);
   if (error) throw new Error("usage");
   const usage = data as Usage;
-  const rules: Rules = saved ? { ...saved, vendor_min_price: Number(saved.vendor_min_price) } : DEFAULT_RULES;
+  // With nothing saved, the price limit follows the shop's currency, as the rules engine does.
+  const rules: Rules = saved ? { ...saved, vendor_min_price: Number(saved.vendor_min_price) }
+    : { ...DEFAULT_RULES, vendor_min_price: profile.currency === "PKR" ? 5000 : 50 };
   return (
     <>
       <PageHeader title="Plan and settings" description={profile.email} />
@@ -58,10 +60,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <Panel title="Flag rules">
           <p className="mb-4 max-w-2xl text-sm text-muted">
             The limits that decide when a pattern becomes a finding. Saving recalculates your findings and scorecards straight away.
-            Prices are in the currency of your files.
+            Prices are in {profile.currency ?? "USD"}, your shop's currency.
           </p>
           <form action={saveRules} className="grid gap-5" key={JSON.stringify(rules)}>
-            <RulePresets />
+            <RulePresets currency={profile.currency ?? "USD"} />
             <div className="grid gap-4 sm:grid-cols-2">
               <label><span className="label">Fewest records for a finding</span>
                 <input type="number" name="min_records" min={2} max={50} defaultValue={rules.min_records} className="field" required />

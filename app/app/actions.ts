@@ -109,8 +109,11 @@ export async function uploadFile(form: FormData) {
   const session = await requireUser();
   const from = String(form.get("from")) === "onboarding" ? "/app/onboarding?step=2" : "/app/uploads";
   const kind = form.get("kind") === "orders" ? "orders" : "returns";
-  const files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-  if (!files.length) return go(from, "Choose a CSV or Excel file first.");
+  const chosen = form.getAll("file").filter((f): f is File => f instanceof File && f.name !== "");
+  const empty = chosen.filter((f) => f.size === 0);
+  const files = chosen.filter((f) => f.size > 0);
+  if (!chosen.length) return go(from, "Choose a CSV or Excel file first.");
+  if (!files.length) return go(from, `${empty.map((f) => f.name).join(", ")} ${empty.length === 1 ? "is" : "are"} empty. Export the file again and check that it has rows.`);
   if (files.length > MAX_FILES) return go(from, `Choose up to ${MAX_FILES} files at a time.`);
   for (const file of files) {
     const extension = file.name.toLowerCase().split(".").pop();

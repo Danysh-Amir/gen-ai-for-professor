@@ -9,7 +9,7 @@ export const CATEGORIES: Record<string, string> = {
   delivery_delay: "Delay or failed delivery",
   change_of_mind: "Change of mind",
   unusual_activity: "Unusual activity",
-  unknown: "Unknown or conflicting",
+  unknown: "Not enough information to sort",
 };
 
 /** One colour per cause, the same in every chart, dot and tag. */
