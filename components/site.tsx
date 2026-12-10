@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FxLink } from "@/components/landing/fx";
+import { NavLinks } from "@/components/nav-links";
 
 /** The mark: a parcel with a return arrow looping around it. Spins once when the wordmark is hovered. */
 export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
@@ -35,11 +37,9 @@ export function SiteHeader() {
     <header className="sticky top-0 z-10 border-b border-line bg-canvas/80 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3.5">
         <Wordmark />
-        <nav className="flex items-center gap-1 text-sm whitespace-nowrap sm:gap-4">
-          <Link href="/pricing" className="px-1.5 py-1.5 text-muted transition-colors hover:text-ink">Pricing</Link>
-          <Link href="/contact" className="hidden px-1.5 py-1.5 text-muted transition-colors hover:text-ink sm:inline">Contact</Link>
-          <Link href="/login" className="px-1.5 py-1.5 text-muted transition-colors hover:text-ink">Sign in</Link>
-          <Link href="/signup" className="btn rounded-full px-4 py-1.5">Sign up</Link>
+        <nav className="flex items-center gap-2 text-sm whitespace-nowrap sm:gap-4">
+          <NavLinks />
+          <FxLink href="/signup" size="sm" className="nav-cta">Sign up</FxLink>
         </nav>
       </div>
     </header>

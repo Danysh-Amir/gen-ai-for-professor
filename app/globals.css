@@ -268,3 +268,23 @@ p { text-wrap: pretty; }
   .ink:hover .ic { animation: none; }
   .btn::after, .btn-quiet::after { transition: none; }
 }
+
+/* Header links: a pill that glides between links, rolling labels, a dot on the current page. */
+.nav-site { --nav-muted: var(--color-muted); --nav-ink: var(--color-ink); --nav-accent: var(--color-accent); }
+.nav-scene { --nav-muted: var(--scene-muted); --nav-ink: var(--scene-ink); --nav-accent: var(--scene-accent); }
+.nav-links { position: relative; display: flex; align-items: center; gap: .15rem; }
+.nav-link { position: relative; z-index: 1; align-items: center; padding: .45rem .85rem; border-radius: 999px; color: var(--nav-muted); transition: color .35s; }
+.nav-link:hover, .nav-link:focus-visible { color: color-mix(in srgb, var(--nav-accent) 45%, var(--nav-ink)); outline: none; }
+.nav-link:hover .roll > span, .nav-link:hover .roll::after, .nav-link:focus-visible .roll > span, .nav-link:focus-visible .roll::after { transform: translateY(-100%); }
+.nav-link[aria-current="page"] { color: var(--nav-ink); }
+.nav-link[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: .05rem; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--nav-accent); box-shadow: 0 0 8px var(--nav-accent); }
+.nav-pill {
+  position: absolute; left: 0; top: 50%; height: 2.15rem; margin-top: -1.075rem; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--nav-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nav-accent) 32%, transparent), 0 6px 24px -10px var(--nav-accent);
+  transition: transform .45s cubic-bezier(.7, 0, .2, 1), width .45s cubic-bezier(.7, 0, .2, 1), opacity .25s ease;
+}
+.nav-pill.snap { transition: opacity .25s ease; }
+.nav-cta { transition: color .5s cubic-bezier(.7, 0, .2, 1), background-color .9s, box-shadow .4s ease, transform .3s ease; }
+.nav-cta:hover, .nav-cta:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--scene-accent) 22%, transparent), 0 12px 32px -10px var(--scene-accent); }
+@media (prefers-reduced-motion: reduce) { .nav-pill, .nav-link, .nav-cta { transition: none !important; } }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
+import { NavLinks } from "@/components/nav-links";
 import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
 import { FxLink } from "@/components/landing/fx";
@@ -45,11 +45,9 @@ export default function Home() {
       <header className="fixed inset-x-0 top-0 z-20 backdrop-blur-md" style={{ background: "color-mix(in srgb, var(--scene-bg) 70%, transparent)" }}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
           <Wordmark />
-          <nav className="flex items-center gap-1 text-sm whitespace-nowrap sm:gap-5">
-            <Link href="/pricing" className="scene-muted px-1.5 py-1.5 hover:opacity-80">Pricing</Link>
-            <Link href="/contact" className="scene-muted hidden px-1.5 py-1.5 hover:opacity-80 sm:inline">Contact</Link>
-            <Link href="/login" className="scene-muted px-1.5 py-1.5 hover:opacity-80">Sign in</Link>
-            <FxLink href="/signup" size="sm">Sign up</FxLink>
+          <nav className="flex items-center gap-2 text-sm whitespace-nowrap sm:gap-4">
+            <NavLinks tone="scene" />
+            <FxLink href="/signup" size="sm" className="nav-cta">Sign up</FxLink>
           </nav>
         </div>
       </header>
