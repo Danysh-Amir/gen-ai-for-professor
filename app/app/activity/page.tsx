@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { undoChange } from "@/app/app/store-actions";
 import { Badge, Empty, Flash, PageHeader, Panel, Table } from "@/components/ui";
-import { num } from "@/lib/format";
+import { dateTime, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 const PAGE = 50;
@@ -11,8 +11,6 @@ const KIND: Record<string, string> = {
   cod_paid: "Cash on delivery", stock_moved: "Stock", stock_move_removed: "Stock",
   product_changed: "Product", product_removed: "Product", cost_backdated: "Product", fixed_cost_removed: "Costs",
 };
-
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default async function Activity({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
@@ -33,7 +31,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
             <Table head={["When", "Area", "Change", ""]}>
               {rows.map((r) => (
                 <tr key={r.id} className={r.undone_at ? "opacity-60" : ""}>
-                  <td className="td whitespace-nowrap text-sm tnum text-muted">{when(r.at)}</td>
+                  <td className="td whitespace-nowrap text-sm tnum text-muted">{dateTime(r.at)}</td>
                   <td className="td text-sm">{KIND[r.action] ?? "Other"}</td>
                   <td className="td text-sm">{r.summary}</td>
                   <td className="td text-right">

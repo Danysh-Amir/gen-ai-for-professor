@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 
 type Dashboard = {
   totals: { incidents: number; refunds: number; review: number; unclassified: number; suspicious: number };
-  orders: number; returned_orders: number; findings_open: number; drafts_pending: number;
+  orders: number; returned_orders: number; matched_returns: number; findings_open: number; drafts_pending: number;
   categories: { category: string; count: number; refunds: number }[];
   months: { month: string; count: number; refunds: number }[];
   skus: { sku: string; product: string | null; count: number; refunds: number }[];
@@ -49,7 +49,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     );
   }
 
-  const rate = d.orders ? (d.returned_orders / d.orders) * 100 : null;
+  // Only show a return rate when most return records belong to orders on file; otherwise it would mislead.
+  const matchedShare = d.totals.incidents ? (d.matched_returns ?? 0) / d.totals.incidents : 0;
+  const rate = d.orders && matchedShare >= 0.5 ? (d.returned_orders / d.orders) * 100 : null;
+  const rateNote = !d.orders ? "Upload an orders file to get this"
+    : rate == null ? `${num(d.matched_returns ?? 0)} of ${num(d.totals.incidents)} returns match an order on file. Upload the orders they came from.`
+    : `${num(d.returned_orders)} of ${num(d.orders)} orders came back`;
   const causes = [...d.categories].sort((a, b) => b.count - a.count);
   const [first, second] = causes;
   const topShare = d.totals.incidents ? (((first?.count ?? 0) + (second?.count ?? 0)) / d.totals.incidents) * 100 : 0;
@@ -73,8 +78,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {d.totals.unclassified > 0 && <Notice tone="warn">{d.totals.unclassified} records have no category yet. Open the upload and run the analysis again.</Notice>}
       <Stats items={[
         { label: "Return records", value: num(d.totals.incidents), href: "/app/incidents" },
-        { label: "Refund value", value: money(d.totals.refunds), note: "Exposure, not proven loss" },
-        { label: "Return rate", value: rate == null ? "–" : `${num(rate, 1)}%`, note: rate == null ? "Upload an orders file to get this" : `${num(d.returned_orders)} of ${num(d.orders)} orders` },
+        { label: "Refunds", value: money(d.totals.refunds), note: "Paid back on these returns" },
+        { label: "Return rate", value: rate == null ? "–" : `${num(rate, 1)}%`, note: rateNote },
         { label: "Needs you", value: num(d.totals.review + d.drafts_pending), href: "/app/incidents?view=review", note: `${num(d.totals.review)} to review · ${num(d.drafts_pending)} ${d.drafts_pending === 1 ? "draft" : "drafts"} to approve` },
       ]} />
 
@@ -144,7 +149,7 @@ function StoreStrip({ profit, plan, cod }: { profit: StoreProfit | null; plan: S
       <div className="mb-3 flex items-baseline justify-between gap-3"><h2 className="text-sm font-semibold">Store</h2><Link href="/app/profit" className="link text-xs">Profit report →</Link></div>
       <Stats items={[
         { label: "Gross profit", value: money(t.gross_profit), note: `${money(t.revenue)} revenue · ${t.revenue ? ((t.gross_profit / t.revenue) * 100).toFixed(1) : 0}% margin`, href: "/app/profit" },
-        { label: "Lost to returns and refusals", value: money(t.refunds + t.return_cost + t.refused_shipping), note: `${num(t.returns)} returns · ${num(t.refused)} refused` },
+        { label: "Lost to returns and refusals", value: money(t.refunds + t.return_cost + t.refused_shipping), note: `${money(t.refunds)} refunds + ${money(t.return_cost)} return costs + ${money(t.refused_shipping)} on ${num(t.refused)} refused parcels` },
         { label: "Restock now", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).slice(0, 2).join(", ") : "Stock covers lead times", href: "/app/stock" },
         { label: "COD cash with couriers", value: money(owed), note: `${num(risky)} pending parcels likely to be refused`, href: "/app/cod" },
       ]} />

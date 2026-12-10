@@ -60,7 +60,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             The limits that decide when a pattern becomes a finding. Saving recalculates your findings and scorecards straight away.
             Prices are in the currency of your files.
           </p>
-          <form action={saveRules} className="grid gap-5">
+          <form action={saveRules} className="grid gap-5" key={JSON.stringify(rules)}>
             <RulePresets />
             <div className="grid gap-4 sm:grid-cols-2">
               <label><span className="label">Fewest records for a finding</span>

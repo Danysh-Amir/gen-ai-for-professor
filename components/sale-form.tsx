@@ -21,7 +21,7 @@ export function SaleForm({ products, couriers, sale, presetSku }: {
   const today = new Date().toISOString().slice(0, 10);
   const product = sale ? products.find((p) => p.sku === sale.sku) : undefined;
   return (
-    <form action={editing ? updateSale : addSale}>
+    <form action={editing ? updateSale : addSale} key={sale ? JSON.stringify(sale) : "new"}>
       <Panel title="Order">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Product">
