@@ -11,16 +11,34 @@ function go(to: string, message: string, kind: "error" | "notice" = "notice"): n
 }
 
 const text = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
-const amount = (f: FormData, k: string) => {
-  const v = text(f, k, 20);
-  if (v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
-};
-const whole = (f: FormData, k: string, fallback: number, min = 0, max = 100000) => {
-  const n = Math.round(Number(text(f, k, 12)));
-  return Number.isFinite(n) && text(f, k) !== "" ? Math.min(max, Math.max(min, n)) : fallback;
-};
+
+/** Reads a number and sends the person back with a clear message when it is missing or out of range. Never changes the value. */
+function checked(f: FormData, k: string, label: string, back: string, o: { min?: number; max?: number; fallback?: number; integer?: boolean } = {}) {
+  const raw = text(f, k, 20);
+  if (raw === "") {
+    if (o.fallback !== undefined) return o.fallback;
+    go(back, `${label} is required.`, "error");
+  }
+  const n = Number(raw);
+  const min = o.min ?? 0;
+  if (!Number.isFinite(n)) go(back, `${label} must be a number.`, "error");
+  if (o.integer && !Number.isInteger(n)) go(back, `${label} must be a whole number.`, "error");
+  if (n < min) go(back, min === 0 ? `${label} cannot be negative.` : `${label} must be at least ${min}.`, "error");
+  if (o.max !== undefined && n > o.max) go(back, `${label} cannot be more than ${o.max}.`, "error");
+  return Math.round(n * 100) / 100;
+}
+
+/** Today as YYYY-MM-DD, with a day of slack for time zones ahead of the server. */
+const latestAllowedDate = () => new Date(Date.now() + 36 * 3600 * 1000).toISOString().slice(0, 10);
+
+function checkedDate(f: FormData, k: string, label: string, back: string) {
+  const v = text(f, k, 10);
+  if (!v) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) go(back, `${label} is not a valid date.`, "error");
+  if (v > latestAllowedDate()) go(back, `${label} cannot be in the future.`, "error");
+  if (v < "2000-01-01") go(back, `${label} looks too far in the past.`, "error");
+  return v;
+}
 
 function refresh() {
   for (const p of ["/app", "/app/profit", "/app/sales", "/app/products", "/app/stock", "/app/cod", "/app/couriers", "/app/partners", "/app/findings"]) revalidatePath(p);
@@ -28,25 +46,33 @@ function refresh() {
 
 export async function addSale(form: FormData) {
   const { supabase, profile } = await requireUser();
+  const back = "/app/sales/new";
+  const sku = text(form, "sku", 80);
+  if (!sku) go(back, "Choose a product.", "error");
+  const { data: product } = await supabase.from("products").select("price, vendor_ref").eq("user_id", profile.id).eq("sku", sku).maybeSingle();
+  const quantity = checked(form, "quantity", "Quantity", back, { min: 1, max: 10000, fallback: 1, integer: true });
+  const price = checked(form, "price", "Price", back, { max: 10_000_000, fallback: Number(product?.price ?? 0) });
+  const discount = checked(form, "discount", "Discount", back, { max: 10_000_000, fallback: 0 });
+  const delivery = checked(form, "delivery_charge", "Delivery charged to the customer", back, { max: 1_000_000, fallback: 0 });
+  const shipping = text(form, "shipping_cost", 20) === "" ? "" : String(checked(form, "shipping_cost", "Shipping cost", back, { max: 1_000_000 }));
+  if (discount > quantity * price + delivery) go(back, "The discount is bigger than the order total.", "error");
   const sale = {
     order_id: text(form, "order_id", 80) || `M-${Date.now().toString(36).toUpperCase()}`,
-    sku: text(form, "sku", 80),
-    quantity: text(form, "quantity", 6),
-    price: text(form, "price", 20),
-    discount: text(form, "discount", 20),
-    delivery_charge: text(form, "delivery_charge", 20),
-    shipping_cost: text(form, "shipping_cost", 20),
+    sku,
+    quantity: String(quantity),
+    price: String(price),
+    discount: String(discount),
+    delivery_charge: String(delivery),
+    shipping_cost: shipping,
     payment_method: text(form, "payment_method", 10),
     city: text(form, "city", 80),
     outcome: text(form, "outcome", 12),
-    order_date: text(form, "order_date", 10),
+    order_date: checkedDate(form, "order_date", "Order date", back),
     rider_ref: text(form, "rider_ref", 80),
     customer_ref: text(form, "customer_ref", 80),
   };
-  if (!sale.sku) go("/app/sales/new", "Choose a product.", "error");
-  const { data: product } = await supabase.from("products").select("price, vendor_ref").eq("user_id", profile.id).eq("sku", sale.sku).maybeSingle();
-  const { error } = await supabase.rpc("add_sale", { p: { ...sale, price: sale.price || product?.price || "", vendor_ref: product?.vendor_ref ?? "" } });
-  if (error) go("/app/sales/new", error.message, "error");
+  const { error } = await supabase.rpc("add_sale", { p: { ...sale, vendor_ref: product?.vendor_ref ?? "" } });
+  if (error) go(back, error.message, "error");
   refresh();
   go(form.get("again") ? "/app/sales/new" : "/app/sales", `Sale ${sale.order_id} recorded.`);
 }
@@ -73,22 +99,30 @@ export async function saveProduct(form: FormData) {
   const { supabase, profile } = await requireUser();
   const sku = text(form, "sku", 80);
   const name = text(form, "name", 120);
-  if (!sku || !name) go("/app/products/new", "SKU and name are required.", "error");
+  const creating = text(form, "mode", 10) === "create";
+  const back = creating ? "/app/products/new" : `/app/products/${encodeURIComponent(sku)}`;
+  if (!sku || !name) go(back, "SKU and name are required.", "error");
+  if (creating) {
+    const { data: existing } = await supabase.from("products").select("name").eq("user_id", profile.id).eq("sku", sku).maybeSingle();
+    if (existing) go(back, `SKU ${sku} is already in your catalogue as "${existing.name}". Open it from Products to change it, or use a different SKU.`, "error");
+  }
   const row = {
     user_id: profile.id, sku, name,
     category: text(form, "category", 60) || null,
     vendor_ref: text(form, "vendor_ref", 80) || null,
-    unit_cost: amount(form, "unit_cost") ?? 0,
-    price: amount(form, "price") ?? 0,
-    packaging_cost: amount(form, "packaging_cost") ?? 0,
-    lead_time_days: whole(form, "lead_time_days", 14, 0, 365),
-    safety_days: whole(form, "safety_days", 7, 0, 365),
+    unit_cost: checked(form, "unit_cost", "Unit cost", back, { max: 10_000_000 }),
+    price: checked(form, "price", "Selling price", back, { max: 10_000_000 }),
+    packaging_cost: checked(form, "packaging_cost", "Packaging per order", back, { max: 1_000_000, fallback: 0 }),
+    lead_time_days: checked(form, "lead_time_days", "Vendor lead time", back, { max: 365, fallback: 14, integer: true }),
+    safety_days: checked(form, "safety_days", "Safety stock", back, { max: 365, fallback: 7, integer: true }),
     is_demo: false,
     updated_at: new Date().toISOString(),
   };
-  const { error } = await supabase.from("products").upsert(row, { onConflict: "user_id,sku" });
-  if (error) go(`/app/products/${encodeURIComponent(sku)}`, error.message, "error");
-  const opening = whole(form, "opening_stock", 0, 0, 1000000);
+  const opening = checked(form, "opening_stock", "Units in stock now", back, { max: 1_000_000, fallback: 0, integer: true });
+  const { error } = creating
+    ? await supabase.from("products").insert(row)
+    : await supabase.from("products").upsert(row, { onConflict: "user_id,sku" });
+  if (error) go(back, error.code === "23505" ? `SKU ${sku} is already in your catalogue.` : error.message, "error");
   if (opening > 0) await supabase.from("stock_movements").insert({ user_id: profile.id, sku, quantity: opening, kind: "opening", note: "Opening stock" });
   refresh();
   go(`/app/products/${encodeURIComponent(sku)}`, "Product saved.");
@@ -108,11 +142,12 @@ export async function recordStock(form: FormData) {
   const back = text(form, "back", 200) || "/app/stock";
   const sku = text(form, "sku", 80);
   const kind = text(form, "kind", 12) === "adjustment" ? "adjustment" : "received";
-  const quantity = Math.round(Number(text(form, "quantity", 10)));
-  if (!sku || !Number.isFinite(quantity) || quantity === 0) go(back, "Enter a product and a quantity.", "error");
+  const quantity = Number(text(form, "quantity", 10));
+  if (!sku || !Number.isInteger(quantity) || quantity === 0) go(back, "Enter a product and a whole number of units.", "error");
   if (kind === "received" && quantity < 0) go(back, "Received stock must be a positive number. Use an adjustment to remove units.", "error");
-  const { error } = await supabase.from("stock_movements").insert({
-    user_id: profile.id, sku, quantity, kind, note: text(form, "note", 200) || null, moved_at: text(form, "moved_at", 10) || undefined,
+  const movedAt = checkedDate(form, "moved_at", "Date", back);
+  const { error } = await supabase.rpc("record_stock", {
+    p_sku: sku, p_quantity: quantity, p_kind: kind, p_note: text(form, "note", 200), p_date: movedAt || null,
   });
   if (error) go(back, error.message, "error");
   refresh();
@@ -121,15 +156,17 @@ export async function recordStock(form: FormData) {
 
 export async function saveCosts(form: FormData) {
   const { supabase, profile } = await requireUser();
-  const pct = (k: string, d: number) => Math.min(100, amount(form, k) ?? d);
+  const back = "/app/costs";
+  const pct = (k: string, label: string, d: number) => checked(form, k, label, back, { max: 100, fallback: d });
+  const cost = (k: string, label: string) => checked(form, k, label, back, { max: 1_000_000, fallback: 0 });
   const { error } = await supabase.from("cost_settings").upsert({
     user_id: profile.id,
-    platform_fee_pct: pct("platform_fee_pct", 0),
-    cod_fee_pct: pct("cod_fee_pct", 0),
-    default_shipping_cost: amount(form, "default_shipping_cost") ?? 0,
-    reverse_shipping_cost: amount(form, "reverse_shipping_cost") ?? 0,
-    return_handling_cost: amount(form, "return_handling_cost") ?? 0,
-    writeoff_pct: pct("writeoff_pct", 100),
+    platform_fee_pct: pct("platform_fee_pct", "Marketplace or platform fee", 0),
+    cod_fee_pct: pct("cod_fee_pct", "Courier COD fee", 0),
+    default_shipping_cost: cost("default_shipping_cost", "Delivery cost per parcel"),
+    reverse_shipping_cost: cost("reverse_shipping_cost", "Return delivery cost"),
+    return_handling_cost: cost("return_handling_cost", "Handling per return"),
+    writeoff_pct: pct("writeoff_pct", "Damaged or defective stock written off", 100),
     updated_at: new Date().toISOString(),
   });
   if (error) go("/app/costs", error.message, "error");
@@ -140,9 +177,9 @@ export async function saveCosts(form: FormData) {
 export async function addFixedCost(form: FormData) {
   const { supabase, profile } = await requireUser();
   const label = text(form, "label", 80);
-  const value = amount(form, "amount");
   const month = text(form, "month", 7);
-  if (!label || value == null || !/^\d{4}-\d{2}$/.test(month)) go("/app/costs", "Enter a month, a label and an amount.", "error");
+  if (!label || !/^\d{4}-\d{2}$/.test(month)) go("/app/costs", "Enter a month, a label and an amount.", "error");
+  const value = checked(form, "amount", "Amount", "/app/costs", { max: 100_000_000 });
   const { error } = await supabase.from("fixed_costs").insert({ user_id: profile.id, label, amount: value, month: `${month}-01` });
   if (error) go("/app/costs", error.message, "error");
   refresh();
