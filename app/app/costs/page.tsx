@@ -1,4 +1,6 @@
 import { addFixedCost, clearDemoStore, deleteFixedCost, loadDemoStore, saveCosts } from "@/app/app/store-actions";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { Field } from "@/components/store";
 import { Flash, PageHeader, Panel, Table } from "@/components/ui";
 import { money, monthLabel } from "@/lib/format";
@@ -15,7 +17,8 @@ export default async function Costs({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHeader eyebrow="Data" title="Costs" description="The assumptions behind every profit figure. Product costs live on each product; these cover delivery, fees, returns and overheads." />
+      <PageHeader title="Costs" description="The assumptions behind every profit figure. Product costs live on each product; these cover delivery, fees, returns and overheads." />
+      <SubTabs tabs={TABS.settings} />
       <Flash params={await searchParams} />
       <form action={saveCosts} key={JSON.stringify(c ?? {})}>
         <Panel title="Per order">

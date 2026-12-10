@@ -11,6 +11,9 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
   const params = await searchParams;
   const status = params.status && OUTCOMES[params.status] ? params.status : null;
   const q = (params.q ?? "").trim().slice(0, 60);
+  const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const from = isDate(params.from) ? params.from! : null;
+  const to = isDate(params.to) ? params.to! : null;
   const page = Math.max(1, Number(params.page) || 1);
   const { supabase, profile } = await requireUser();
 
@@ -18,7 +21,10 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
     .order("order_date", { ascending: false, nullsFirst: false }).order("order_id", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (status) query = query.eq("outcome", status);
-  if (q) query = query.or(`order_id.ilike.%${q.replace(/[%,()]/g, "")}%,sku.ilike.%${q.replace(/[%,()]/g, "")}%,city.ilike.%${q.replace(/[%,()]/g, "")}%`);
+  const term = q.replace(/[%,()*\\]/g, "");
+  if (term) query = query.or(`order_id.ilike.%${term}%,sku.ilike.%${term}%,city.ilike.%${term}%,customer_ref.ilike.%${term}%,rider_ref.ilike.%${term}%`);
+  if (from) query = query.gte("order_date", from);
+  if (to) query = query.lte("order_date", to);
   const [{ data: rows, count }, counts] = await Promise.all([
     query,
     Promise.all(Object.keys(OUTCOMES).map((o) => supabase.from("orders").select("order_id", { count: "exact", head: true }).eq("user_id", profile.id).eq("outcome", o).then((r) => [o, r.count ?? 0] as const))),
@@ -27,7 +33,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
   const total = Object.values(byOutcome).reduce((a, b) => a + b, 0);
   const href = (p: Record<string, string | number | null>) => {
     const s = new URLSearchParams();
-    const merged = { status, q: q || null, page: null, ...p };
+    const merged = { status, q: q || null, from, to, page: null, ...p };
     for (const [k, v] of Object.entries(merged)) if (v) s.set(k, String(v));
     return `/app/sales${s.size ? `?${s}` : ""}`;
   };
@@ -35,7 +41,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHeader eyebrow="Sell" title="Sales" description="Every order, from uploaded files, manual entry or the demo store. Update an order when the courier reports back, or open it to correct or delete it.">
+      <PageHeader eyebrow="Orders" title="Sales" description="Every order, from uploaded files, manual entry or the demo store. Update an order when the courier reports back, or open it to correct or delete it.">
         <Link href="/app/uploads?kind=orders" className="btn-quiet">Upload orders</Link>
         <Link href="/app/sales/new" className="btn">Record a sale</Link>
       </PageHeader>
@@ -52,9 +58,13 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
           ]} />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <Tabs items={[{ href: href({ status: null }), label: "All", active: !status }, ...Object.entries(OUTCOMES).map(([k, v]) => ({ href: href({ status: k }), label: v.label, active: status === k }))]} />
-            <form className="flex gap-2">
+            <form className="flex flex-wrap items-center gap-2">
               {status && <input type="hidden" name="status" value={status} />}
-              <input name="q" defaultValue={q} placeholder="Order, SKU or city" className="field w-52" aria-label="Search sales" />
+              <input name="q" type="search" defaultValue={q} placeholder="Order, product, city, customer or courier" className="field w-64" aria-label="Search sales" />
+              <label className="flex items-center gap-1 text-xs text-muted">From<input name="from" type="date" defaultValue={from ?? ""} className="field w-36" /></label>
+              <label className="flex items-center gap-1 text-xs text-muted">to<input name="to" type="date" defaultValue={to ?? ""} className="field w-36" /></label>
+              <button className="btn-quiet">Filter</button>
+              <a href={`/app/export?${new URLSearchParams({ kind: "sales", ...(status ? { status } : {}), ...(q ? { q } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) })}`} className="btn-quiet" download>Export CSV</a>
             </form>
           </div>
           <Panel flush>

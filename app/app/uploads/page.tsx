@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { uploadFile, useSample as loadSample } from "@/app/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { UploadStatus } from "@/components/upload-status";
@@ -13,6 +15,7 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHeader title="Uploads" description="Every file you have given ReturnSignal, and what happened to it. Messy exports are fine: the AI matches columns by meaning, in any language, and asks you before anything is used." />
+      <SubTabs tabs={TABS.uploads} />
       <Flash params={await searchParams} />
       <Panel title="Add a file">
         <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-start">

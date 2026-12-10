@@ -13,7 +13,7 @@ export default async function NewSale({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader eyebrow="Sell" title="Record a sale" description="For orders taken on WhatsApp, Instagram, by phone or in person. Leave the price blank to use the product's list price." />
+      <PageHeader eyebrow="Orders" title="Record a sale" description="For orders taken on WhatsApp, Instagram, by phone or in person. Leave the price blank to use the product's list price." />
       <Flash params={params} />
       {!products?.length ? (
         <Empty title="Add a product first" body="Sales are recorded against products in your catalogue, so costs and stock stay accurate." href="/app/products/new" cta="Add a product" />

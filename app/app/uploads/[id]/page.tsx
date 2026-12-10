@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { rereadFile, runAnalysis, savePartMapping } from "@/app/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Progress } from "@/components/progress";
 import { SubmitButton } from "@/components/submit-button";
 import { UploadStatus } from "@/components/upload-status";
 import { Badge, Flash, Notice, PageHeader, Panel, Stats, Table } from "@/components/ui";
@@ -13,7 +14,6 @@ export const maxDuration = 60;
 type Issue = { level: "error" | "warning" | "info"; message: string };
 type Detail = Record<string, { column: string; confidence: number; source: string }>;
 
-const olderThanMinutes = (time: string, minutes: number) => Date.now() - new Date(time).getTime() > minutes * 60_000;
 
 export default async function UploadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
@@ -23,7 +23,6 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
   const { data: analysis } = await supabase.from("analyses").select("*").eq("upload_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle();
 
   const working = upload.status === "mapping" || upload.status === "analyzing";
-  const slow = working && olderThanMinutes(upload.updated_at, 5);
   const canMap = upload.headers && (upload.status === "needs_confirmation" || upload.status === "failed");
   const headers: string[] = upload.headers ?? [];
   const detail: Detail = upload.ai_mapping ?? {};
@@ -57,11 +56,10 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
       {working && (
         <>
           <AutoRefresh />
-          <Notice>
-            {upload.status === "mapping" ? "Reading your file and matching the columns." : "Importing and classifying your records. Large files take a few minutes."}
-            {" "}This page updates on its own; you can also leave and come back.
-            {slow && " It is taking longer than usual. If it does not finish, it will be marked as failed and you can retry."}
-          </Notice>
+          {upload.status === "mapping"
+            ? <Progress startedAt={upload.updated_at} typicalSeconds={25} steps={["Reading the file", "Matching each column by meaning", "Checking for problems"]} />
+            : <Progress startedAt={upload.updated_at} typicalSeconds={Math.min(300, 30 + Math.round((upload.row_count ?? 100) / 3))}
+                steps={upload.kind === "orders" ? ["Importing the orders", "Linking products and costs", "Updating profit and stock"] : ["Importing the rows", "Sorting each return by cause", "Looking for patterns", "Writing explanations"]} />}
         </>
       )}
 

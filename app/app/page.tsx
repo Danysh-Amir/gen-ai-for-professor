@@ -23,25 +23,37 @@ function Initials({ text, i }: { text: string; i: number }) {
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
-  const [{ data, error }, { data: findingRows }, { data: costs }, { data: profitData }, { data: planData }, { data: codData }] = await Promise.all([
+  const [{ data, error }, { data: findingRows }, { data: costs }, { data: profitData }, { data: planData }, { data: codData }, { data: costSettings }] = await Promise.all([
     supabase.rpc("dashboard_data"),
     supabase.from("findings").select("id, title, severity, status, metrics").eq("user_id", profile.id).in("status", ["open", "investigating"]).limit(100),
     supabase.rpc("finding_money"),
     supabase.rpc("profit_report", { p_from: null, p_to: null }),
     supabase.rpc("stock_plan"),
     supabase.rpc("cod_report"),
+    supabase.from("cost_settings").select("user_id").eq("user_id", profile.id).maybeSingle(),
   ]);
   if (error) throw new Error("dashboard");
   const d = data as Dashboard;
   const cost = new Map(((costs ?? []) as { finding_id: string; monthly_cost: number }[]).map((c) => [c.finding_id, Number(c.monthly_cost)]));
   const findings = [...(findingRows ?? [])].sort((a, b) => (cost.get(b.id) ?? 0) - (cost.get(a.id) ?? 0) || (RANK[a.severity] ?? 3) - (RANK[b.severity] ?? 3)).slice(0, 5);
   const store = <StoreStrip profit={profitData as StoreProfit | null} plan={planData as StorePlan | null} cod={codData as StoreCod | null} />;
+  const checklist = (
+    <SetupChecklist steps={[
+      { done: Boolean(profile.company), label: "Name your shop and choose where you sell", href: "/app/settings" },
+      { done: (d?.orders ?? 0) > 0, label: "Import your orders, or load the demo shop", href: "/app/uploads" },
+      { done: Boolean((profitData as { has_costs?: boolean } | null)?.has_costs), label: "Add your products with their unit costs", href: "/app/products" },
+      { done: Boolean(costSettings), label: "Check delivery, fees and return cost assumptions", href: "/app/costs" },
+      { done: (d?.totals.incidents ?? 0) > 0, label: "Import your returns, or use the sample file", href: "/app/uploads" },
+      { done: (d?.totals.incidents ?? 0) > 0 && (d?.totals.review ?? 0) === 0, label: "Clear the review queue", href: "/app/incidents?view=review" },
+    ]} />
+  );
 
   if (!d.totals.incidents) {
     return (
       <>
         <h1 className="mb-8 text-2xl font-semibold tracking-[-0.02em]">Dashboard</h1>
         <Flash params={await searchParams} />
+        {checklist}
         {store}
         <Empty title="No returns analysed yet" body="Upload a returns export, or try the labelled sample file, and your figures appear here."
           href={profile.onboarded_at ? "/app/uploads" : "/app/onboarding"} cta={profile.onboarded_at ? "Upload returns" : "Start set-up"} />
@@ -74,6 +86,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link href="/app/uploads" className="btn">Upload returns</Link>
       </header>
       <Flash params={await searchParams} />
+      {checklist}
       {store}
       {d.totals.unclassified > 0 && <Notice tone="warn">{d.totals.unclassified} records have no category yet. Open the upload and run the analysis again.</Notice>}
       <Stats items={[
@@ -160,5 +173,25 @@ function StoreStrip({ profit, plan, cod }: { profit: StoreProfit | null; plan: S
         </ul>
       )}
     </section>
+  );
+}
+
+/** What is left to set up. Disappears once everything is done. */
+function SetupChecklist({ steps }: { steps: { done: boolean; label: string; href: string }[] }) {
+  const done = steps.filter((x) => x.done).length;
+  if (done === steps.length) return null;
+  return (
+    <Panel title={`Finish setting up: ${done} of ${steps.length} done`}>
+      <ol className="grid gap-1.5 text-sm sm:grid-cols-2">
+        {steps.map((x) => (
+          <li key={x.label} className="flex items-start gap-2">
+            <span aria-hidden className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border text-[10px] ${x.done ? "border-accent bg-accent text-canvas" : "border-line-strong"}`}>{x.done ? "✓" : ""}</span>
+            {x.done ? <span className="text-muted line-through decoration-line-strong">{x.label}</span>
+              : <Link href={x.href} className="link">{x.label}</Link>}
+            <span className="sr-only">{x.done ? "(done)" : "(to do)"}</span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }

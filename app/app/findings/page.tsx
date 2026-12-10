@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { Badge, Empty, Flash, PageHeader, Panel, Severity, Table } from "@/components/ui";
 import { day, money } from "@/lib/format";
 import { requireUser } from "@/lib/session";
@@ -21,6 +23,7 @@ export default async function Findings({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Findings" description="Repeating patterns found by fixed rules over your records, most severe first. Cost a month is the full cost of the matching returns (refunds, delivery back, handling and written-off stock) averaged over the months they span." />
+      <SubTabs tabs={TABS.findings} />
       <Flash params={await searchParams} />
       {rows.length ? (
         <Panel flush>

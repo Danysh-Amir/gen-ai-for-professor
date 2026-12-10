@@ -229,13 +229,26 @@ export async function reviewIncident(form: FormData) {
   const category = String(form.get("category"));
   if (!(category in CATEGORIES)) return go("/app/incidents", "Choose a category.");
   const unchanged = category === form.get("previous");
+  const note = String(form.get("note") ?? "").trim().slice(0, 500) || null;
   const { error } = await supabase.from("incidents")
-    .update({ category, needs_review: false, review_status: unchanged ? "confirmed" : "corrected" })
+    .update({ category, needs_review: false, review_status: unchanged ? "confirmed" : "corrected", review_note: note })
     .eq("id", String(form.get("id"))).eq("user_id", profile.id);
   if (error) return go("/app/incidents", "Your decision could not be saved. Please try again.");
   await supabase.rpc("refresh_insights");
   revalidatePath("/app/incidents");
   return go("/app/incidents?view=review", unchanged ? "Category confirmed." : "Category corrected.", "notice");
+}
+
+export async function acceptAllSuggestions() {
+  const { supabase, profile } = await requireUser();
+  const { data, error } = await supabase.rpc("accept_review_suggestions");
+  if (error) return go("/app/incidents?view=review", "The suggestions could not be accepted. Please try again.");
+  revalidatePath("/app", "layout");
+  const n = Number(data ?? 0);
+  if (!n) return go("/app/incidents?view=review", "Nothing to accept: the records left need a person to decide.", "notice");
+  const { data: last } = await supabase.from("activity_log").select("id").eq("user_id", profile.id).eq("action", "review_accepted")
+    .is("undone_at", null).order("at", { ascending: false }).limit(1).maybeSingle();
+  return flash("/app/incidents?view=review", `Accepted the AI's cause for ${n} ${n === 1 ? "return" : "returns"}. Records with no clear cause stay for you.`, "notice", last?.id ?? null);
 }
 
 export async function investigate(form: FormData) {
@@ -333,18 +346,21 @@ export async function saveCompany(form: FormData) {
 
 export async function digestNow() {
   const { supabase, profile } = await requireUser();
-  const count = async () => (await supabase.from("digests").select("id", { count: "exact", head: true }).eq("user_id", profile.id)).count ?? 0;
+  // A summary for the same week replaces the old one, so watch for a newer summary, not a higher count.
+  const newest = async () => (await supabase.from("digests").select("created_at").eq("user_id", profile.id)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.created_at ?? "";
   const { count: records } = await supabase.from("incidents").select("id", { count: "exact", head: true }).eq("user_id", profile.id);
   if (!records) return go("/app/digests", "Upload some returns first; there is nothing to summarise yet.");
-  const before = await count();
+  const before = await newest();
   try {
     await callEngine("digest", { user_id: profile.id });
   } catch (error) {
     await supabase.rpc("log_failure", { p_source: "Website: request summary", p_message: explain(error) });
     return go("/app/digests", explain(error));
   }
-  await settle(async () => (await count()) > before);
-  return go("/app/digests", "Summary requested. If it is not listed yet, refresh in a minute.", "notice");
+  await settle(async () => (await newest()) > before);
+  const ready = (await newest()) > before;
+  return go("/app/digests", ready ? "Summary written for this week." : "Still writing the summary. It appears here when it is ready.", "notice");
 }
 
 /** A number within range, or a message saying what is wrong. Values are never quietly changed. */

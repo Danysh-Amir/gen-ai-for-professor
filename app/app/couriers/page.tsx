@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { Badge, Empty, PageHeader, Panel, Table } from "@/components/ui";
 import { money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
@@ -13,7 +15,8 @@ export default async function Couriers() {
   if (!r?.cells.length) {
     return (
       <>
-        <PageHeader eyebrow="Deliver" title="Couriers by city" description="Which courier delivers best in each city." />
+        <PageHeader title="Couriers by city" description="Which courier delivers best in each city." />
+        <SubTabs tabs={TABS.partners} />
         <Empty title="No deliveries with a city yet" body="Record the city and courier on each sale, or include them in your orders file, to compare couriers city by city." href="/app/sales/new" cta="Record a sale" />
       </>
     );
@@ -25,7 +28,8 @@ export default async function Couriers() {
 
   return (
     <>
-      <PageHeader eyebrow="Deliver" title="Couriers by city" description="Delivered share, refusals and damage claims for every courier in every city. The best pick needs at least 10 orders to count." />
+      <PageHeader title="Couriers by city" description="Delivered share, refusals and damage claims for every courier in every city. The best pick needs at least 10 orders to count." />
+      <SubTabs tabs={TABS.partners} />
       {r.best.length > 0 && (
         <Panel title="Best courier per city">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

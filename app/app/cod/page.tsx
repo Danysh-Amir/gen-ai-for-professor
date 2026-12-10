@@ -17,7 +17,7 @@ export default async function Cod({ searchParams }: { searchParams: Promise<Reco
   if (!r || (r.history === 0 && r.queue.length === 0)) {
     return (
       <>
-        <PageHeader eyebrow="Deliver" title="Cash on delivery" description="Which parcels are likely to be refused, and how much cash couriers still owe you." />
+        <PageHeader eyebrow="Orders" title="Cash on delivery" description="Which parcels are likely to be refused, and how much cash couriers still owe you." />
         <Flash params={params} />
         <Empty title="No cash-on-delivery orders yet" body="Record sales with the payment set to cash on delivery, or upload an orders file with a payment column. Refusal history builds the risk scores." href="/app/sales/new" cta="Record a sale" />
       </>
@@ -29,7 +29,7 @@ export default async function Cod({ searchParams }: { searchParams: Promise<Reco
 
   return (
     <>
-      <PageHeader eyebrow="Deliver" title="Cash on delivery" description={`Each pending COD parcel is scored on its city, courier and customer refusal history. Your overall refusal rate is ${r.base_rate}% across ${num(r.history)} completed COD orders.`} />
+      <PageHeader eyebrow="Orders" title="Cash on delivery" description={`Each pending COD parcel is scored on its city, courier and customer refusal history. Your overall refusal rate is ${r.base_rate}% across ${num(r.history)} completed COD orders.`} />
       <Flash params={params} />
       <Stats items={[
         { label: "Parcels on the way", value: num(r.queue.length) },

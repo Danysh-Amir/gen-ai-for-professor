@@ -8,7 +8,7 @@ export default async function NewProduct({ searchParams }: { searchParams: Promi
   const vendors = [...new Set((data ?? []).map((v) => v.vendor_ref as string))].sort();
   return (
     <>
-      <PageHeader eyebrow="Hub" title="Add a product" description="Price and unit cost are enough to start. Lead time drives restock suggestions." />
+      <PageHeader eyebrow="Products" title="Add a product" description="Price and unit cost are enough to start. Lead time drives restock suggestions." />
       <Flash params={await searchParams} />
       <Panel><ProductForm vendors={vendors} /></Panel>
     </>

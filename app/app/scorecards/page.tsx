@@ -1,4 +1,6 @@
 import { Badge, Empty, PageHeader, Panel, Table, Tabs } from "@/components/ui";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { CATEGORIES, money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -16,6 +18,7 @@ export default async function Scorecards({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Scorecards" description="Lower scores mean more of the records are in causes linked to that party. A score reflects reports, not proven fault." />
+      <SubTabs tabs={TABS.partners} />
       <div className="mb-5"><Tabs items={TABS.map(([key, label]) => ({ href: `?type=${key}`, label, active: key === type }))} /></div>
       {data.length ? (
         <>

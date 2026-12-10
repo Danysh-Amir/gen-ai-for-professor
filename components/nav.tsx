@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const ICONS: Record<string, React.ReactNode> = {
   dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
@@ -26,12 +27,16 @@ const ICONS: Record<string, React.ReactNode> = {
   admin: <><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></>,
 };
 
-export type NavItem = { href: string; label: string; icon: string; count?: number; urgent?: boolean; exact?: boolean };
+export type NavItem = { href: string; label: string; icon: string; count?: number; urgent?: boolean; exact?: boolean; also?: string[] };
 
 export function Nav({ groups }: { groups: { title?: string; items: NavItem[] }[] }) {
   const path = usePathname();
   const search = useSearchParams();
-  const isActive = ({ href, exact }: NavItem) => {
+  const [open, setOpen] = useState(false);
+  // The phone menu closes once a page is chosen.
+  useEffect(() => setOpen(false), [path, search]);
+
+  const isActive = ({ href, exact, also }: NavItem) => {
     if (exact) return path === href;
     const [base, query] = href.split("?");
     if (query) {
@@ -40,28 +45,60 @@ export function Nav({ groups }: { groups: { title?: string; items: NavItem[] }[]
       return path === base && search.get(key) === value;
     }
     if (path === base && search.get("view") === "review") return false;
-    return path.startsWith(base);
+    // Pages shown as tabs under one entry light that entry up.
+    return path.startsWith(base) || (also ?? []).some((a) => path.startsWith(a));
   };
+  const current = groups.flatMap((g) => g.items).find(isActive);
+  const waiting = groups.flatMap((g) => g.items).reduce((n, i) => n + (i.urgent ? i.count ?? 0 : 0), 0);
+
   return (
-    <nav aria-label="Sections" className="flex gap-1 overflow-x-auto md:flex-col md:gap-5 md:overflow-visible">
-      {groups.map((group, g) => (
-        <div key={group.title ?? g} className="flex gap-1 md:flex-col md:gap-px">
-          {group.title && <span className="hidden px-2 pb-1.5 text-[11px] font-semibold text-muted/80 md:block">{group.title}</span>}
-          {group.items.map((item) => {
-            const active = isActive(item);
-            return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors ${active ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink"}`}>
-                <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{ICONS[item.icon]}</svg>
-                <span className="flex-1">{item.label}</span>
-                {!!item.count && (
-                  <span className={`tnum rounded-[5px] px-1.5 text-[11px] font-semibold ${item.urgent ? "bg-warn text-canvas" : "bg-line-strong text-ink"}`}>{item.count}</span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
+    <>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="app-sections"
+        className="flex w-full items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium md:hidden">
+        <span className="flex items-center gap-2">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">{open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+          {open ? "Close menu" : current?.label ?? "Menu"}
+        </span>
+        {!open && waiting > 0 && <span className="tnum rounded-[5px] bg-warn px-1.5 text-[11px] font-semibold text-canvas">{waiting} waiting</span>}
+      </button>
+      <nav id="app-sections" aria-label="Sections" className={`${open ? "mt-3 grid" : "hidden"} gap-4 sm:grid-cols-2 md:mt-0 md:flex md:flex-col md:gap-5`}>
+        {groups.map((group, g) => (
+          <div key={group.title ?? g} className="flex flex-col gap-px">
+            {group.title && <span className="px-2 pb-1.5 text-[11px] font-semibold text-muted/80">{group.title}</span>}
+            {group.items.map((item) => {
+              const active = isActive(item);
+              return (
+                <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-2.5 rounded-md px-2 py-2 text-[13px] font-medium whitespace-nowrap transition-colors md:py-1.5 ${active ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink"}`}>
+                  <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{ICONS[item.icon]}</svg>
+                  <span className="flex-1">{item.label}</span>
+                  {!!item.count && (
+                    <span className={`tnum rounded-[5px] px-1.5 text-[11px] font-semibold ${item.urgent ? "bg-warn text-canvas" : "bg-line-strong text-ink"}`}>{item.count}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+/** Tabs across the top of pages that share one menu entry. */
+export function SubTabs({ tabs }: { tabs: { href: string; label: string }[] }) {
+  const path = usePathname();
+  return (
+    <div role="tablist" aria-label="Views" className="-mt-2 mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      {tabs.map((t) => {
+        const on = path === t.href;
+        return (
+          <Link key={t.href} href={t.href} role="tab" aria-selected={on}
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${on ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+            {t.label}
+          </Link>
+        );
+      })}
+    </div>
   );
 }
