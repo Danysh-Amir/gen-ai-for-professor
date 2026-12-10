@@ -158,13 +158,23 @@ p { text-wrap: pretty; }
 }
 .tile h3 { transition: color .35s; }
 .tile:hover h3 { color: var(--scene-accent); }
-.plan { position: relative; transition: background-color .35s, color .35s; border-radius: 0; }
-.plan::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--scene-accent); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
-.plan:hover { background-color: color-mix(in srgb, var(--scene-accent) 18%, transparent); }
-.plan:hover::before { transform: scaleX(1); }
-.plan:hover p:nth-child(2) { color: var(--scene-accent); }
-.plan p:nth-child(2) { transition: color .35s; }
-@media (min-width: 1024px) { .plan { padding-right: 1.5rem; } .plan:first-child { padding-left: 1.5rem; } }
+/* Landing plan row: one lit panel glides between plans; a light inside it follows the pointer. */
+.plan-glider {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 18px;
+  background:
+    radial-gradient(260px circle at var(--px, 50%) var(--py, 40%), color-mix(in srgb, var(--scene-accent) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--scene-accent) 16%, transparent), color-mix(in srgb, var(--scene-accent) 4%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--scene-accent) 35%, transparent), 0 30px 70px -30px var(--scene-accent);
+  transition: transform .5s cubic-bezier(.7, 0, .2, 1), width .5s cubic-bezier(.7, 0, .2, 1), height .5s cubic-bezier(.7, 0, .2, 1), opacity .3s ease;
+}
+.plan-glider::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--scene-accent); box-shadow: 0 0 16px var(--scene-accent); }
+.plan-glider.snap { transition: opacity .3s ease; }
+.plan-cell { z-index: 1; padding-left: 2rem; padding-right: 1.5rem; }
+.plan-cell .plan-price { transition: color .35s, transform .45s cubic-bezier(.2, .8, .2, 1); transform-origin: left bottom; }
+.plan-cell .plan-name { transition: color .35s, letter-spacing .45s; }
+.plan-cell.is-on .plan-price { color: var(--scene-accent); transform: scale(1.06); }
+.plan-cell.is-on .plan-name { color: var(--scene-accent); letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) { .plan-glider, .plan-cell .plan-price, .plan-cell .plan-name { transition: none !important; } .plan-cell.is-on .plan-price { transform: none; } }
 .step { border-radius: 1rem; padding: 1.25rem; margin: -1.25rem; transition: background-color .35s, transform .45s cubic-bezier(.2, .8, .2, 1); }
 .step:hover { background-color: color-mix(in srgb, var(--scene-accent) 16%, transparent); transform: translateY(-4px); }
 .step > span:first-child { display: inline-block; transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); }
