@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { undoChange } from "@/app/app/store-actions";
 import { Badge, Empty, Flash, PageHeader, Panel, Table } from "@/components/ui";
 import { dateTime, num } from "@/lib/format";
@@ -10,6 +12,7 @@ const KIND: Record<string, string> = {
   sale_added: "Sale", sale_edited: "Sale", sale_deleted: "Sale", outcome_changed: "Delivery status",
   cod_paid: "Cash on delivery", stock_moved: "Stock", stock_move_removed: "Stock",
   product_changed: "Product", product_removed: "Product", cost_backdated: "Product", fixed_cost_removed: "Costs",
+  review_accepted: "Review queue",
 };
 
 export default async function Activity({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -21,7 +24,8 @@ export default async function Activity({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader eyebrow="Data" title="Activity" description="Every change to sales, stock, courier payments, products and fixed costs. Undo puts things back exactly as they were." />
+      <PageHeader title="Activity" description="Every change to sales, stock, courier payments, products and fixed costs. Undo puts things back exactly as they were." />
+      <SubTabs tabs={TABS.settings} />
       <Flash params={params} />
       {!rows?.length ? (
         <Empty title="No changes yet" body="When you record, edit or delete a sale, move stock or mark a courier as paid, it shows here with an Undo button." href="/app/sales" cta="Open sales" />

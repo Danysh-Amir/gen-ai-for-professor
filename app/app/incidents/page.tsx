@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { reviewIncident } from "@/app/app/actions";
+import { acceptAllSuggestions, reviewIncident } from "@/app/app/actions";
+import { ReviewKeys } from "@/components/review-keys";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Empty, Flash, PageHeader, Panel, Table, Tabs } from "@/components/ui";
 import { CATEGORIES, causeColor, day, money } from "@/lib/format";
@@ -7,6 +8,8 @@ import { requireUser } from "@/lib/session";
 
 const PAGE = 25;
 const options = Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>);
+// Numbered so the 1 to 9 shortcuts are easy to learn.
+const numbered = Object.entries(CATEGORIES).map(([value, label], i) => <option key={value} value={value}>{i < 9 ? `${i + 1}. ` : ""}{label}</option>);
 
 export default async function Incidents({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
@@ -18,11 +21,19 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
   if (review) query = query.eq("needs_review", true).eq("review_status", "pending");
   if (params.category && params.category in CATEGORIES) query = query.eq("category", params.category);
   if (params.sku) query = query.eq("sku", params.sku);
+  // Search by order number, customer, product code or reason. Characters that would break the filter are dropped.
+  const q = (params.q ?? "").replace(/[,()%*\\]/g, " ").trim().slice(0, 60);
+  if (q) query = query.or(`order_id.ilike.%${q}%,customer_ref.ilike.%${q}%,sku.ilike.%${q}%,reason_raw.ilike.%${q}%`);
+  const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  if (isDate(params.from)) query = query.gte("incident_date", params.from!);
+  if (isDate(params.to)) query = query.lte("incident_date", params.to!);
   const { data: rows, count, error } = await query.order("created_at", { ascending: false }).order("row_no").range((page - 1) * PAGE, page * PAGE - 1);
   if (error) throw new Error("incidents");
 
-  const link = (p: number) => `?${new URLSearchParams({ ...(review ? { view: "review" } : {}), ...(params.category ? { category: params.category } : {}), ...(params.sku ? { sku: params.sku } : {}), page: String(p) })}`;
-  const filtered = Boolean(params.category || params.sku);
+  const filters: Record<string, string> = Object.fromEntries(
+    (["category", "sku", "q", "from", "to"] as const).filter((k) => params[k]).map((k) => [k, params[k] as string]));
+  const link = (p: number) => `?${new URLSearchParams({ ...(review ? { view: "review" } : {}), ...filters, page: String(p) })}`;
+  const filtered = Object.keys(filters).length > 0;
 
   return (
     <>
@@ -31,10 +42,15 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Tabs items={[{ href: "/app/incidents", label: "All records", active: !review }, { href: "/app/incidents?view=review", label: "Review queue", active: review }]} />
         {!review && (
-          <form className="ml-auto flex flex-wrap gap-2">
-            <select name="category" aria-label="Cause" defaultValue={params.category ?? ""} className="field w-52"><option value="">All causes</option>{options}</select>
-            <input name="sku" aria-label="SKU" placeholder="SKU" defaultValue={params.sku ?? ""} className="field w-36" />
+          <form className="ml-auto flex flex-wrap items-center gap-2">
+            <input name="q" type="search" aria-label="Search" placeholder="Order, customer, product or reason" defaultValue={params.q ?? ""} className="field w-64" />
+            <select name="category" aria-label="Cause" defaultValue={params.category ?? ""} className="field w-48"><option value="">All causes</option>{options}</select>
+            <input name="sku" aria-label="Product code" placeholder="Product code" defaultValue={params.sku ?? ""} className="field w-32" />
+            <label className="flex items-center gap-1 text-xs text-muted">From<input name="from" type="date" defaultValue={params.from ?? ""} className="field w-36" /></label>
+            <label className="flex items-center gap-1 text-xs text-muted">to<input name="to" type="date" defaultValue={params.to ?? ""} className="field w-36" /></label>
             <button className="btn-quiet">Filter</button>
+            {filtered && <Link href="/app/incidents" className="text-sm text-muted hover:text-ink">Clear</Link>}
+            <a href={`/app/export?${new URLSearchParams({ kind: "returns", ...filters })}`} className="btn-quiet" download>Export CSV</a>
           </form>
         )}
       </div>
@@ -44,9 +60,17 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
           body={review ? "Records the model is unsure about appear here." : filtered ? "Try another cause or SKU, or clear the filter." : "Upload a returns file and every record appears here with its cause."}
           href={review || filtered ? undefined : "/app/uploads"} cta="Upload returns" />
       ) : review ? (
+        <>
+        <ReviewKeys />
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted">Shortcuts: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>1</kbd>–<kbd>9</kbd> pick a cause, <kbd>N</kbd> add a note, <kbd>Enter</kbd> save.</p>
+          <form action={acceptAllSuggestions}>
+            <SubmitButton quiet pending="Accepting…">Accept all AI suggestions</SubmitButton>
+          </form>
+        </div>
         <ul className="grid gap-3">
           {rows.map((r) => (
-            <li key={r.id} className="panel p-5">
+            <li key={r.id} data-review-card tabIndex={0} className="panel p-5 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-within:ring-1 focus-within:ring-line-strong">
               <p className="text-xs text-muted"><span className="font-mono">{r.order_id ?? "no order ID"}</span> · {r.product ?? r.sku ?? "unknown product"} · {day(r.incident_date)}</p>
               <p className="mt-2 text-sm">{r.reason_raw ?? <span className="text-muted">No reason given</span>}</p>
               {r.notes_raw && <p className="mt-1 text-sm text-muted">Note: {r.notes_raw}</p>}
@@ -58,12 +82,14 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
               </p>
               <form action={reviewIncident} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
                 <input type="hidden" name="id" value={r.id} /><input type="hidden" name="previous" value={r.category ?? ""} />
-                <select name="category" aria-label="Correct cause" defaultValue={r.category ?? "unknown"} className="field w-56">{options}</select>
+                <select name="category" aria-label="Correct cause" defaultValue={r.category ?? "unknown"} className="field w-56">{numbered}</select>
+                <input name="note" type="text" maxLength={500} aria-label="Note (optional)" placeholder="Note for your team (optional)" className="field min-w-48 flex-1" />
                 <SubmitButton pending="Saving…">Save decision</SubmitButton>
               </form>
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <Panel flush>
           <Table head={["Order", "Product", "What was said", "Cause", "Refund", "Date"]}>

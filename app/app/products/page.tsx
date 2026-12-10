@@ -19,7 +19,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader eyebrow="Hub" title="Products" description="Your catalogue with prices, costs and the margin each product actually makes after delivery, fees and returns.">
+      <PageHeader eyebrow="Products" title="Products" description="Your catalogue with prices, costs and the margin each product actually makes after delivery, fees and returns.">
         <Link href="/app/products/new" className="btn">Add a product</Link>
       </PageHeader>
       <Flash params={params} />

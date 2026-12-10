@@ -16,48 +16,49 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const restock = ((plan.data as { items?: { status: string }[] } | null)?.items ?? []).filter((i) => i.status === "order now").length;
   const usage = usageResult.data as Usage | null;
   const share = usage ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
+  // Six sections. Pages that belong together sit as tabs under one entry (see TABS in components/tabs.ts).
   const groups = [
     {
+      title: "Overview",
       items: [
         { href: "/app", label: "Dashboard", icon: "dashboard", exact: true },
         { href: "/app/profit", label: "Profit", icon: "profit" },
       ],
     },
     {
-      title: "Sell",
+      title: "Orders",
       items: [
         { href: "/app/sales", label: "Sales", icon: "sales" },
-        { href: "/app/products", label: "Products", icon: "products" },
-        { href: "/app/stock", label: "Stock", icon: "stock", count: restock ?? 0, urgent: true },
-        { href: "/app/partners", label: "Vendors and couriers", icon: "partners" },
+        { href: "/app/cod", label: "Cash on delivery", icon: "cod" },
       ],
     },
     {
-      title: "Deliver",
+      title: "Products",
       items: [
-        { href: "/app/cod", label: "Cash on delivery", icon: "cod" },
-        { href: "/app/couriers", label: "Couriers by city", icon: "couriers" },
+        { href: "/app/products", label: "Products", icon: "products" },
+        { href: "/app/stock", label: "Stock", icon: "stock", count: restock ?? 0, urgent: true },
       ],
     },
     {
       title: "Returns",
       items: [
         { href: "/app/incidents?view=review", label: "Review queue", icon: "review", count: review.count ?? 0, urgent: true },
-        { href: "/app/findings", label: "Findings", icon: "findings" },
+        { href: "/app/findings", label: "Findings", icon: "findings", also: ["/app/digests"] },
         { href: "/app/approvals", label: "Approvals", icon: "approvals", count: drafts.count ?? 0 },
         { href: "/app/incidents", label: "All returns", icon: "returns" },
-        { href: "/app/scorecards", label: "Scorecards", icon: "scorecards" },
-        { href: "/app/digests", label: "Weekly summaries", icon: "digests" },
       ],
     },
     {
-      title: "Data",
+      title: "Partners",
       items: [
-        { href: "/app/uploads", label: "Uploads", icon: "uploads" },
-        { href: "/app/connections", label: "Connections", icon: "connections" },
-        { href: "/app/costs", label: "Costs", icon: "costs" },
-        { href: "/app/activity", label: "Activity", icon: "activity" },
-        { href: "/app/settings", label: "Plan and settings", icon: "settings" },
+        { href: "/app/partners", label: "Vendors and couriers", icon: "partners", also: ["/app/couriers", "/app/scorecards"] },
+      ],
+    },
+    {
+      title: "Account",
+      items: [
+        { href: "/app/uploads", label: "Uploads", icon: "uploads", also: ["/app/connections"] },
+        { href: "/app/settings", label: "Plan and settings", icon: "settings", also: ["/app/costs", "/app/activity"] },
         ...(profile.role === "owner" ? [{ href: "/admin", label: "Owner admin", icon: "admin" }] : []),
       ],
     },

@@ -132,7 +132,12 @@ export async function deleteSale(form: FormData) {
 export async function undoChange(form: FormData) {
   const { supabase } = await requireUser();
   const back = await cameFrom("/app/activity");
-  const { data, error } = await supabase.rpc("undo_activity", { p_id: text(form, "id", 40) });
+  const id = text(form, "id", 40);
+  const { data: entry } = await supabase.from("activity_log").select("action, summary").eq("id", id).maybeSingle();
+  // Accepted review suggestions go back into the queue through their own function.
+  const { data, error } = entry?.action === "review_accepted"
+    ? await supabase.rpc("undo_review_accept", { p_id: id }).then((r) => ({ ...r, data: entry.summary }))
+    : await supabase.rpc("undo_activity", { p_id: id });
   if (error) return go(back, error.message, "error");
   refresh();
   revalidatePath("/app/activity");
@@ -271,11 +276,12 @@ export async function deleteFixedCost(form: FormData) {
 }
 
 export async function loadDemoStore() {
-  const { supabase } = await requireUser();
+  const { supabase, profile } = await requireUser();
   const { data, error } = await supabase.rpc("load_demo_store");
   if (error) return go("/app/profit", error.message, "error");
+  await supabase.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", profile.id).is("onboarded_at", null);
   refresh();
-  return go("/app/profit", `Demo store loaded: ${(data as { orders: number } | null)?.orders ?? 0} orders across 15 months. Remove it any time from Costs.`);
+  return go("/app/profit", `Demo store loaded: ${(data as { orders: number } | null)?.orders ?? 0} orders across 15 months. Remove it any time from Plan and settings, under Costs.`);
 }
 
 export async function clearDemoStore() {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { combineFiles } from "@/app/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Progress } from "@/components/progress";
 import { SubmitButton } from "@/components/submit-button";
 import { UploadStatus } from "@/components/upload-status";
 import { Badge, Flash, Notice, PageHeader, Panel, Table } from "@/components/ui";
@@ -42,6 +43,7 @@ export default async function CombinePage({ params, searchParams }: { params: Pr
   if (error) notFound();
   const plan = data as Plan;
   const { data: done } = await supabase.from("uploads").select("id, filename, status").eq("batch_id", batch).eq("role", "combined").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { data: firstPart } = await supabase.from("uploads").select("created_at").eq("batch_id", batch).order("created_at").limit(1).maybeSingle();
 
   const stackFiles = plan.files.filter((f) => f.mode === "stack");
   const back = `/app/uploads/combine/${batch}`;
@@ -62,7 +64,7 @@ export default async function CombinePage({ params, searchParams }: { params: Pr
       {plan.status === "waiting" && (
         <>
           <AutoRefresh />
-          <Notice>Reading your files and matching their columns. This page updates on its own; it usually takes under a minute.</Notice>
+          <Progress startedAt={firstPart?.created_at ?? new Date().toISOString()} typicalSeconds={40} steps={["Reading each file", "Matching their columns", "Finding the shared order number", "Preparing the plan"]} />
         </>
       )}
 

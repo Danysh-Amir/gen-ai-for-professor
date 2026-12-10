@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { investigate, updateFinding } from "@/app/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Progress } from "@/components/progress";
 import { Columns } from "@/components/charts";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel, Severity, Table } from "@/components/ui";
@@ -92,7 +93,7 @@ export default async function Finding({ params, searchParams }: { params: Promis
       <Panel title="Investigation report" action={!running && (
         <form action={investigate}><input type="hidden" name="finding_id" value={finding.id} /><SubmitButton quiet={!!draft} pending="Starting…">{draft ? "Write a new report" : "Investigate"}</SubmitButton></form>
       )}>
-        {running && <><AutoRefresh /><Notice>Reading the evidence and writing the report. This usually takes under two minutes.</Notice></>}
+        {running && <><AutoRefresh /><Progress startedAt={job.started_at} typicalSeconds={40} steps={["Gathering the matching returns", "Reading the evidence", "Writing the report", "Drafting the message"]} /></>}
         {job?.status === "failed" && !running && <Notice tone="danger">{job.error ?? "The last attempt failed."} Use the button above to try again.</Notice>}
         {draft ? (
           <>

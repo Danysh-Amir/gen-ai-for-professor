@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SubTabs } from "@/components/nav";
+import { TABS } from "@/components/tabs";
 import { Badge, PageHeader, Panel } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
@@ -35,6 +37,7 @@ export default async function Connections() {
   return (
     <>
       <PageHeader title="Connections" description="Every plan works with CSV and Excel files today. Live connections are set up on request for Growth and Pro." />
+      <SubTabs tabs={TABS.uploads} />
 
       <Panel title="Files">
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">

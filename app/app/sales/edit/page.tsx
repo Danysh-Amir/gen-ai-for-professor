@@ -19,14 +19,14 @@ export default async function EditSale({ searchParams }: { searchParams: Promise
   if (!sale) {
     return (
       <>
-        <PageHeader eyebrow="Sell" title="Edit a sale" />
+        <PageHeader eyebrow="Orders" title="Edit a sale" />
         <Empty title="Sale not found" body="It may have been deleted. Deleted sales can be restored from Activity." href="/app/activity" cta="Open activity" />
       </>
     );
   }
   return (
     <>
-      <PageHeader eyebrow="Sell" title={`Edit sale ${sale.order_id}`} description="Changes update profit, stock and cash on delivery straight away. Every change is kept in Activity and can be undone." />
+      <PageHeader eyebrow="Orders" title={`Edit sale ${sale.order_id}`} description="Changes update profit, stock and cash on delivery straight away. Every change is kept in Activity and can be undone." />
       <Flash params={params} />
       <SaleForm products={products ?? []} couriers={courierList} sale={sale as SaleValues} />
       <Panel title="Delete this sale">

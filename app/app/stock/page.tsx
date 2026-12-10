@@ -28,7 +28,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
   if (!items.length) {
     return (
       <>
-        <PageHeader eyebrow="Hub" title="Stock" description="What you have, how fast it sells, and when to reorder." />
+        <PageHeader eyebrow="Products" title="Stock" description="What you have, how fast it sells, and when to reorder." />
         <Flash params={params} />
         <Empty title="No stock tracked yet" body="Add products with their opening stock. Sales take units out automatically; returns in good condition put them back." href="/app/products/new" cta="Add a product" />
       </>
@@ -41,7 +41,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHeader eyebrow="Hub" title="Stock" description={`Stock on hand from what you received, minus what went out, plus refused parcels and good-condition returns. Demand is the last 30 days to ${day(plan?.as_of)}.`} />
+      <PageHeader eyebrow="Products" title="Stock" description={`Stock on hand from what you received, minus what went out, plus refused parcels and good-condition returns. Demand is the last 30 days to ${day(plan?.as_of)}.`} />
       <Flash params={params} />
       <Stats items={[
         { label: "Stock value at cost", value: money(value), note: `${num(items.reduce((s, i) => s + Math.max(0, i.on_hand), 0))} units` },
