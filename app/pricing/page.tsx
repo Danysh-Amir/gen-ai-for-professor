@@ -11,7 +11,8 @@ const FAQ = [
   ["Can I change plans later?", "Yes. Upgrade, move down or go back to Trial any time from Plan and settings. Changes apply straight away."],
   ["Does the sample file use my records?", "No. Your first sample upload is free on every plan."],
   ["Can it connect to my store or CRM?", "Every plan takes CSV and Excel files. Shopify, WooCommerce, Salesforce, HubSpot and courier connections are set up on request for Growth and Pro."],
-  ["How much is Pro?", "Pro has no fixed price. Book a meeting, we look at your catalogue size, stores and data sources, and send a plan priced for you. Once you accept the quote, Activate Pro switches your account straight away."],
+  ["How do I pay?", "Starter and Growth start as soon as you choose them. We email an invoice for the month, which you can pay by card or bank transfer within 14 days. Cancel before paying and you are not charged."],
+  ["How much is Pro?", "Pro has no fixed price. Book a meeting, we look at your catalogue size, stores and data sources, and send a plan priced for you. Once you accept the quote, we switch your account to Pro and invoice the agreed price each month."],
 ];
 
 export default function Pricing() {

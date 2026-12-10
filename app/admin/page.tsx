@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { toggleDrill } from "@/app/admin/actions";
+import { decideProRequest, markInvoiced, toggleDrill } from "@/app/admin/actions";
 import { Columns } from "@/components/charts";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel, Stats, Table } from "@/components/ui";
@@ -20,7 +20,8 @@ type Dashboard = {
   daily: { day: string; signups: number; runs: number; cost: number; sales: number }[];
   jobs: { failed: number; running: number; done: number };
   payments: { count: number; total: number; month: number };
-  plan_events: { created_at: string; email: string; from_plan: string | null; to_plan: string; amount_usd: number; method: string }[];
+  plan_events: { id: string; created_at: string; email: string; from_plan: string | null; to_plan: string; amount_usd: number; method: string; invoiced_at: string | null }[];
+  pro_requests: { id: string; created_at: string; note: string | null; email: string; company: string | null; plan: string; records_month: number }[];
   errors: { created_at: string; source: string; node: string | null; message: string; execution_id: string | null; email: string | null }[];
 };
 
@@ -128,13 +129,43 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             {d.plan_events.length ? (
               <ul className="divide-y divide-line text-sm">
                 {d.plan_events.slice(0, 8).map((e, i) => (
-                  <li key={i} className="px-5 py-2.5"><span className="break-all">{e.email}</span><span className="block text-xs text-muted">{LABEL[e.from_plan ?? ""] ?? e.from_plan} → {LABEL[e.to_plan] ?? e.to_plan} · {Number(e.amount_usd) > 0 ? `$${Number(e.amount_usd).toFixed(0)} payment` : "downgrade"} · {dateTime(e.created_at)}</span></li>
+                  <li key={e.id ?? i} className="flex items-start justify-between gap-3 px-5 py-2.5">
+                    <span><span className="break-all">{e.email}</span><span className="block text-xs text-muted">{LABEL[e.from_plan ?? ""] ?? e.from_plan} → {LABEL[e.to_plan] ?? e.to_plan} · {Number(e.amount_usd) > 0 ? `$${Number(e.amount_usd).toFixed(0)} a month` : "move down"} · {dateTime(e.created_at)}</span></span>
+                    {e.method === "invoice" || (e.method === "owner" && Number(e.amount_usd) > 0) ? (
+                      e.invoiced_at ? <Badge tone="neutral">Invoiced</Badge> : (
+                        <form action={markInvoiced}><input type="hidden" name="id" value={e.id} /><button className="btn-quiet px-2 py-1 text-xs">Mark invoiced</button></form>
+                      )
+                    ) : null}
+                  </li>
                 ))}
               </ul>
             ) : <p className="p-5 text-sm text-muted">No plan changes yet.</p>}
           </Panel>
         </div>
       </div>
+
+      <Panel title="Pro requests" flush action={<span className="text-xs text-muted">Approve once the customer has accepted your quote</span>}>
+        {d.pro_requests?.length ? (
+          <ul className="divide-y divide-line">
+            {d.pro_requests.map((r) => (
+              <li key={r.id} className="grid gap-3 px-5 py-4 lg:grid-cols-[1fr_auto] lg:items-center">
+                <div className="text-sm">
+                  <span className="font-medium">{r.company ?? r.email}</span> <span className="text-muted">· {r.email} · on {LABEL[r.plan] ?? r.plan} · {num(r.records_month)} records this month · asked {dateTime(r.created_at)}</span>
+                  {r.note && <p className="mt-1 text-muted">{r.note}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={decideProRequest} className="flex items-center gap-2">
+                    <input type="hidden" name="id" value={r.id} /><input type="hidden" name="approve" value="yes" />
+                    <label className="text-xs text-muted">$ a month<input name="price" type="number" min={0} step="1" required className="field ml-1 w-24" /></label>
+                    <SubmitButton pending="Approving…">Approve Pro</SubmitButton>
+                  </form>
+                  <form action={decideProRequest}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="approve" value="no" /><button className="btn-quiet">Decline</button></form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="p-5 text-sm text-muted">No requests waiting.</p>}
+      </Panel>
 
       <Panel title="Contact form messages" flush action={<span className="text-xs text-muted">{num(contacts.length)} most recent</span>}>
         {contacts.length ? (

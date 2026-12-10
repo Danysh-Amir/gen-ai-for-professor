@@ -11,7 +11,19 @@ const PRODUCTS = [
   { name: "White sneaker", price: 63, cost: 26 },
   { name: "Vitamin C serum", price: 24, cost: 6 },
 ];
-const CITIES = ["London", "Manchester", "New York", "Austin", "Leeds", "Chicago", "Lahore", "Karachi"];
+// The example follows the visitor's region, guessed from their time zone: UK, US or Pakistan.
+const REGIONS = {
+  UK: { cities: ["London", "Manchester", "Leeds", "Bristol", "Glasgow", "Birmingham"], symbol: "£", rate: 0.8, cod: 0, failed: 0.06, paid: "card", lostTitle: "Failed delivery", lostNote: "delivery paid both ways" },
+  US: { cities: ["New York", "Austin", "Chicago", "Seattle", "Atlanta", "Denver"], symbol: "$", rate: 1, cod: 0, failed: 0.06, paid: "card", lostTitle: "Failed delivery", lostNote: "delivery paid both ways" },
+  PK: { cities: ["Lahore", "Karachi", "Islamabad", "Faisalabad", "Multan", "Peshawar"], symbol: "Rs ", rate: 280, cod: 0.72, failed: 0.17, paid: "prepaid", lostTitle: "Refused at the door", lostNote: "delivery paid both ways" },
+} as const;
+type Region = keyof typeof REGIONS;
+function guessRegion(): Region {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  if (zone === "Asia/Karachi") return "PK";
+  if (zone === "Europe/London" || zone === "Europe/Belfast") return "UK";
+  return "US";
+}
 const REASONS = ["Size or fit", "Damaged in delivery", "Not as described", "Defect or quality"];
 const SHIP = 2.5;
 const HANDLING = 1;
@@ -23,9 +35,11 @@ type Parcel = { id: number; outcome: Outcome; value: number; reason?: string };
 type Order = { id: number; product: string; city: string; cod: boolean; price: number };
 
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
-const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 
 export function OrderRail() {
+  const [region, setRegion] = useState<Region>("US");
+  const R = REGIONS[region];
+  const usd = (n: number) => `${n < 0 ? "−" : ""}${R.symbol}${Math.abs(Math.round(n * R.rate)).toLocaleString("en-US")}`;
   const [parcels, setParcels] = useState<Parcel[]>([]);
   const [order, setOrder] = useState<Order | null>(null);
   const [totals, setTotals] = useState({ delivered: 0, refused: 0, returned: 0, kept: 0, lostRefused: 0, lostReturned: 0 });
@@ -35,6 +49,11 @@ export function OrderRail() {
   const seq = useRef(0);
 
   useEffect(() => {
+    const here = guessRegion();
+    setRegion(here);
+    const cfg = REGIONS[here];
+    // Cash on delivery only exists in the Pakistan example; elsewhere a share of parcels fail delivery.
+    const lost = (cod: boolean, roll: number) => (cfg.cod > 0 ? cod && roll < cfg.failed : roll < cfg.failed);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setTotals({ delivered: 72, refused: 14, returned: 14, kept: 1310, lostRefused: 70, lostReturned: 160 });
       return;
@@ -43,9 +62,9 @@ export function OrderRail() {
     const seed = { delivered: 0, refused: 0, returned: 0, kept: 0, lostRefused: 0, lostReturned: 0 };
     for (let i = 0; i < 40; i++) {
       const p = pick(PRODUCTS);
-      const cod = Math.random() < 0.72;
+      const cod = Math.random() < cfg.cod;
       const roll = Math.random();
-      if (cod && roll < 0.17) { seed.refused++; seed.lostRefused += SHIP * 2; }
+      if (lost(cod, roll)) { seed.refused++; seed.lostRefused += SHIP * 2; }
       else if (roll > 0.84) { seed.returned++; seed.lostReturned += SHIP * 2 + HANDLING + (Math.random() < 0.5 ? p.cost : 0); }
       else { seed.delivered++; seed.kept += p.price - p.cost - SHIP; }
     }
@@ -56,15 +75,15 @@ export function OrderRail() {
     const spawn = () => {
       if (!visible || document.hidden) return;
       const p = pick(PRODUCTS);
-      const cod = Math.random() < 0.72;
+      const cod = Math.random() < cfg.cod;
       const roll = Math.random();
-      const outcome: Outcome = cod && roll < 0.17 ? "refused" : roll > 0.84 ? "returned" : "delivered";
+      const outcome: Outcome = lost(cod, roll) ? "refused" : roll > 0.84 ? "returned" : "delivered";
       const id = ++seq.current;
       const reason = outcome === "returned" ? pick(REASONS) : undefined;
       // A return earns nothing back and costs delivery both ways plus handling; damaged or faulty stock is written off too.
       const writeOff = reason === "Damaged in delivery" || reason === "Defect or quality" ? p.cost : 0;
       const value = outcome === "delivered" ? p.price - p.cost - SHIP : outcome === "refused" ? -SHIP * 2 : -(SHIP * 2 + HANDLING + writeOff);
-      setOrder({ id, product: p.name, city: pick(CITIES), cod, price: p.price });
+      setOrder({ id, product: p.name, city: pick(cfg.cities), cod, price: p.price });
       setParcels((list) => [...list.slice(-14), { id, outcome, value, reason }]);
     };
     spawn();
@@ -88,7 +107,7 @@ export function OrderRail() {
   const net = totals.kept - totals.lostRefused - totals.lostReturned;
   const bins: { key: Outcome; title: string; money: string; note: string; color: string }[] = [
     { key: "delivered", title: "Delivered", money: `+${usd(totals.kept)}`, note: "profit after product and delivery", color: "var(--color-ok)" },
-    { key: "refused", title: "Refused at the door", money: usd(-totals.lostRefused), note: "delivery paid both ways", color: "var(--color-danger)" },
+    { key: "refused", title: R.lostTitle, money: usd(-totals.lostRefused), note: R.lostNote, color: "var(--color-danger)" },
     { key: "returned", title: "Returned", money: usd(-totals.lostReturned), note: `latest cause: ${lastReason}`, color: "var(--color-warn)" },
   ];
 
@@ -99,7 +118,7 @@ export function OrderRail() {
         <span className="rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">Live example</span>
       </div>
 
-      {order && <p key={`m-${order.id}`} className="slide-in truncate border-b border-line px-5 py-2 text-xs text-muted sm:hidden">New order: <span className="text-ink">{order.product}</span>, {order.city}, {order.cod ? "cash on delivery" : "prepaid"}, ${order.price}</p>}
+      {order && <p key={`m-${order.id}`} className="slide-in truncate border-b border-line px-5 py-2 text-xs text-muted sm:hidden">New order: <span className="text-ink">{order.product}</span>, {order.city}, {order.cod ? "cash on delivery" : R.paid}, {usd(order.price)}</p>}
       <div className="relative h-[300px] [--rail-start:4%] [--rail-fork:22%] [--rail-turn:36%] [--rail-end:50%] sm:h-[360px] sm:[--rail-start:27%] sm:[--rail-fork:52%] sm:[--rail-turn:64%] sm:[--rail-end:71%]" aria-hidden>
         <svg className="sm:hidden absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
           <g fill="none">
@@ -139,8 +158,8 @@ export function OrderRail() {
           {order ? (
             <div key={order.id} className="slide-in rounded-xl border border-line-strong bg-raised/90 p-3 text-sm shadow-lg">
               <p className="truncate font-medium">{order.product}</p>
-              <p className="mt-0.5 truncate text-xs text-muted">{order.city}, {order.cod ? "cash on delivery" : "prepaid"}</p>
-              <p className="tnum mt-2 text-base font-semibold">${order.price}</p>
+              <p className="mt-0.5 truncate text-xs text-muted">{order.city}, {order.cod ? "cash on delivery" : R.paid}</p>
+              <p className="tnum mt-2 text-base font-semibold">{usd(order.price)}</p>
             </div>
           ) : <div className="h-[86px] rounded-xl border border-line bg-raised/50" />}
         </div>

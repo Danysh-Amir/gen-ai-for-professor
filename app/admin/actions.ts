@@ -30,3 +30,20 @@ export async function saveEconomics(form: FormData) {
   }
   return flash("/admin/economics", "Saved.");
 }
+
+export async function decideProRequest(form: FormData) {
+  const { supabase } = await requireOwner();
+  const approve = form.get("approve") === "yes";
+  const price = approve ? Number(form.get("price")) : null;
+  if (approve && (!Number.isFinite(price) || (price ?? -1) < 0)) return flash("/admin", "Enter the agreed monthly price.", "error");
+  const { error } = await supabase.rpc("decide_pro_request", { p_id: String(form.get("id")), p_approve: approve, p_price: price });
+  if (error) return flash("/admin", error.message, "error");
+  return flash("/admin", approve ? `Pro approved at $${price} a month. Send the first invoice and mark it below.` : "Request declined.");
+}
+
+export async function markInvoiced(form: FormData) {
+  const { supabase } = await requireOwner();
+  const { error } = await supabase.rpc("mark_invoiced", { p_id: String(form.get("id")) });
+  if (error) return flash("/admin", "Could not mark the invoice.", "error");
+  return flash("/admin", "Marked as invoiced.");
+}
