@@ -4,6 +4,7 @@ import { Contact } from "@/components/landing/contact";
 import { CountUp, GrowBar } from "@/components/landing/count-up";
 import { FxLink } from "@/components/landing/fx";
 import { Heading } from "@/components/landing/heading";
+import { Sub } from "@/components/landing/sub";
 import { HeroHeadline } from "@/components/landing/hero-headline";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
@@ -57,9 +58,7 @@ export default function Home() {
         <section data-scene="night" className="mx-auto max-w-6xl px-5 pt-36 pb-28 sm:pt-44">
           <HeroHeadline text={HEADLINE} />
           <div className="hero-rise mt-10 flex flex-wrap items-end justify-between gap-8" style={{ animationDelay: "550ms" }}>
-            <p className="scene-muted max-w-md text-lg leading-relaxed">
-              Sales, costs, stock and returns for online shops in Pakistan, and a clear list of what to fix first.
-            </p>
+            <Sub onLoad className="scene-muted max-w-md text-lg leading-relaxed" text="*Sales, *costs, *stock and *returns for online shops in Pakistan, and a clear list of what to fix first." />
             <div className="flex flex-wrap items-center gap-3">
               <FxLink href="/signup">Create a free account</FxLink>
               <FxLink href="/pricing" variant="quiet">See plans</FxLink>
@@ -89,9 +88,7 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div data-reveal>
               <Heading text="Customers write however they like. The AI sorts it out." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
-              <p className="scene-muted mt-6 max-w-md leading-relaxed">
-                English, Roman Urdu, or barely a word. Each return gets a cause you can act on. Unclear ones go to a person, and instructions hidden in the text are ignored and flagged.
-              </p>
+              <Sub className="scene-muted mt-6 max-w-md leading-relaxed" text="*English, *Roman *Urdu, or barely a word. Each return gets a *cause you can act on. Unclear ones go to a *person, and instructions hidden in the text are *ignored and *flagged." />
               <p className="scene-muted mt-6 max-w-md text-sm">Cases from the product&apos;s own test set, with the answer it is tested against.</p>
             </div>
             <div data-reveal style={d(150)}><Sorter /></div>
@@ -174,9 +171,7 @@ export default function Home() {
           <div id="contact" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-5 pb-8">
             <div className="scene-rule border-t pt-24">
               <Heading text="Talk to us." className="font-display text-[clamp(2.5rem,6vw,4.75rem)] leading-[1] tracking-[-0.045em]" />
-              <p data-reveal className="scene-muted mt-6 max-w-lg leading-relaxed">
-                Want Pro, a store or CRM connection, or a walk-through with your own data? Book a call, or email and we will reply within a working day.
-              </p>
+              <Sub className="scene-muted mt-6 max-w-lg leading-relaxed" text="Want *Pro, a store or CRM *connection, or a *walk-through with your own data? Book a call, or email and we will reply within a working day." />
               <div data-reveal className="mt-10"><Contact /></div>
             </div>
           </div>
