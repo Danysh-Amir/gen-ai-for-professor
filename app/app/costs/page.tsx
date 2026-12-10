@@ -17,7 +17,7 @@ export default async function Costs({ searchParams }: { searchParams: Promise<Re
     <>
       <PageHeader eyebrow="Data" title="Costs" description="The assumptions behind every profit figure. Product costs live on each product; these cover delivery, fees, returns and overheads." />
       <Flash params={await searchParams} />
-      <form action={saveCosts}>
+      <form action={saveCosts} key={JSON.stringify(c ?? {})}>
         <Panel title="Per order">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Marketplace or platform fee (%)" hint="Amazon, eBay, Shopify Payments, Daraz, card fees"><input name="platform_fee_pct" type="number" step="0.01" min={0} max={100} defaultValue={c?.platform_fee_pct ?? 0} className="field" /></Field>
