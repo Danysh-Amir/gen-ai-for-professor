@@ -10,7 +10,7 @@ export function PricingTable() {
           <div key={plan.id} className={`tile panel relative flex flex-col p-6 ${featured ? "card-featured" : ""}`}>
             <div className="flex min-h-6 items-center justify-between gap-2">
               <h3 className="text-base font-semibold">{plan.name}</h3>
-              {featured && <span className="plan-badge">Recommended</span>}
+              {featured && <span className="plan-badge">All Star</span>}
             </div>
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.summary}</p>
             {plan.byRequest ? (
@@ -21,7 +21,7 @@ export function PricingTable() {
                 <span className="text-sm font-normal tracking-normal text-muted"> / month</span>
               </p>
             )}
-            <p className="mt-1 h-4 text-xs text-muted">{plan.byRequest ? "Book a call, we look at your needs and send a price" : plan.price ? "Test checkout · no money is taken" : "No card needed"}</p>
+            <p className="mt-1 h-4 text-xs text-muted">{plan.byRequest ? "Book a call, we look at your needs and send a price" : plan.price ? "Upgrade or cancel any time" : "No card needed"}</p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {plan.includes.map((line) => (
                 <li key={line} className="flex items-start gap-2.5">

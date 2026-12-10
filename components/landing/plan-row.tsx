@@ -66,7 +66,7 @@ export function PlanRow({ plans }: { plans: PlanCell[] }) {
           className={`plan-cell scene-rule relative border-b py-8 outline-none lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""} ${active === i ? "is-on" : ""} ${p.featured ? "is-featured" : ""}`}>
           <div className="flex items-center gap-2.5">
             <p className="plan-name text-sm font-medium"><Chars text={p.name} base={i * 4} cls="pn" /></p>
-            {p.featured && <span className="plan-badge">Recommended</span>}
+            {p.featured && <span className="plan-badge">All Star</span>}
           </div>
           <p className={`plan-price mt-3 font-display font-semibold tracking-[-0.03em] whitespace-nowrap ${p.custom ? "text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[2.5rem]" : "text-4xl"}`}>
             <Chars text={p.price} base={i * 4 + 2} cls="pc" />{p.monthly && <span className="plan-unit scene-muted text-base font-normal tracking-normal"> / month</span>}

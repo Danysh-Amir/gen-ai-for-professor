@@ -37,7 +37,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{plan.name}</h2>{current && <Badge tone="info">current</Badge>}</div>
               <p className="mt-1 flex-1 text-sm text-muted">
                 {`${priceLabel(plan)}${plan.byRequest ? "" : " a month"} · ${plan.records == null ? "no practical limit" : `${num(plan.records)} records`}`}
-                {!!plan.price && <span className="block text-xs">{plan.byRequest ? "Book a call, we assess your needs and send a price" : "Test checkout, no money taken"}</span>}
+                {!!plan.price && <span className="block text-xs">{plan.byRequest ? "Book a call, we assess your needs and send a price" : "Upgrade or cancel any time"}</span>}
               </p>
               {!current && (plan.price === 0 ? (
                 <form action={changePlan} className="mt-3"><input type="hidden" name="plan" value={plan.id} />

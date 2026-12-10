@@ -64,7 +64,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
 
       <Stats items={[
         { label: "Customer accounts", value: num(customers.length), note: `${newCustomers} new · ${active} active in 30 days` },
-        { label: "Paying customers", value: num(paying.length), note: `$${mrr.toFixed(0)} a month on paid plans · ${d.payments.count} test payments, $${Number(d.payments.total).toFixed(0)}` },
+        { label: "Paying customers", value: num(paying.length), note: `$${mrr.toFixed(0)} a month on paid plans · ${d.payments.count} payments, $${Number(d.payments.total).toFixed(0)}` },
         { label: "AI cost this month", value: usd(d.ai.cost_month, 4), note: `Rs ${(d.ai.cost_month * fx).toFixed(2)} · ${usd(d.ai.cost, 4)} all time` },
         { label: "Failed AI runs", value: `${failRate.toFixed(1)}%`, note: `${d.ai.errors} of ${num(d.ai.runs)} runs · ${d.jobs.failed} failed jobs` },
       ]} />
@@ -128,7 +128,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             {d.plan_events.length ? (
               <ul className="divide-y divide-line text-sm">
                 {d.plan_events.slice(0, 8).map((e, i) => (
-                  <li key={i} className="px-5 py-2.5"><span className="break-all">{e.email}</span><span className="block text-xs text-muted">{LABEL[e.from_plan ?? ""] ?? e.from_plan} → {LABEL[e.to_plan] ?? e.to_plan} · {Number(e.amount_usd) > 0 ? `$${Number(e.amount_usd).toFixed(0)} test payment` : "downgrade"} · {dateTime(e.created_at)}</span></li>
+                  <li key={i} className="px-5 py-2.5"><span className="break-all">{e.email}</span><span className="block text-xs text-muted">{LABEL[e.from_plan ?? ""] ?? e.from_plan} → {LABEL[e.to_plan] ?? e.to_plan} · {Number(e.amount_usd) > 0 ? `$${Number(e.amount_usd).toFixed(0)} payment` : "downgrade"} · {dateTime(e.created_at)}</span></li>
                 ))}
               </ul>
             ) : <p className="p-5 text-sm text-muted">No plan changes yet.</p>}

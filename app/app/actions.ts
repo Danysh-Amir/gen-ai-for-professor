@@ -294,7 +294,7 @@ export async function changePlan(form: FormData) {
   const { error } = await supabase.rpc("change_plan", { new_plan: plan.id });
   if (error) go(back, "The plan could not be changed. Please try again.");
   revalidatePath("/app", "layout");
-  go("/app/settings", plan.price ? `Payment confirmed. You are on ${plan.name}. Test mode: no money was taken.` : `You are on ${plan.name}.`, "notice");
+  go("/app/settings", plan.price ? `Payment confirmed. You are now on ${plan.name}.` : `You are on ${plan.name}.`, "notice");
 }
 
 export async function saveSettings(form: FormData) {

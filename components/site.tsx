@@ -53,7 +53,7 @@ export function SiteFooter({ tone = "site" }: { tone?: "site" | "scene" }) {
         <div className="max-w-md">
           <Wordmark />
           <p className="mt-3 text-xs leading-relaxed text-muted">
-            A student project. ReturnSignal supports decisions: it never refuses refunds, accuses anyone or sends messages on its own.
+            ReturnSignal supports decisions: it never refuses refunds, accuses anyone or sends messages on its own.
             Files you upload stay in your account and are read by an AI model only to sort each return by cause.
           </p>
         </div>
