@@ -20,6 +20,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
           <label><span className="label">Email</span><input className="field" type="email" name="email" autoComplete="email" required /></label>
           <label><span className="label">Password</span><input className="field" type="password" name="password" autoComplete="new-password" minLength={8} required /><span className="mt-1 block text-xs text-muted">At least 8 characters.</span></label>
           <SubmitButton pending="Creating account…">Create account</SubmitButton>
+          <p className="text-xs leading-relaxed text-muted">By creating an account you agree to the <Link href="/terms" className="link">terms</Link> and <Link href="/privacy" className="link">privacy policy</Link>.</p>
         </form>
         <p className="mt-5 text-center text-sm text-muted">Already registered? <Link href="/login" className="link">Sign in</Link></p>
       </main>

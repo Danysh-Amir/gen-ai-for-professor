@@ -54,11 +54,11 @@ export function SiteFooter({ tone = "site" }: { tone?: "site" | "scene" }) {
           <Wordmark />
           <p className="mt-3 text-xs leading-relaxed text-muted">
             ReturnSignal supports decisions: it never refuses refunds, accuses anyone or sends messages on its own.
-            Files you upload stay in your account and are read by an AI model only to sort each return by cause.
+            Files you upload stay in your account, and the AI model sees only what each step needs.
           </p>
         </div>
-        <div className="-mx-3 flex flex-wrap items-start">
-          <NavLinks tone={tone} links={FOOTER} label="Footer" />
+        <div className="-mx-3 flex flex-wrap items-start sm:max-w-md sm:justify-end">
+          <NavLinks tone={tone} links={FOOTER} label="Footer" wrap />
         </div>
       </div>
     </footer>
