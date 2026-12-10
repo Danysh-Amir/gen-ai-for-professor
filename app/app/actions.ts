@@ -146,7 +146,7 @@ export async function combineFiles(form: FormData) {
   if (form.get("approve") !== "yes") go(page, "Tick the box to confirm the combined preview looks right.");
   const { data, error } = await supabase.rpc("combine_apply", { p_batch: batch, p_choice: choiceFrom(form) });
   if (error || !data) go(page, error?.message ?? "The files could not be combined. Please try again.");
-  go(`/app/uploads/${data}`, "Combined. Check the columns once more, then run the analysis.", "notice");
+  go(`/app/uploads/${data}`);
 }
 
 export async function savePartMapping(form: FormData) {
