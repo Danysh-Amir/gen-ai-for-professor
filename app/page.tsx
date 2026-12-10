@@ -10,7 +10,7 @@ import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
 import { Sorter } from "@/components/landing/sorter";
 import { SiteFooter, Wordmark } from "@/components/site";
-import { PLANS } from "@/lib/plans";
+import { PLANS, priceLabel } from "@/lib/plans";
 
 const HEADLINE = "Every order, followed all the way to the money.";
 // The kinetic sentence. Words marked with * are set heavy.
@@ -156,8 +156,8 @@ export default function Home() {
               {PLANS.map((plan, i) => (
                 <div key={plan.id} className={`plan scene-rule border-b py-8 lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""}`}>
                   <p className="text-sm font-medium">{plan.name}</p>
-                  <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em]">${plan.price}<span className="scene-muted text-base font-normal tracking-normal"> / month</span></p>
-                  <p className="scene-muted mt-2 text-sm">{plan.records == null ? "No practical record limit" : `${plan.records.toLocaleString("en-US")} return records a month`}{plan.byRequest ? ", on request" : ""}</p>
+                  <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em]">{priceLabel(plan)}{!plan.byRequest && <span className="scene-muted text-base font-normal tracking-normal"> / month</span>}</p>
+                  <p className="scene-muted mt-2 text-sm">{plan.records == null ? "No practical record limit" : `${plan.records.toLocaleString("en-US")} return records a month`}{plan.byRequest ? ". Book a call for a quote" : ""}</p>
                 </div>
               ))}
             </div>
@@ -171,7 +171,7 @@ export default function Home() {
           <div id="contact" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-5 pb-8">
             <div className="scene-rule border-t pt-24">
               <Heading text="Talk to us." className="font-display text-[clamp(2.5rem,6vw,4.75rem)] leading-[1] tracking-[-0.045em]" />
-              <Sub className="scene-muted mt-6 max-w-lg leading-relaxed" text="Want *Pro, a store or CRM *connection, or a *walk-through with your own data? Book a call, or email and we will reply within a working day." />
+              <Sub className="scene-muted mt-6 max-w-lg leading-relaxed" text="Want a *Pro quote, a store or CRM *connection, or a *walk-through with your own data? Book a call and we will size a plan to your shop, or email and we will reply within a working day." />
               <div data-reveal className="mt-10"><Contact /></div>
             </div>
           </div>

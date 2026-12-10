@@ -4,7 +4,7 @@ import { changePlan } from "@/app/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Flash, PageHeader, Panel } from "@/components/ui";
 import { num } from "@/lib/format";
-import { planById } from "@/lib/plans";
+import { CALENDLY_URL, planById } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 
 // Test-mode checkout. No payment gateway is connected: confirming switches the plan and records a test payment.
@@ -17,7 +17,7 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader eyebrow="Plan" title={plan.byRequest ? `Request ${plan.name}` : `Upgrade to ${plan.name}`} description={plan.summary} />
+      <PageHeader eyebrow="Plan" title={plan.byRequest ? `Activate your ${plan.name} quote` : `Upgrade to ${plan.name}`} description={plan.byRequest ? "Pro is priced for each shop. Use this page once we have met and agreed your quote." : plan.summary} />
       <Flash params={params} />
       {profile.plan === plan.id ? (
         <Panel><p className="text-sm">You are already on {plan.name}. <Link href="/app/settings" className="link">Back to plan and settings</Link></p></Panel>
@@ -29,8 +29,11 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
                 <div className="flex justify-between gap-3"><dt className="text-muted">Plan</dt><dd className="font-medium">{plan.name}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-muted">Records a month</dt><dd>{plan.records == null ? "No practical limit" : num(plan.records)}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-muted">Changing from</dt><dd>{current?.name ?? profile.plan}</dd></div>
-                <div className="flex justify-between gap-3 border-t border-line pt-3 text-base font-semibold"><dt>Due today</dt><dd className="tnum">${plan.price}.00 / month</dd></div>
+                <div className="flex justify-between gap-3 border-t border-line pt-3 text-base font-semibold"><dt>Due today</dt><dd className="tnum">{plan.byRequest ? "As agreed in your quote" : `$${plan.price}.00 / month`}</dd></div>
               </dl>
+              {plan.byRequest && (
+                <p className="mt-4 text-sm text-muted">No quote yet? <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="link">Book a meeting</a> and we will look at your catalogue, stores and data, then send a price.</p>
+              )}
               <ul className="mt-5 space-y-1.5 text-sm text-muted">{plan.includes.map((line) => <li key={line}>· {line}</li>)}</ul>
             </Panel>
           </div>

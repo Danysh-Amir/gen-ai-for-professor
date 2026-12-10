@@ -4,7 +4,7 @@ import { RulePresets } from "@/components/rule-presets";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel } from "@/components/ui";
 import { day, num } from "@/lib/format";
-import { checkoutHref, PLANS } from "@/lib/plans";
+import { CALENDLY_URL, checkoutHref, PLANS, priceLabel } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
 type Rules = { min_records: number; sku_share_pct: number; vendor_rate_pct: number; vendor_min_price: number };
@@ -36,14 +36,19 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <div key={plan.id} className={`panel flex flex-col p-5 ${current ? "ring-1 ring-accent/40" : ""}`}>
               <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{plan.name}</h2>{current && <Badge tone="info">current</Badge>}</div>
               <p className="mt-1 flex-1 text-sm text-muted">
-                {`$${plan.price} a month · ${plan.records == null ? "no practical limit" : `${num(plan.records)} records`}`}
-                {!!plan.price && <span className="block text-xs">{plan.byRequest ? "On request · test checkout, no money taken" : "Test checkout, no money taken"}</span>}
+                {`${priceLabel(plan)}${plan.byRequest ? "" : " a month"} · ${plan.records == null ? "no practical limit" : `${num(plan.records)} records`}`}
+                {!!plan.price && <span className="block text-xs">{plan.byRequest ? "Book a call, we assess your needs and send a price" : "Test checkout, no money taken"}</span>}
               </p>
               {!current && (plan.price === 0 ? (
                 <form action={changePlan} className="mt-3"><input type="hidden" name="plan" value={plan.id} />
                   <SubmitButton quiet pending="Changing…">Switch to Trial</SubmitButton>
                 </form>
-              ) : <Link href={checkoutHref(plan.id)} className={`${plan.byRequest ? "btn-quiet" : "btn"} mt-3`}>{plan.byRequest ? `Request ${plan.name}` : `Choose ${plan.name}`}</Link>)}
+              ) : plan.byRequest ? (
+                <div className="mt-3 grid gap-1.5">
+                  <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="btn-quiet">Book a meeting</a>
+                  <Link href={checkoutHref(plan.id)} className="text-center text-xs text-muted underline underline-offset-4 hover:text-ink">Already have a quote? Activate {plan.name}</Link>
+                </div>
+              ) : <Link href={checkoutHref(plan.id)} className="btn mt-3">Choose {plan.name}</Link>)}
             </div>
           );
         })}
