@@ -7,10 +7,10 @@ export function PricingTable() {
       {PLANS.map((plan) => {
         const featured = plan.id === "growth";
         return (
-          <div key={plan.id} className={`tile panel relative flex flex-col p-6 ${featured ? "border-accent/40 shadow-[0_0_0_1px_rgba(139,141,249,0.15),0_20px_60px_-30px_rgba(94,106,210,0.6)]" : ""}`}>
+          <div key={plan.id} className={`tile panel relative flex flex-col p-6 ${featured ? "card-featured" : ""}`}>
             <div className="flex min-h-6 items-center justify-between gap-2">
               <h3 className="text-base font-semibold">{plan.name}</h3>
-              {featured && <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-strong">Most popular</span>}
+              {featured && <span className="plan-badge">Best value</span>}
             </div>
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.summary}</p>
             {plan.byRequest ? (
@@ -36,7 +36,7 @@ export function PricingTable() {
                 <Link href={checkoutHref(plan.id)} className="text-center text-xs text-muted underline underline-offset-4 hover:text-ink">Already have a quote? Activate {plan.name}</Link>
               </div>
             ) : (
-              <Link href="/signup" className={`${featured ? "btn" : "btn-quiet"} mt-6`}>{plan.price ? "Start on Trial, upgrade any time" : "Start free"}</Link>
+              <Link href="/signup" className={`${featured ? "btn btn-gold" : "btn-quiet"} mt-6`}>{plan.price ? "Start on Trial, upgrade any time" : "Start free"}</Link>
             )}
           </div>
         );

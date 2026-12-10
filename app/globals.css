@@ -319,3 +319,40 @@ p { text-wrap: pretty; }
   .plan-row .pc > span, .plan-row .pn > span, .plan-row .plan-line { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
   .pc::after { display: none; }
 }
+
+/* Growth is the recommended plan: gold instead of the scene colour, a badge that is always there, a faint gold edge at rest. */
+:root { --gold: #f2c46b; --gold-soft: #ffe6a6; --gold-deep: #b9862c; }
+.plan-badge {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap;
+  border-radius: 999px; padding: .15rem .55rem; font-size: .7rem; font-weight: 600; letter-spacing: .02em; color: #1b1405;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold) 55%, var(--gold-deep));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent), 0 6px 18px -6px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+.plan-badge::before { content: "★"; font-size: .65rem; }
+.plan-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); transform: translateX(-120%); animation: badge-shine 4.5s ease-in-out 1.5s infinite; }
+@keyframes badge-shine { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+.plan-cell.is-featured::before {
+  content: ""; position: absolute; left: 1rem; right: 1rem; top: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent); box-shadow: 0 0 14px var(--gold);
+}
+.plan-glider.gold {
+  background:
+    radial-gradient(280px circle at var(--px, 50%) var(--py, 40%), color-mix(in srgb, var(--gold) 34%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold-deep) 8%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), 0 34px 80px -28px var(--gold), 0 0 0 4px color-mix(in srgb, var(--gold) 10%, transparent);
+}
+.plan-glider.gold::before { background: linear-gradient(90deg, var(--gold-soft), var(--gold), var(--gold-soft)); box-shadow: 0 0 18px var(--gold); }
+.plan-glider.gold::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(110deg, transparent 35%, color-mix(in srgb, var(--gold-soft) 35%, transparent) 50%, transparent 65%); animation: glider-sweep 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes glider-sweep { from { transform: translateX(-60%); opacity: 1; } to { transform: translateX(60%); opacity: 0; } }
+.plan-cell.is-featured.is-on .plan-price, .plan-cell.is-featured.is-on .plan-name { color: var(--gold-soft); }
+.plan-cell.is-featured.is-on .plan-price { text-shadow: 0 0 24px color-mix(in srgb, var(--gold) 55%, transparent); }
+.plan-row.settled .plan-cell.is-featured.is-on .plan-line { color: color-mix(in srgb, var(--gold) 55%, var(--scene-ink)); }
+/* Pricing page card */
+.card-featured { border-color: color-mix(in srgb, var(--gold) 55%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 20%, transparent), 0 24px 70px -30px color-mix(in srgb, var(--gold) 70%, transparent); background-image: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, transparent), transparent 45%); }
+.card-featured:hover { border-color: var(--gold) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent), 0 30px 90px -28px var(--gold) !important; }
+.card-featured h3 { color: var(--gold-soft); }
+.btn-gold { --fill: var(--gold-soft); background: linear-gradient(135deg, var(--gold-soft), var(--gold) 60%, var(--gold-deep)); color: #1b1405 !important; border-color: transparent; }
+.btn-gold:not(:disabled):hover { color: #1b1405 !important; border-color: var(--gold-soft); }
+@media (prefers-reduced-motion: reduce) { .plan-badge::after, .plan-glider.gold::after { animation: none; display: none; } }
+.tile.card-featured:hover { background-color: color-mix(in srgb, var(--gold) 10%, var(--color-surface)); background-image: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 60%); }
+.tile.card-featured:hover h3, .tile.card-featured h3 { color: var(--gold-soft); }
