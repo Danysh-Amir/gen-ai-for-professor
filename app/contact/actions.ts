@@ -1,15 +1,20 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { db } from "@/lib/supabase";
 
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
 
-export async function sendMessage(form: FormData) {
-  // Bots fill every field, people never see this one.
-  if (text(form, "company_site", 200)) redirect("/contact?sent=1");
+export type ContactValues = {
+  name: string; email: string; company: string; website: string; country: string; orders: string;
+  platform: string; topic: string; reply_by: "email" | "call"; message: string;
+};
+export type ContactState = { status: "idle" | "error" | "sent"; error?: string; values?: ContactValues; tries: number };
 
-  const message = {
+// The form stays on the page: problems come back with everything the visitor typed, and nothing
+// they wrote is put in the address bar.
+export async function sendMessage(previous: ContactState, form: FormData): Promise<ContactState> {
+  const tries = previous.tries + 1;
+  const values: ContactValues = {
     name: text(form, "name", 120),
     email: text(form, "email", 200).toLowerCase(),
     company: text(form, "company", 120),
@@ -21,16 +26,16 @@ export async function sendMessage(form: FormData) {
     reply_by: form.get("reply_by") === "call" ? "call" : "email",
     message: text(form, "message", 4000),
   };
-  const back = (error: string) => {
-    const keep = new URLSearchParams({ error, ...Object.fromEntries(Object.entries(message).filter(([k]) => k !== "message")) });
-    redirect(`/contact?${keep}#form`);
-  };
-  if (!message.name) back("Tell us your name.");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.email)) back("Enter an email address we can reply to.");
-  if (message.message.length < 10) back("Write a few words about what you need, so we can prepare.");
+  // Bots fill every field; people never see this one.
+  if (text(form, "company_site", 200)) return { status: "sent", values, tries };
+
+  const fail = (error: string): ContactState => ({ status: "error", error, values, tries });
+  if (!values.name) return fail("Tell us your name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return fail("Enter an email address we can reply to.");
+  if (values.message.length < 10) return fail("Write a few words about what you need, so we can prepare.");
 
   const supabase = await db();
-  const { error } = await supabase.rpc("submit_contact", { p: message });
-  if (error) back(error.message.includes("Too many") ? error.message : "Your message could not be sent. Please try again, or email us directly.");
-  redirect(`/contact?sent=1${message.reply_by === "call" ? "&call=1" : ""}`);
+  const { error } = await supabase.rpc("submit_contact", { p: values });
+  if (error) return fail(error.message.includes("Too many") ? error.message : "Your message could not be sent. Please try again, or email us directly.");
+  return { status: "sent", values, tries };
 }

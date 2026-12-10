@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { undoChange } from "@/app/app/store-actions";
+import { KNOWN_ADDRESS_MESSAGES, readFlash } from "@/lib/flash";
 
 export function PageHeader({ title, description, eyebrow, children }: { title: string; description?: string; eyebrow?: string; children?: React.ReactNode }) {
   return (
@@ -51,18 +52,24 @@ export function Notice({ tone = "info", children }: { tone?: Tone; children: Rea
   return <div role={tone === "danger" ? "alert" : "status"} className={`mb-4 rounded-xl border px-4 py-3 text-sm ${TONES[tone]}`}>{children}</div>;
 }
 
-/** Messages passed back from a server action in the URL. */
-export function Flash({ params }: { params: Record<string, string | string[] | undefined> }) {
+/** The message from the action that just ran. Text never comes from the address, except a few fixed sign-in messages. */
+export async function Flash({ params }: { params: Record<string, string | string[] | undefined> }) {
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const message = await readFlash(one(params.flash));
+  const known = (v: string | undefined) => (v && KNOWN_ADDRESS_MESSAGES.has(v) ? v : undefined);
+  const error = message?.kind === "error" ? message.text : known(one(params.error));
+  const notice = message?.kind === "notice" ? message.text : known(one(params.notice));
+  const undo = message?.kind === "notice" ? message.undo : null;
   return (
     <>
-      {typeof params.error === "string" && <Notice tone="danger">{params.error}</Notice>}
-      {typeof params.notice === "string" && (
+      {error && <Notice tone="danger">{error}</Notice>}
+      {notice && (
         <Notice tone="ok">
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <span>{params.notice}</span>
-            {typeof params.undo === "string" && /^[0-9a-f-]{36}$/.test(params.undo) && (
+            <span>{notice}</span>
+            {undo && /^[0-9a-f-]{36}$/.test(undo) && (
               <form action={undoChange}>
-                <input type="hidden" name="id" value={params.undo} />
+                <input type="hidden" name="id" value={undo} />
                 <button className="text-sm font-semibold underline underline-offset-2">Undo</button>
               </form>
             )}
