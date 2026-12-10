@@ -13,7 +13,7 @@ export default async function Digests({ searchParams }: { searchParams: Promise<
   if (error) throw new Error("digests");
   return (
     <>
-      <PageHeader title="Weekly summaries" description="Written every Monday at 09:00 Pakistan time, without anyone pressing anything.">
+      <PageHeader title="Weekly summaries" description="Written every Monday morning, in your report language, without anyone pressing anything.">
         <form action={digestNow}><SubmitButton quiet pending="Requesting…">Write one now</SubmitButton></form>
       </PageHeader>
       <Flash params={await searchParams} />

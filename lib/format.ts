@@ -47,6 +47,9 @@ export const FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "discount", label: "Discount", hint: "" },
 ];
 
+/** Languages the AI can write reports, explanations, drafts and summaries in. It reads returns in any language. */
+export const REPORT_LANGUAGES = ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Polish", "Dutch", "Arabic", "Urdu", "Roman Urdu", "Hindi", "Turkish", "Chinese"];
+
 /** Fields only orders files carry. */
 export const ORDER_ONLY = ["quantity", "payment_method", "city", "outcome", "shipping_cost", "discount"];
 

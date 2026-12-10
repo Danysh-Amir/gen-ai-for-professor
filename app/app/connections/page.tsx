@@ -7,7 +7,7 @@ const GROUPS = [
   {
     title: "Store platforms",
     body: "Orders, prices and refunds every day, without exporting files.",
-    items: ["Shopify", "WooCommerce", "Daraz Seller Center", "Magento"],
+    items: ["Shopify", "WooCommerce", "Amazon Seller Central", "eBay", "Etsy", "Daraz Seller Center", "Magento"],
   },
   {
     title: "CRM and sales",

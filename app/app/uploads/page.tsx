@@ -12,11 +12,12 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
   if (error) throw new Error("uploads");
   return (
     <>
-      <PageHeader title="Uploads" description="Every file you have given ReturnSignal, and what happened to it." />
+      <PageHeader title="Uploads" description="Every file you have given ReturnSignal, and what happened to it. Messy exports are fine: the AI matches columns by meaning, in any language, and asks you before anything is used." />
       <Flash params={await searchParams} />
       <Panel title="Add a file">
         <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-start">
-          <label><span className="label">File (.csv or .xlsx, up to 4 MB)</span><input type="file" name="file" accept=".csv,.xlsx" required className="file-drop" /></label>
+          <label><span className="label">One file, or up to 5 to combine (.csv or .xlsx, 4 MB each)</span><input type="file" name="file" accept=".csv,.xlsx,.txt,.tsv" multiple required className="file-drop" />
+            <span className="mt-1 block text-xs text-muted">Data split across files, such as returns in one and supplier or courier in another, or one export per month? Choose them together and the AI will propose how to combine them.</span></label>
           <label><span className="label">What is in it</span>
             <select name="kind" className="field"><option value="returns">Returns and refunds</option><option value="orders">Orders and sales (for profit, stock and return rates)</option></select>
           </label>
@@ -33,7 +34,8 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
           <Table head={["File", "Type", "Status", "Imported", "Uploaded"]}>
             {uploads.map((u) => (
               <tr key={u.id}>
-                <td className="td"><Link href={`/app/uploads/${u.id}`} className="transition-colors hover:text-accent">{u.filename}</Link> {u.is_sample && <Badge tone="warn">Sample</Badge>}</td>
+                <td className="td"><Link href={`/app/uploads/${u.id}`} className="transition-colors hover:text-accent">{u.filename}</Link> {u.is_sample && <Badge tone="warn">Sample</Badge>}
+                  {u.role === "part" && u.batch_id && <> <Link href={`/app/uploads/combine/${u.batch_id}`}><Badge tone="info">Part of a set</Badge></Link></>}</td>
                 <td className="td">{u.kind === "orders" ? "Orders" : "Returns"}</td>
                 <td className="td"><UploadStatus status={u.status} /></td>
                 <td className="td">{u.imported_count == null ? "–" : `${num(u.imported_count)} of ${num(u.row_count)}`}</td>

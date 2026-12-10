@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rereadFile, runAnalysis } from "@/app/app/actions";
+import { rereadFile, runAnalysis, savePartMapping } from "@/app/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { SubmitButton } from "@/components/submit-button";
 import { UploadStatus } from "@/components/upload-status";
@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/session";
 
 export const maxDuration = 60;
 
-type Issue = { level: "error" | "warning"; message: string };
+type Issue = { level: "error" | "warning" | "info"; message: string };
 type Detail = Record<string, { column: string; confidence: number; source: string }>;
 
 const olderThanMinutes = (time: string, minutes: number) => Date.now() - new Date(time).getTime() > minutes * 60_000;
@@ -28,7 +28,12 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
   const headers: string[] = upload.headers ?? [];
   const detail: Detail = upload.ai_mapping ?? {};
   const mapping: Record<string, string> = upload.column_mapping ?? {};
-  const issues: Issue[] = upload.validation ?? [];
+  const issues: Issue[] = [...(upload.validation ?? []), ...(upload.data_notes ?? [])];
+  const query = await searchParams;
+  const part = upload.role === "part" && upload.batch_id;
+  const combineHref = part ? `/app/uploads/combine/${upload.batch_id}` : null;
+  const back = typeof query.back === "string" && query.back.startsWith("/app/uploads/combine/") ? query.back : combineHref;
+  const errors = issues.filter((i) => i.level === "error");
   const fields = upload.kind === "orders" ? FIELDS.filter((f) => ["order_id", "sku", "date", "customer_ref", "vendor_ref", "rider_ref", "price", ...ORDER_ONLY].includes(f.key)) : FIELDS.filter((f) => !ORDER_ONLY.includes(f.key));
 
   return (
@@ -37,7 +42,17 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
         {upload.is_sample && <Badge tone="warn">Sample data</Badge>}
         <UploadStatus status={upload.status} />
       </PageHeader>
-      <Flash params={await searchParams} />
+      <Flash params={query} />
+
+      {part && upload.status !== "merged" && (
+        <Notice>This file is one of a set you uploaded together. <Link href={combineHref!} className="link">See how the AI would combine them</Link>, or check this file&apos;s columns below first.</Notice>
+      )}
+      {upload.status === "merged" && (
+        <Notice tone="ok">This file was combined with others. <Link href={combineHref ?? "/app/uploads"} className="link">Open the combined plan</Link>.</Notice>
+      )}
+      {upload.role === "combined" && upload.merged_from?.length > 0 && upload.status === "needs_confirmation" && (
+        <Notice>Made from {upload.merged_from.length} files after you approved the plan. Check the columns once more, then run the analysis.</Notice>
+      )}
 
       {working && (
         <>
@@ -50,7 +65,7 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
         </>
       )}
 
-      {(upload.status === "failed" || upload.status === "uploaded") && (
+      {(upload.status === "failed" || upload.status === "uploaded") && upload.role !== "combined" && (
         <Notice tone={upload.status === "failed" ? "danger" : "warn"}>
           <p>{upload.error ?? "This file has not been read yet."}</p>
           <form action={rereadFile} className="mt-2"><input type="hidden" name="upload_id" value={upload.id} /><SubmitButton quiet pending="Retrying…">{canMap ? "Read the file again" : "Try again"}</SubmitButton></form>
@@ -69,10 +84,23 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
         </>
       )}
 
+      {canMap && errors.length > 0 && (
+        <Notice tone="danger">
+          <p className="font-medium">Something the analysis needs is missing, so it will not start yet. Nothing has broken and nothing was lost.</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">{errors.map((e) => <li key={e.message}>{e.message}</li>)}</ul>
+          <p className="mt-2">If the data is in another file, <Link href="/app/uploads" className="link">upload them together</Link> and the AI will combine them.</p>
+        </Notice>
+      )}
+
       {issues.length > 0 && (
-        <Panel title="Data quality">
+        <Panel title="What we noticed in your file">
           <ul className="grid gap-2 text-sm">
-            {issues.map((issue) => <li key={issue.message} className="flex items-start gap-2"><Badge tone={issue.level === "error" ? "danger" : "warn"}>{issue.level}</Badge><span>{issue.message}</span></li>)}
+            {issues.filter((i) => i.level !== "error").map((issue) => (
+              <li key={issue.message} className="flex items-start gap-2">
+                <Badge tone={issue.level === "warning" ? "warn" : "info"}>{issue.level === "warning" ? "check" : "tidied"}</Badge><span>{issue.message}</span>
+              </li>
+            ))}
+            {issues.every((i) => i.level === "error") && <li className="text-muted">Nothing else to report.</li>}
           </ul>
         </Panel>
       )}
@@ -80,8 +108,9 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
       {canMap && (
         <Panel title="Check the column matches">
           <p className="mb-4 text-sm text-muted">Change anything that is wrong. Leave a field as “Not in this file” if you do not have it.</p>
-          <form action={runAnalysis}>
+          <form action={part ? savePartMapping : runAnalysis}>
             <input type="hidden" name="upload_id" value={upload.id} />
+            {part && <input type="hidden" name="back" value={back ?? ""} />}
             <div className="grid gap-4 sm:grid-cols-2">
               {fields.map((field) => {
                 const info = detail[field.key];
@@ -99,7 +128,11 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
                 );
               })}
             </div>
-            <div className="mt-5"><SubmitButton pending="Starting analysis…">{upload.status === "failed" ? "Run analysis again" : "Confirm and analyse"}</SubmitButton></div>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              {part
+                ? <><SubmitButton pending="Saving…">Save and go back to combining</SubmitButton><span className="text-xs text-muted">The analysis runs on the combined file.</span></>
+                : <SubmitButton pending="Starting analysis…">{upload.status === "failed" ? "Run analysis again" : "Confirm and analyse"}</SubmitButton>}
+            </div>
           </form>
         </Panel>
       )}

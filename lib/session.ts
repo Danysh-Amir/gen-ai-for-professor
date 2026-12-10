@@ -11,6 +11,7 @@ export type Profile = {
   role: "customer" | "owner";
   monitoring_enabled: boolean;
   onboarded_at: string | null;
+  report_language?: string;
 };
 
 export const requireUser = cache(async () => {

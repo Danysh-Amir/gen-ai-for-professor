@@ -107,7 +107,15 @@ tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 70%, transpa
   transition: background-color .9s cubic-bezier(.4, 0, .2, 1), color .9s cubic-bezier(.4, 0, .2, 1);
 }
 html[data-scene="indigo"] .scene-root { --scene-bg: #17134a; --scene-ink: #ecebff; --scene-muted: #a9a6e6; --scene-line: #2c2780; --scene-accent: #c9cbff; }
-html[data-scene="steel"] .scene-root { --scene-bg: #e6eaf2; --scene-ink: #0e1324; --scene-muted: #556075; --scene-line: #c8cfdd; --scene-accent: #4047c4; }
+html[data-scene="tide"] .scene-root { --scene-bg: #061b1f; --scene-ink: #e4f3f0; --scene-muted: #8db3ac; --scene-line: #133a40; --scene-accent: #5fe0bf; }
+/* The tide scene stays dark like its neighbours; one soft light behind the sorter gives it its own moment. */
+.tide-light {
+  position: absolute; z-index: 0; pointer-events: none; top: 2rem; right: -12vw; width: min(70vw, 900px); aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--scene-accent) 22%, transparent), color-mix(in srgb, var(--scene-accent) 6%, transparent) 55%, transparent);
+  opacity: 0; transform: scale(.85); transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1), transform 2.4s cubic-bezier(.2, .8, .2, 1);
+}
+html[data-scene="tide"] .tide-light { opacity: 1; transform: none; }
+.tide-card { box-shadow: 0 0 0 1px color-mix(in srgb, var(--scene-accent) 18%, transparent), 0 50px 120px -50px color-mix(in srgb, var(--scene-accent) 45%, transparent); border-radius: 24px; transition: box-shadow .9s; }
 html[data-scene="navy"] .scene-root { --scene-bg: #0a1424; --scene-ink: #e7eef8; --scene-muted: #8ea0b8; --scene-line: #1b2a42; --scene-accent: #8fb3ff; }
 html[data-scene="plum"] .scene-root { --scene-bg: #1c1029; --scene-ink: #f3ebff; --scene-muted: #b3a2c9; --scene-line: #34224a; --scene-accent: #d6b8ff; }
 .scene-muted { color: var(--scene-muted); transition: color .9s cubic-bezier(.4, 0, .2, 1); }

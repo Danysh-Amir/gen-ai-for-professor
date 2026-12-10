@@ -7,6 +7,7 @@ const STATUS: Record<string, [string, Tone]> = {
   analyzing: ["Analysing", "info"],
   done: ["Done", "ok"],
   failed: ["Failed", "danger"],
+  merged: ["Combined", "neutral"],
 };
 
 export function UploadStatus({ status }: { status: string }) {
