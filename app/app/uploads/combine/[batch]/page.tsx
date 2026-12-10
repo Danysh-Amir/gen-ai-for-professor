@@ -86,14 +86,14 @@ export default async function CombinePage({ params, searchParams }: { params: Pr
         <>
           <Panel title="Here is what I would do">
             <ol className="grid gap-3 text-sm leading-relaxed">
-              <li className="flex gap-3"><Badge tone="info">1</Badge><span>
+              <li className="flex items-start gap-3"><Badge tone="info">1</Badge><span>
                 {stackFiles.length > 1
                   ? <>Put the rows of {list(stackFiles.map((f) => f.filename))} together, one under the other.</>
                   : <>Use <strong>{stackFiles[0]?.filename}</strong> as the main list of {plan.kind === "orders" ? "orders" : "returns"}.</>}
                 {!!plan.duplicates && <> {plural(plan.duplicates, "row")} appeared more than once, so {plan.duplicates === 1 ? "it is" : "they are"} kept once.</>}
               </span></li>
               {plan.lookups?.map((l, i) => (
-                <li key={l.id} className="flex gap-3"><Badge tone="info">{i + 2}</Badge><span>
+                <li key={l.id} className="flex items-start gap-3"><Badge tone="info">{i + 2}</Badge><span>
                   Fill in {l.adds.length ? list(l.adds.map(label)) : "missing details"} from <strong>{l.filename}</strong> by matching {label(l.key)}:{" "}
                   {plural(l.matched, "row")} of {num(plan.rows ?? 0)} matched.
                   {(plan.rows ?? 0) - l.matched > 0 && <> {plural((plan.rows ?? 0) - l.matched, "row")} found no match and will stay without those details.</>}
@@ -102,9 +102,9 @@ export default async function CombinePage({ params, searchParams }: { params: Pr
                 </span></li>
               ))}
               {plan.skipped?.map((s) => (
-                <li key={s.id} className="flex gap-3"><Badge tone="warn">–</Badge><span>Leave out <strong>{s.filename}</strong>. {s.why}</span></li>
+                <li key={s.id} className="flex items-start gap-3"><Badge tone="warn">–</Badge><span>Leave out <strong>{s.filename}</strong>. {s.why}</span></li>
               ))}
-              <li className="flex gap-3"><Badge tone="ok">=</Badge><span>
+              <li className="flex items-start gap-3"><Badge tone="ok">=</Badge><span>
                 One file with {plural(plan.rows ?? 0, "row")} and these columns: {list((plan.fields ?? []).map((f) => f.label))}.
               </span></li>
             </ol>
