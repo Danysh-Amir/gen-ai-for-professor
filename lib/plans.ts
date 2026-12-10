@@ -8,7 +8,7 @@ export type Plan = {
   name: string;
   price: number;
   records: number | null; // null: no practical limit
-  byRequest?: boolean; // unlocked through the request and test checkout, not the normal plan switch
+  byRequest?: boolean; // custom quote: book a meeting first, then the plan is activated through the test checkout
   summary: string;
   includes: string[];
   selfServe: boolean;
@@ -32,10 +32,13 @@ export const PLANS: Plan[] = [
   },
   {
     id: "enterprise", name: "Pro", price: 99, records: null, selfServe: true, byRequest: true,
-    summary: "For large catalogues, several stores or custom data. Available on request.",
+    summary: "For large catalogues, several stores or custom data. Priced after a call about your needs.",
     includes: ["No practical record limit", "Everything in Growth", "Connections to your store, CRM and couriers set up for you", "Rules tuned to your categories", "A named contact"],
   },
 ];
 
 export const planById = (id: string) => PLANS.find((p) => p.id === id);
+/** What a plan costs, as shown to customers. Pro has no list price: it is quoted after a meeting. */
+export const priceLabel = (p: Plan) => (p.byRequest ? "Custom quote" : `$${p.price}`);
+/** The price stored for Pro is only a placeholder used in the owner dashboard until real quotes are recorded. */
 export const checkoutHref = (id: Plan["id"]) => `/app/checkout?plan=${id}`;

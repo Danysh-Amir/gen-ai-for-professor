@@ -11,7 +11,7 @@ const FAQ = [
   ["Will I be charged?", "No. This is a student project with a test checkout: upgrading changes your plan, and no money is taken."],
   ["Does the sample file use my records?", "No. Your first sample upload is free on every plan."],
   ["Can it connect to my store or CRM?", "Every plan takes CSV and Excel files. Shopify, WooCommerce, Salesforce, HubSpot and courier connections are set up on request for Growth and Pro."],
-  ["How do I get Pro?", "Press Request Pro. While we are in test mode there is no payment gateway: the request page has a Payment confirmed button that switches your account to Pro straight away, and nothing is charged."],
+  ["How much is Pro?", "Pro has no fixed price. Book a meeting, we look at your catalogue size, stores and data sources, and send a plan priced for you. Once you accept the quote, Activate Pro switches your account. While we are in test mode there is no payment gateway, so pressing Payment confirmed is enough and nothing is charged."],
 ];
 
 export default function Pricing() {

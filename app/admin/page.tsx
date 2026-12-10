@@ -86,7 +86,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
             return (
               <tr key={c.id}>
                 <td className="td"><span className="break-all">{c.email}</span>{c.company && <span className="block text-xs text-muted">{c.company}</span>}{c.role === "owner" && <Badge tone="info">owner</Badge>}</td>
-                <td className="td">{LABEL[c.plan] ?? c.plan}<span className="block text-xs text-muted">${Number(c.price_usd).toFixed(0)}/mo</span></td>
+                <td className="td">{LABEL[c.plan] ?? c.plan}<span className="block text-xs text-muted">{c.plan === "enterprise" ? `custom quote ($${Number(c.price_usd).toFixed(0)} placeholder)` : `$${Number(c.price_usd).toFixed(0)}/mo`}</span></td>
                 <td className="td whitespace-nowrap text-sm">{day(c.created_at)}<span className="block text-xs text-muted">{dateTime(c.last_active)}</span></td>
                 <td className={`td tnum text-right ${share >= 100 ? "text-danger" : share >= 80 ? "text-warn" : ""}`}>{num(c.records_month)}<span className="block text-xs text-muted">of {c.monthly_records >= 1000000 ? "no limit" : num(c.monthly_records)}</span></td>
                 <td className="td tnum text-right">{num(c.returns)}<span className="block text-xs text-muted">{num(c.uploads)} uploads</span></td>

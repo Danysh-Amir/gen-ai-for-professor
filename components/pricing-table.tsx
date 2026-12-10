@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { checkoutHref, PLANS } from "@/lib/plans";
+import { CALENDLY_URL, checkoutHref, PLANS } from "@/lib/plans";
 
 export function PricingTable() {
   return (
@@ -13,11 +13,15 @@ export function PricingTable() {
               {featured && <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-strong">Most popular</span>}
             </div>
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.summary}</p>
-            <p className="tnum mt-5 text-4xl font-semibold tracking-[-0.03em]">
-              ${plan.price}
-              <span className="text-sm font-normal tracking-normal text-muted"> / month</span>
-            </p>
-            <p className="mt-1 h-4 text-xs text-muted">{plan.byRequest ? "On request · test checkout, no money taken" : plan.price ? "Test checkout · no money is taken" : "No card needed"}</p>
+            {plan.byRequest ? (
+              <p className="mt-5 text-4xl font-semibold tracking-[-0.03em]">Custom quote</p>
+            ) : (
+              <p className="tnum mt-5 text-4xl font-semibold tracking-[-0.03em]">
+                ${plan.price}
+                <span className="text-sm font-normal tracking-normal text-muted"> / month</span>
+              </p>
+            )}
+            <p className="mt-1 h-4 text-xs text-muted">{plan.byRequest ? "Book a call, we look at your needs and send a price" : plan.price ? "Test checkout · no money is taken" : "No card needed"}</p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {plan.includes.map((line) => (
                 <li key={line} className="flex items-start gap-2.5">
@@ -27,7 +31,10 @@ export function PricingTable() {
               ))}
             </ul>
             {plan.byRequest ? (
-              <Link href={checkoutHref(plan.id)} className="btn-quiet mt-6">Request {plan.name}</Link>
+              <div className="mt-6 grid gap-2">
+                <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="btn-quiet">Book a meeting</a>
+                <Link href={checkoutHref(plan.id)} className="text-center text-xs text-muted underline underline-offset-4 hover:text-ink">Already have a quote? Activate {plan.name}</Link>
+              </div>
             ) : (
               <Link href="/signup" className={`${featured ? "btn" : "btn-quiet"} mt-6`}>{plan.price ? "Start on Trial, upgrade any time" : "Start free"}</Link>
             )}
