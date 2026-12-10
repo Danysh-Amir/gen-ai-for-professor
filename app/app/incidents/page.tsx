@@ -52,7 +52,9 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
               {r.notes_raw && <p className="mt-1 text-sm text-muted">Note: {r.notes_raw}</p>}
               <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                 {r.suspicious_input && <Badge tone="danger">Text tries to instruct the AI</Badge>}
-                Model suggestion: {CATEGORIES[r.category] ?? "none"} ({Math.round((r.confidence ?? 0) * 100)}% sure). {r.ai_rationale}{r.language && r.language !== "English" && <> Written in {r.language}.</>}
+                {r.category === "unknown" || !r.category
+                  ? <>The AI could not tell why this came back.</>
+                  : <>AI suggestion: {CATEGORIES[r.category]} ({Math.round((r.confidence ?? 0) * 100)}% sure).</>} {r.ai_rationale}{r.language && r.language !== "English" && <> Written in {r.language}.</>}
               </p>
               <form action={reviewIncident} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
                 <input type="hidden" name="id" value={r.id} /><input type="hidden" name="previous" value={r.category ?? ""} />
