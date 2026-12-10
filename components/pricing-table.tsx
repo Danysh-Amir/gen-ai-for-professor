@@ -14,7 +14,7 @@ export function PricingTable() {
             </div>
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.summary}</p>
             {plan.byRequest ? (
-              <p className="mt-5 text-4xl font-semibold tracking-[-0.03em]">Custom quote</p>
+              <p className="mt-5 whitespace-nowrap text-[clamp(1.75rem,2.4vw,2.25rem)] leading-10 font-semibold tracking-[-0.03em]">Custom quote</p>
             ) : (
               <p className="tnum mt-5 text-4xl font-semibold tracking-[-0.03em]">
                 ${plan.price}
