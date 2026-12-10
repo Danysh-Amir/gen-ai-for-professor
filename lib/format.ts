@@ -72,9 +72,15 @@ export const MARKETS = {
 export type Market = keyof typeof MARKETS;
 
 // The signed-in shop's currency, held for the length of one request (set by requireUser).
-const currencyStore = cache(() => ({ code: "USD" as Currency }));
+const currencyStore = cache(() => ({ code: "USD" as Currency, timeZone: "UTC" }));
 export function setCurrency(code: string | null | undefined) {
   if (code && code in CURRENCIES) currencyStore().code = code as Currency;
+}
+
+const ZONES: Record<string, string> = { UK: "Europe/London", US: "America/New_York", PK: "Asia/Karachi" };
+/** Times are shown in the shop's own time zone, from where it sells. */
+export function setMarket(market: string | null | undefined) {
+  currencyStore().timeZone = ZONES[market ?? ""] ?? "UTC";
 }
 
 export const money = (n: number | string | null | undefined) => {
@@ -87,10 +93,14 @@ export const num = (n: number | string | null | undefined, digits = 0) =>
   n == null ? "–" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(Number(n));
 
 export const day = (value: string | null | undefined) =>
-  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" }).format(new Date(value)).replace("Sept", "Sep") : "–";
+  value ? new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "short", year: "numeric",
+    // A plain date has no time of day, so it is read as written; a timestamp uses the shop's time zone.
+    timeZone: value.length <= 10 ? "UTC" : currencyStore().timeZone,
+  }).format(new Date(value)).replace("Sept", "Sep") : "–";
 
 export const dateTime = (value: string | null | undefined) =>
-  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" }).format(new Date(value)).replace("Sept", "Sep") : "–";
+  value ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: currencyStore().timeZone }).format(new Date(value)).replace("Sept", "Sep") : "–";
 
 /** "2026-09" → "Sep 2026" (en-GB writes "Sept 26", which reads like a date). */
 export const monthLabel = (m: string) =>

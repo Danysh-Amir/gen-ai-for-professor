@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { setCurrency } from "./format";
+import { setCurrency, setMarket } from "./format";
 import { db } from "./supabase";
 
 export type Profile = {
@@ -24,6 +24,7 @@ export const requireUser = cache(async () => {
   const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   if (error || !profile) throw new Error("Your account profile could not be loaded.");
   setCurrency(profile.currency);
+  setMarket(profile.market);
   return { supabase, profile: profile as Profile };
 });
 
