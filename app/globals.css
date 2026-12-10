@@ -321,16 +321,14 @@ p { text-wrap: pretty; }
 }
 
 /* Growth is the recommended plan: gold instead of the scene colour, a badge that is always there, a faint gold edge at rest. */
-:root { --gold: #f2c46b; --gold-soft: #ffe6a6; --gold-deep: #b9862c; }
+:root { --gold: #dcc08a; --gold-soft: #efe0bd; --gold-deep: #9c814c; }
 .plan-badge {
-  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap;
-  border-radius: 999px; padding: .15rem .55rem; font-size: .7rem; font-weight: 600; letter-spacing: .02em; color: #1b1405;
-  background: linear-gradient(135deg, var(--gold-soft), var(--gold) 55%, var(--gold-deep));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent), 0 6px 18px -6px color-mix(in srgb, var(--gold) 70%, transparent);
+  display: inline-flex; align-items: center; white-space: nowrap; border-radius: 999px; padding: .12rem .55rem;
+  font-size: .7rem; font-weight: 500; letter-spacing: .01em; line-height: 1.3; color: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent); background: color-mix(in srgb, var(--gold) 7%, transparent);
+  transition: border-color .35s, background-color .35s, color .35s;
 }
-.plan-badge::before { content: "★"; font-size: .65rem; }
-.plan-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); transform: translateX(-120%); animation: badge-shine 4.5s ease-in-out 1.5s infinite; }
-@keyframes badge-shine { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+.is-on .plan-badge, .card-featured:hover .plan-badge { border-color: color-mix(in srgb, var(--gold) 70%, transparent); background: color-mix(in srgb, var(--gold) 14%, transparent); }
 .plan-cell.is-featured::before {
   content: ""; position: absolute; left: 1rem; right: 1rem; top: -1px; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--gold), transparent); box-shadow: 0 0 14px var(--gold);
@@ -351,9 +349,9 @@ p { text-wrap: pretty; }
 .card-featured { border-color: color-mix(in srgb, var(--gold) 55%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 20%, transparent), 0 24px 70px -30px color-mix(in srgb, var(--gold) 70%, transparent); background-image: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, transparent), transparent 45%); }
 .card-featured:hover { border-color: var(--gold) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent), 0 30px 90px -28px var(--gold) !important; }
 .card-featured h3 { color: var(--gold-soft); }
-.btn-gold { --fill: var(--gold-soft); background: linear-gradient(135deg, var(--gold-soft), var(--gold) 60%, var(--gold-deep)); color: #1b1405 !important; border-color: transparent; }
-.btn-gold:not(:disabled):hover { color: #1b1405 !important; border-color: var(--gold-soft); }
-@media (prefers-reduced-motion: reduce) { .plan-badge::after, .plan-glider.gold::after { animation: none; display: none; } }
+.btn-gold { --fill: var(--gold-soft); background: var(--gold); color: #17130a !important; border-color: transparent; }
+.btn-gold:not(:disabled):hover { color: #17130a !important; border-color: var(--gold-soft); }
+@media (prefers-reduced-motion: reduce) { .plan-glider.gold::after { animation: none; display: none; } }
 .tile.card-featured:hover { background-color: color-mix(in srgb, var(--gold) 10%, var(--color-surface)); background-image: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 60%); }
 .tile.card-featured:hover h3, .tile.card-featured h3 { color: var(--gold-soft); }
 .card-featured li svg { stroke: var(--gold); }
