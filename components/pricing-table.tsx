@@ -10,7 +10,7 @@ export function PricingTable() {
           <div key={plan.id} className={`tile panel relative flex flex-col p-6 ${featured ? "card-featured" : ""}`}>
             <div className="flex min-h-6 items-center justify-between gap-2">
               <h3 className="text-base font-semibold">{plan.name}</h3>
-              {featured && <span className="plan-badge">Best value</span>}
+              {featured && <span className="plan-badge">Recommended</span>}
             </div>
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.summary}</p>
             {plan.byRequest ? (
