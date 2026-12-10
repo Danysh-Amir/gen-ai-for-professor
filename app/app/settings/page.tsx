@@ -3,7 +3,7 @@ import { changePlan, saveRules, saveSettings } from "@/app/app/actions";
 import { RulePresets } from "@/components/rule-presets";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel } from "@/components/ui";
-import { day, num, REPORT_LANGUAGES } from "@/lib/format";
+import { CURRENCIES, day, MARKETS, num, REPORT_LANGUAGES } from "@/lib/format";
 import { CALENDLY_URL, checkoutHref, PLANS, priceLabel } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
@@ -82,8 +82,20 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </section>
 
       <Panel title="Account">
-        <form action={saveSettings} className="grid max-w-md gap-4">
+        <form action={saveSettings} className="grid max-w-xl gap-4">
           <label><span className="label">Shop or company name</span><input name="company" className="field" defaultValue={profile.company ?? ""} maxLength={80} /></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label><span className="label">Where you sell</span>
+              <select name="market" className="field" defaultValue={profile.market ?? "US"}>
+                {Object.entries(MARKETS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+              </select>
+              <span className="mt-1 block text-xs text-muted">Sets your sales calendar (Black Friday and Christmas, or Eid and 11.11) and how unclear dates are read.</span></label>
+            <label><span className="label">Currency</span>
+              <select name="currency" className="field" defaultValue={profile.currency ?? "USD"}>
+                {Object.entries(CURRENCIES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+              </select>
+              <span className="mt-1 block text-xs text-muted">How amounts are shown. Use the currency your files are in; nothing is converted.</span></label>
+          </div>
           <label><span className="label">Language for AI reports</span>
             <select name="report_language" className="field" defaultValue={profile.report_language ?? "English"}>
               {REPORT_LANGUAGES.map((l) => <option key={l}>{l}</option>)}

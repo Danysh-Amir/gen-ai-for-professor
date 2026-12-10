@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 export const CATEGORIES: Record<string, string> = {
   size_fit: "Size or fit mismatch",
   not_as_described: "Not as described",
@@ -53,8 +55,33 @@ export const REPORT_LANGUAGES = ["English", "Spanish", "French", "German", "Ital
 /** Fields only orders files carry. */
 export const ORDER_ONLY = ["quantity", "payment_method", "city", "outcome", "shipping_cost", "discount"];
 
-export const money = (n: number | string | null | undefined) =>
-  n == null ? "–" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));
+export const CURRENCIES = {
+  GBP: { label: "Pound sterling (£)", locale: "en-GB", digits: 2 },
+  USD: { label: "US dollar ($)", locale: "en-US", digits: 2 },
+  PKR: { label: "Pakistani rupee (Rs)", locale: "en-PK", digits: 0 },
+  EUR: { label: "Euro (€)", locale: "en-IE", digits: 2 },
+} as const;
+export type Currency = keyof typeof CURRENCIES;
+
+export const MARKETS = {
+  UK: { label: "United Kingdom", currency: "GBP" },
+  US: { label: "United States", currency: "USD" },
+  PK: { label: "Pakistan", currency: "PKR" },
+  Other: { label: "Somewhere else", currency: "USD" },
+} as const;
+export type Market = keyof typeof MARKETS;
+
+// The signed-in shop's currency, held for the length of one request (set by requireUser).
+const currencyStore = cache(() => ({ code: "USD" as Currency }));
+export function setCurrency(code: string | null | undefined) {
+  if (code && code in CURRENCIES) currencyStore().code = code as Currency;
+}
+
+export const money = (n: number | string | null | undefined) => {
+  if (n == null) return "–";
+  const c = CURRENCIES[currencyStore().code];
+  return new Intl.NumberFormat(c.locale, { style: "currency", currency: currencyStore().code, minimumFractionDigits: c.digits, maximumFractionDigits: c.digits }).format(Number(n));
+};
 
 export const num = (n: number | string | null | undefined, digits = 0) =>
   n == null ? "–" : new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(Number(n));

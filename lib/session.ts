@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { setCurrency } from "./format";
 import { db } from "./supabase";
 
 export type Profile = {
@@ -12,6 +13,8 @@ export type Profile = {
   monitoring_enabled: boolean;
   onboarded_at: string | null;
   report_language?: string;
+  market?: string;
+  currency?: string;
 };
 
 export const requireUser = cache(async () => {
@@ -20,6 +23,7 @@ export const requireUser = cache(async () => {
   if (!user) redirect("/login");
   const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   if (error || !profile) throw new Error("Your account profile could not be loaded.");
+  setCurrency(profile.currency);
   return { supabase, profile: profile as Profile };
 });
 
