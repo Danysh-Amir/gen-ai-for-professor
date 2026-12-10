@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SubTabs } from "@/components/nav";
-import { TABS } from "@/components/tabs";
+import { TABS as SECTION_TABS } from "@/components/tabs";
 import { Empty, PageHeader, Panel, Table } from "@/components/ui";
 import { money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
@@ -16,7 +16,7 @@ export default async function Partners() {
     return (
       <>
         <PageHeader title="Vendors and couriers" description="Everyone you buy from and ship with, and how they perform." />
-        <SubTabs tabs={TABS.partners} />
+        <SubTabs tabs={SECTION_TABS.partners} />
         <Empty title="No partners yet" body="Vendors come from your products; couriers come from your sales and returns." href="/app/products/new" cta="Add a product" />
       </>
     );
@@ -24,7 +24,7 @@ export default async function Partners() {
   return (
     <>
       <PageHeader title="Vendors and couriers" description="Everyone you buy from and ship with, with the sales, faults and cash that run through them." />
-      <SubTabs tabs={TABS.partners} />
+      <SubTabs tabs={SECTION_TABS.partners} />
       <Panel title="Vendors" flush>
         <Table head={["Vendor", "Products", "Orders", "Revenue", "Returns", "Vendor faults"]} align={["left", "right", "right", "right", "right", "right"]}>
           {r.vendors.map((v) => (

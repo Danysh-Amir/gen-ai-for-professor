@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SubTabs } from "@/components/nav";
-import { TABS } from "@/components/tabs";
+import { TABS as SECTION_TABS } from "@/components/tabs";
 import { digestNow } from "@/app/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Empty, Flash, Notice, PageHeader, Panel } from "@/components/ui";
@@ -18,7 +18,7 @@ export default async function Digests({ searchParams }: { searchParams: Promise<
       <PageHeader title="Weekly summaries" description="One summary per week, Monday to Sunday, counted by the date each item came back. Written every Monday morning in your report language; writing one again for the same week replaces it.">
         <form action={digestNow}><SubmitButton quiet pending="Requesting…">Write one now</SubmitButton></form>
       </PageHeader>
-      <SubTabs tabs={TABS.findings} />
+      <SubTabs tabs={SECTION_TABS.findings} />
       <Flash params={await searchParams} />
       {!profile.monitoring_enabled && <Notice tone="warn">Monday summaries are off. <Link href="/app/settings" className="underline">Turn them on in settings.</Link></Notice>}
       {data.length ? data.map((d) => (
