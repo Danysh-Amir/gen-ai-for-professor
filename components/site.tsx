@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FxLink } from "@/components/landing/fx";
-import { NavLinks } from "@/components/nav-links";
+import { FOOTER, NavLinks } from "@/components/nav-links";
 
 /** The mark: a parcel with a return arrow looping around it. Spins once when the wordmark is hovered. */
 export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
@@ -46,7 +46,7 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ tone = "site" }: { tone?: "site" | "scene" }) {
   return (
     <footer className="mt-24 border-t border-line">
       <div className="mx-auto grid max-w-6xl gap-6 px-5 py-10 text-sm sm:grid-cols-[1fr_auto]">
@@ -57,12 +57,9 @@ export function SiteFooter() {
             Files you upload stay in your account and are read by an AI model only to sort each return by cause.
           </p>
         </div>
-        <nav aria-label="Footer" className="flex gap-6 text-muted">
-          <Link href="/pricing" className="transition-colors hover:text-ink">Pricing</Link>
-          <Link href="/login" className="transition-colors hover:text-ink">Sign in</Link>
-          <Link href="/signup" className="transition-colors hover:text-ink">Create account</Link>
-          <Link href="/contact" className="transition-colors hover:text-ink">Contact</Link>
-        </nav>
+        <div className="-mx-3 flex flex-wrap items-start">
+          <NavLinks tone={tone} links={FOOTER} label="Footer" />
+        </div>
       </div>
     </footer>
   );

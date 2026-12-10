@@ -174,7 +174,7 @@ export default function Home() {
               <div data-reveal className="mt-10"><Contact /></div>
             </div>
           </div>
-          <SiteFooter />
+          <SiteFooter tone="scene" />
           <div aria-hidden className="overflow-hidden px-3 pt-6">
             <p data-reveal className="signature font-display font-bold">ReturnSignal</p>
           </div>
