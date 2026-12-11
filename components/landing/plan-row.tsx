@@ -84,7 +84,7 @@ export function PlanRow({ plans }: { plans: PlanCell[] }) {
             <p className="plan-name text-sm font-medium"><Chars text={p.name} base={i * 4} cls="pn" /></p>
             {p.featured && <span className="plan-badge">All Star</span>}
           </div>
-          <p className={`plan-price mt-3 font-display font-semibold tracking-[-0.03em] ${p.custom ? "" : "whitespace-nowrap"} ${p.custom ? "text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[2.5rem]" : "text-4xl"}`}>
+          <p className={`plan-price mt-3 font-display font-semibold tracking-[-0.03em] ${p.custom ? "" : "whitespace-nowrap"} ${p.custom ? "text-[clamp(1.6rem,2.3vw,1.875rem)] leading-[2.5rem]" : "text-4xl"}`}>
             <Chars text={p.price} base={i * 4 + 2} cls="pc" />{p.monthly && <span className="plan-unit scene-muted text-base font-normal tracking-normal"> / month</span>}
           </p>
           <p className="plan-line scene-muted mt-2 text-sm" style={vars({ d: i * 4 + 6 })}>{p.line}</p>
