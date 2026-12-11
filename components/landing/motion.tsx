@@ -54,7 +54,7 @@ export function MotionRoot() {
         const r = s.el.getBoundingClientRect();
         if (r.bottom < -h || r.top > h * 2) continue;
         // The section is taller than the screen and its sentence is sticky: progress runs while it is pinned.
-        s.target = clamp(clamp(-r.top / Math.max(1, r.height - h)) / 0.8);
+        s.target = clamp(clamp(-r.top / Math.max(1, r.height - h)) / 0.92);
       }
       if (!running) { running = true; last = performance.now(); requestAnimationFrame(follow); }
     };
@@ -68,16 +68,17 @@ export function MotionRoot() {
     const draw = (s: (typeof sentences)[number]) => {
       const n = s.words.length;
       s.words.forEach((w, i) => {
-        const start = (i / Math.max(1, n - 1)) * 0.45 + ((i * 37) % 7) * 0.012;
-        const local = clamp((s.cur - start) / 0.5);
-        w.style.setProperty("--k", (1 - ease(local)).toFixed(4));
+        const start = (i / Math.max(1, n - 1)) * 0.36 + ((i * 37) % 7) * 0.006;
+        const local = clamp((s.cur - start) / 0.6);
+        // Starts softly and settles softly: no word ever lurches at the beginning of its flight.
+        w.style.setProperty("--k", (0.5 + 0.5 * Math.cos(Math.PI * local)).toFixed(4));
       });
       s.drawn = s.cur;
     };
     const follow = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
-      const a = 1 - Math.exp(-dt / 140);
+      const a = 1 - Math.exp(-dt / 180);
       let moving = false;
       for (const s of sentences) {
         const gap = s.target - s.cur;
