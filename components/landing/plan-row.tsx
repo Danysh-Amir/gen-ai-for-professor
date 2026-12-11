@@ -9,14 +9,21 @@ type Box = { x: number; y: number; w: number; h: number; on: boolean; snap: bool
 
 const vars = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`--${k}`, v])) as CSSProperties;
 
-/** Text split into characters that can rise in and roll over; spaces stay as spaces. */
+/** Text split into characters that can rise in and roll over. Each word's letters stay together, so a
+ *  narrow column can only wrap between words, never inside one. */
 function Chars({ text, base, cls }: { text: string; base: number; cls: string }) {
+  let n = 0;
   return (
     <span>
       <span className="sr-only">{text}</span>
-      {[...text].map((ch, i) => ch === " "
-        ? <span key={i} aria-hidden> </span>
-        : <span key={i} aria-hidden className={cls} data-c={ch} style={vars({ i, d: base + i })}><span>{ch}</span></span>)}
+      {text.split(" ").map((word, w) => (
+        <span key={w} aria-hidden>
+          {w > 0 && " "}
+          <span className="inline-block whitespace-nowrap">
+            {[...word].map((ch) => { const i = n++; return <span key={i} className={cls} data-c={ch} style={vars({ i, d: base + i })}><span>{ch}</span></span>; })}
+          </span>
+        </span>
+      ))}
     </span>
   );
 }
@@ -77,7 +84,7 @@ export function PlanRow({ plans }: { plans: PlanCell[] }) {
             <p className="plan-name text-sm font-medium"><Chars text={p.name} base={i * 4} cls="pn" /></p>
             {p.featured && <span className="plan-badge">All Star</span>}
           </div>
-          <p className={`plan-price mt-3 font-display font-semibold tracking-[-0.03em] whitespace-nowrap ${p.custom ? "text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[2.5rem]" : "text-4xl"}`}>
+          <p className={`plan-price mt-3 font-display font-semibold tracking-[-0.03em] ${p.custom ? "" : "whitespace-nowrap"} ${p.custom ? "text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[2.5rem]" : "text-4xl"}`}>
             <Chars text={p.price} base={i * 4 + 2} cls="pc" />{p.monthly && <span className="plan-unit scene-muted text-base font-normal tracking-normal"> / month</span>}
           </p>
           <p className="plan-line scene-muted mt-2 text-sm" style={vars({ d: i * 4 + 6 })}>{p.line}</p>
