@@ -293,7 +293,7 @@ p { text-wrap: pretty; }
 /* Less motion asked for (an accessibility setting, but also Android's "Remove animations" and many
    battery savers): everything still plays, but words travel a short way without spinning, reveals
    only fade, and the hero words rise without tilting. */
-.calm .kw { transform: translate3d(calc(var(--dx) * var(--k, 0) * .18px), calc(var(--dy) * var(--k, 0) * .18px), 0); }
+.calm .kw { transform: translate3d(calc(var(--dx) * var(--k, 0) * .5px), calc(var(--dy) * var(--k, 0) * .5px), 0); }
 .motion.calm [data-reveal] { transform: none; }
 .calm .word > span { animation-name: word-fade; }
 @keyframes word-fade { from { opacity: 0; transform: translateY(30%); } to { opacity: 1; transform: none; } }
