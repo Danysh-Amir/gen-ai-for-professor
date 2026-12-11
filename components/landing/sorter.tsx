@@ -29,12 +29,8 @@ export function Sorter() {
   const current = CASES[index % CASES.length];
 
   useEffect(() => {
-    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced.current) {
-      setTyped(current.text.length);
-      setPhase("sorted");
-      setDone(CASES.slice(1, 5).map((c, i) => ({ ...c, key: -i - 1 })));
-    }
+    // With less motion asked for, the demo still plays; only its movement effects are toned down in CSS.
+    reduced.current = false;
     const io = new IntersectionObserver(([e]) => { visible.current = e.isIntersecting; }, { threshold: 0.2 });
     if (box.current) io.observe(box.current);
     return () => io.disconnect();

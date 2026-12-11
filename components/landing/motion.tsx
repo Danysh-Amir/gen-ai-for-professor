@@ -9,7 +9,9 @@ import { useEffect } from "react";
  *   data-reveal                                 rises into place once, when it scrolls into view (delay with style --d)
  *   .btn-fx                                     its hover flood starts where the pointer enters and drains where it leaves
  * Work happens only when the page scrolls or resizes, at most once per frame, so an idle page costs nothing.
- * Nothing moves for people who ask for reduced motion; without JavaScript the page shows its settled state.
+ * People who ask for less motion (an accessibility setting, but also Android's "Remove animations" and
+ * many battery savers) get a calm version: words travel a short way without spinning, reveals only fade.
+ * Without JavaScript the page shows its settled state.
  */
 export function MotionRoot() {
   useEffect(() => {
@@ -19,7 +21,8 @@ export function MotionRoot() {
     const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
     const scenes = q("[data-scene]");
-    const kinetic = reduced ? [] : q("[data-kinetic]");
+    const kinetic = q("[data-kinetic]");
+    if (reduced) root.classList.add("calm");
 
     const flood = (e: PointerEvent) => {
       const el = (e.target as Element | null)?.closest?.(".btn-fx") as HTMLElement | null;
@@ -59,7 +62,7 @@ export function MotionRoot() {
     update();
 
     let io: IntersectionObserver | null = null;
-    if (!reduced) {
+    {
       const reveals = q("[data-reveal]");
       reveals.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight * 0.9) el.dataset.in = ""; });
       root.classList.add("motion");
@@ -81,7 +84,7 @@ export function MotionRoot() {
       document.removeEventListener("pointerover", flood);
       document.removeEventListener("pointerout", flood);
       io?.disconnect();
-      root.classList.remove("motion");
+      root.classList.remove("motion", "calm");
       delete root.dataset.scene;
       root.style.removeProperty("--progress");
     };

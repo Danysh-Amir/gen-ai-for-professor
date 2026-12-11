@@ -7,7 +7,6 @@ export function CountUp({ to, prefix = "", suffix = "", decimals = 0, duration =
   const ref = useRef<HTMLSpanElement>(null);
   const [value, setValue] = useState(0);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setValue(to); return; }
     const el = ref.current;
     if (!el) return;
     let frame = 0;
@@ -34,7 +33,6 @@ export function GrowBar({ share, color, className = "" }: { share: number; color
   const ref = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setOn(true); return; }
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.4 });
