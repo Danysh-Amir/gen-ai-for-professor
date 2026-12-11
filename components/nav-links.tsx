@@ -6,8 +6,9 @@ import { useState } from "react";
 
 type NavItem = { href: string; label: string; wide?: boolean };
 
+// On phones the header keeps Sign in and Sign up; pricing and contact are further down the page and in the footer.
 const HEADER: NavItem[] = [
-  { href: "/pricing", label: "Pricing" },
+  { href: "/pricing", label: "Pricing", wide: true },
   { href: "/contact", label: "Contact", wide: true },
   { href: "/login", label: "Sign in" },
 ];

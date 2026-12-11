@@ -169,6 +169,24 @@ p { text-wrap: pretty; }
 }
 .plan-glider::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--scene-accent); box-shadow: 0 0 16px var(--scene-accent); }
 .plan-glider.snap { transition: opacity .3s ease; }
+/* The same glide on other groups of boxes (steps, dashboard tiles). */
+.glide-group [data-glide] { position: relative; z-index: 1; }
+/* Over solid boxes the panel becomes a lit frame laid on top, with the light blended in. */
+.plan-glider.glide-over {
+  z-index: 3; border-radius: .75rem; mix-blend-mode: screen;
+  background: radial-gradient(320px circle at var(--px, 30%) var(--py, 25%), color-mix(in srgb, var(--scene-accent) 24%, transparent), transparent 70%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--scene-accent) 75%, transparent), 0 30px 80px -30px var(--scene-accent);
+}
+.glide-group .tile:hover, .glide-group .tile.is-on { transform: none; }
+.glide-group .tile.is-on {
+  border-color: color-mix(in srgb, var(--scene-accent) 70%, transparent);
+  background-color: color-mix(in srgb, var(--scene-accent) 10%, var(--color-surface));
+}
+.glide-group .tile.is-on h3 { color: var(--scene-accent); }
+.glide-group .step:hover, .glide-group .step.is-on { background-color: transparent; transform: none; }
+.glide-group .step.is-on > span:first-child { transform: scale(1.25) rotate(-6deg); }
+.glide-group .step h3 { transition: color .35s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.glide-group .step.is-on h3 { color: var(--scene-accent); transform: translateX(4px); }
 .plan-cell { z-index: 1; padding-left: 2rem; padding-right: 1.5rem; }
 .plan-cell .plan-price { transition: color .35s, transform .45s cubic-bezier(.2, .8, .2, 1); transform-origin: left bottom; }
 .plan-cell .plan-name { transition: color .35s, letter-spacing .45s; }
@@ -213,6 +231,14 @@ p { text-wrap: pretty; }
   filter: blur(14px);
 }
 .glow-hover:hover::before { opacity: 1; }
+@property --gx { syntax: "<length-percentage>"; inherits: true; initial-value: 50%; }
+@property --gy { syntax: "<length-percentage>"; inherits: true; initial-value: 50%; }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .glow-hover[data-in]::before { opacity: .8; animation: glow-drift 9s ease-in-out infinite alternate; }
+  /* Without hover, the price and step highlights follow the scroll; buttons show their colour on tap. */
+  .sub .key { animation-duration: 6s; }
+}
+@keyframes glow-drift { 0% { --gx: 25%; --gy: 40%; } 50% { --gx: 70%; --gy: 60%; } 100% { --gx: 45%; --gy: 35%; } }
 
 /* Every button on the site: colour floods up from the bottom on hover. */
 .btn, .btn-quiet { position: relative; overflow: hidden; isolation: isolate; }

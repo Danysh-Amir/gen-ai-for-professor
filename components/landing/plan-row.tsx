@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
+import { useScrollSpy } from "@/components/landing/glide";
 
 export type PlanCell = { id: string; name: string; price: string; monthly: boolean; line: string; custom: boolean; featured?: boolean };
 
@@ -49,6 +50,14 @@ export function PlanRow({ plans }: { plans: PlanCell[] }) {
     setBox((b) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, on: true, snap: !b.on }));
   };
   const hide = () => { setActive(null); setBox((b) => ({ ...b, on: false })); };
+  // On touch screens the plan nearest the middle of the screen lights up as the page scrolls.
+  useScrollSpy(row, ".plan-cell", (i) => {
+    const cell = row.current?.querySelectorAll<HTMLElement>(".plan-cell")[i];
+    if (!cell) return hide();
+    show(cell, i);
+    glider.current?.style.setProperty("--px", `${cell.offsetWidth * 0.3}px`);
+    glider.current?.style.setProperty("--py", `${cell.offsetHeight * 0.3}px`);
+  });
   const light = (e: PointerEvent) => {
     const g = glider.current;
     if (!g) return;
@@ -58,11 +67,11 @@ export function PlanRow({ plans }: { plans: PlanCell[] }) {
   };
 
   return (
-    <div ref={row} className={`plan-row scene-rule relative mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4 ${seen ? "in" : ""} ${settled ? "settled" : ""}`} onPointerLeave={hide} onPointerMove={light}>
+    <div ref={row} className={`plan-row scene-rule relative mt-14 grid border-t sm:grid-cols-2 lg:grid-cols-4 ${seen ? "in" : ""} ${settled ? "settled" : ""}`} onPointerLeave={(e) => { if (e.pointerType !== "touch") hide(); }} onPointerMove={light}>
       <span ref={glider} aria-hidden className={`plan-glider ${box.snap ? "snap" : ""} ${active != null && plans[active]?.featured ? "gold" : ""}`}
         style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h, opacity: box.on ? 1 : 0 }} />
       {plans.map((p, i) => (
-        <div key={p.id} tabIndex={0} onPointerEnter={(e) => show(e.currentTarget, i)} onFocus={(e) => show(e.currentTarget, i)} onBlur={hide}
+        <div key={p.id} tabIndex={0} onPointerEnter={(e) => { if (e.pointerType !== "touch") show(e.currentTarget, i); }} onFocus={(e) => show(e.currentTarget, i)} onBlur={hide}
           className={`plan-cell scene-rule relative border-b py-8 outline-none lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-8" : ""} ${i % 2 ? "sm:border-l sm:pl-8 lg:pl-8" : ""} ${active === i ? "is-on" : ""} ${p.featured ? "is-featured" : ""}`}>
           <div className="flex items-center gap-2.5">
             <p className="plan-name text-sm font-medium"><Chars text={p.name} base={i * 4} cls="pn" /></p>
