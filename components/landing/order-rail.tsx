@@ -168,7 +168,7 @@ export function OrderRail() {
           <div key={b.key} className="absolute right-2 w-[44%] -translate-y-1/2 sm:right-3 sm:w-[25%]" style={{ top: LANES[b.key] }}>
             <div key={bumped === b.key ? `${b.key}-${totals[b.key]}` : b.key} className={`${bumped === b.key ? "bump" : ""} rounded-xl border bg-surface/90 px-3 py-2`} style={{ borderColor: `color-mix(in srgb, ${b.color} 35%, transparent)` }}>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-xs font-medium" style={{ color: b.color }}>{b.title}</span>
+                <span className="text-xs leading-tight font-medium" style={{ color: b.color }}>{b.title}</span>
                 <span className="tnum text-xs text-muted">{totals[b.key]}</span>
               </div>
               <p className="tnum mt-0.5 text-base leading-tight font-semibold sm:text-lg">{b.money}</p>

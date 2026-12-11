@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { GlideGroup } from "@/components/landing/glide";
 import { PlanRow } from "@/components/landing/plan-row";
 import { NavLinks } from "@/components/nav-links";
 import { Contact } from "@/components/landing/contact";
@@ -85,26 +86,28 @@ export default function Home() {
 
         <section data-scene="tide" className="relative py-28">
           <div aria-hidden className="tide-light" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-            <div data-reveal>
+          <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <div data-reveal className="min-w-0">
               <Heading text="Customers write however they like. The AI sorts it out." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
               <Sub className="scene-muted mt-6 max-w-md leading-relaxed" text="*Any *language, any spelling, or barely a word. Each return gets a *cause you can act on. Unclear ones go to a *person, and instructions hidden in the text are *ignored and *flagged." />
               <p className="scene-muted mt-6 max-w-md text-sm">English, Spanish, French, German, Polish, Roman Urdu and more. Reports come back in the language you choose.</p>
             </div>
-            <div data-reveal style={d(150)} className="tide-card"><Sorter /></div>
+            <div data-reveal style={d(150)} className="tide-card min-w-0"><Sorter /></div>
           </div>
 
           <div className="relative mx-auto mt-28 max-w-6xl px-5">
             <div className="scene-rule border-t" />
-            <ol className="mt-14 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
+            <GlideGroup className="mt-14">
+            <ol className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(([title, body], i) => (
-                <li key={title} data-reveal style={d(i * 100)} className="step">
+                <li key={title} data-reveal data-glide tabIndex={0} style={d(i * 100)} className="step outline-none">
                   <span className="scene-accent font-display text-5xl font-semibold tracking-[-0.04em]">{i + 1}</span>
                   <h3 className="mt-4 text-lg font-semibold">{title}</h3>
                   <p className="scene-muted mt-2 text-sm leading-relaxed">{body}</p>
                 </li>
               ))}
             </ol>
+            </GlideGroup>
             <p data-reveal className="scene-muted mt-16 max-w-2xl text-sm leading-relaxed">
               It never refuses a refund, never blames a customer or courier from a reason alone, and never sends a message without your approval.
             </p>
@@ -118,8 +121,8 @@ export default function Home() {
               <span data-reveal className="scene-muted text-sm">Example figures from a store dashboard</span>
             </div>
 
-            <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              <article data-reveal className="tile panel p-7 text-ink lg:col-span-2">
+            <GlideGroup over className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-3">
+              <article data-reveal data-glide tabIndex={0} className="tile panel p-7 text-ink outline-none lg:col-span-2">
                 <h3 className="text-sm text-muted">Profit after delivery, fees and returns</h3>
                 <p className="mt-2 font-display text-5xl font-semibold tracking-[-0.04em]"><CountUp to={60823} prefix="$" /></p>
                 <ul className="mt-8 space-y-3.5">
@@ -134,18 +137,18 @@ export default function Home() {
               </article>
 
               <div className="grid gap-5">
-                <article data-reveal style={d(120)} className="tile panel p-7 text-ink">
+                <article data-reveal data-glide tabIndex={0} style={d(120)} className="tile panel p-7 text-ink outline-none">
                   <h3 className="text-sm text-muted">Stock</h3>
                   <p className="mt-3 font-display text-2xl leading-snug font-semibold tracking-[-0.02em]">Order 134 black tees today.</p>
                   <p className="mt-2 text-sm text-muted">9 days of stock left. The vendor takes 21.</p>
                 </article>
-                <article data-reveal style={d(220)} className="tile panel p-7 text-ink">
+                <article data-reveal data-glide tabIndex={0} style={d(220)} className="tile panel p-7 text-ink outline-none">
                   <h3 className="text-sm text-muted">Cash on delivery</h3>
                   <p className="mt-3 font-display text-2xl leading-snug font-semibold tracking-[-0.02em]"><CountUp to={14} /> parcels on the way are likely to be refused.</p>
                   <p className="mt-2 text-sm text-muted">Couriers still owe you <CountUp to={5872} prefix="$" />.</p>
                 </article>
               </div>
-            </div>
+            </GlideGroup>
           </div>
         </section>
 
