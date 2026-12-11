@@ -27,7 +27,7 @@ export function useScrollSpy(group: RefObject<HTMLElement | null>, selector: str
   pickRef.current = pick;
   useEffect(() => {
     const el = group.current;
-    if (!el || !touchOnly() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || !touchOnly()) return;
     let queued = false;
     let last = -2;
     const update = () => {

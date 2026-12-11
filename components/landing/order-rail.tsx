@@ -54,10 +54,9 @@ export function OrderRail() {
     const cfg = REGIONS[here];
     // Cash on delivery only exists in the Pakistan example; elsewhere a share of parcels fail delivery.
     const lost = (cod: boolean, roll: number) => (cfg.cod > 0 ? cod && roll < cfg.failed : roll < cfg.failed);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setTotals({ delivered: 72, refused: 14, returned: 14, kept: 1310, lostRefused: 70, lostReturned: 160 });
-      return;
-    }
+    // Phones that ask for less motion (Android "Remove animations", many battery savers) still see the
+    // parcels sorted, just at a calmer pace: the animation is the explanation, not decoration.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Start from a short simulated history, made with the same rules as the live parcels.
     const seed = { delivered: 0, refused: 0, returned: 0, kept: 0, lostRefused: 0, lostReturned: 0 };
     for (let i = 0; i < 40; i++) {
@@ -87,7 +86,7 @@ export function OrderRail() {
       setParcels((list) => [...list.slice(-14), { id, outcome, value, reason }]);
     };
     spawn();
-    const timer = setInterval(spawn, 1050);
+    const timer = setInterval(spawn, calm ? 1800 : 1050);
     return () => { clearInterval(timer); io.disconnect(); };
   }, []);
 
