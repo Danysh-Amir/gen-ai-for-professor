@@ -50,16 +50,47 @@ export function MotionRoot() {
       if (current && root.dataset.scene !== current.dataset.scene) root.dataset.scene = current.dataset.scene;
       const max = document.documentElement.scrollHeight - h;
       root.style.setProperty("--progress", (max > 0 ? window.scrollY / max : 0).toFixed(4));
-      for (const el of kinetic) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > h) continue;
+      for (const s of sentences) {
+        const r = s.el.getBoundingClientRect();
+        if (r.bottom < -h || r.top > h * 2) continue;
         // The section is taller than the screen and its sentence is sticky: progress runs while it is pinned.
-        const p = clamp(-r.top / Math.max(1, r.height - h));
-        el.style.setProperty("--k", (1 - ease(clamp(p / 0.75))).toFixed(4));
+        s.target = clamp(clamp(-r.top / Math.max(1, r.height - h)) / 0.8);
       }
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(follow); }
+    };
+
+    // Scroll arrives in steps (a mouse wheel moves about 100px a notch, phones report in bursts), so the
+    // words never jump to the scroll position: they follow it with a short, frame-rate-independent ease.
+    // Each word has its own window, so they land one after another in roughly reading order.
+    const sentences = kinetic.map((el) => ({ el, words: Array.from(el.querySelectorAll<HTMLElement>(".kw")), cur: 0, target: 0, drawn: -1 }));
+    let running = false;
+    let last = 0;
+    const draw = (s: (typeof sentences)[number]) => {
+      const n = s.words.length;
+      s.words.forEach((w, i) => {
+        const start = (i / Math.max(1, n - 1)) * 0.45 + ((i * 37) % 7) * 0.012;
+        const local = clamp((s.cur - start) / 0.5);
+        w.style.setProperty("--k", (1 - ease(local)).toFixed(4));
+      });
+      s.drawn = s.cur;
+    };
+    const follow = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const a = 1 - Math.exp(-dt / 140);
+      let moving = false;
+      for (const s of sentences) {
+        const gap = s.target - s.cur;
+        s.cur = Math.abs(gap) < 0.0004 ? s.target : s.cur + gap * a;
+        if (s.cur !== s.target) moving = true;
+        if (s.cur !== s.drawn) draw(s);
+      }
+      if (moving) requestAnimationFrame(follow); else running = false;
     };
     const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
     update();
+    // Start where the page already is (a reload halfway down), without gliding in from the top.
+    for (const s of sentences) { s.cur = s.target; draw(s); }
 
     let io: IntersectionObserver | null = null;
     {

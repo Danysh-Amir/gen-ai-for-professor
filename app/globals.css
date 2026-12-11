@@ -273,12 +273,16 @@ p { text-wrap: pretty; }
 .scene-btn-quiet.btn-fx { --fx-fill: var(--scene-ink); --fx-ink: var(--scene-bg); }
 .scene-btn-quiet.btn-fx:hover { background: transparent; border-color: var(--scene-ink); }
 
-/* Kinetic sentence: words fly in from scattered positions as --k goes from 1 to 0. */
+/* Kinetic sentence: each word flies in from a scattered spot as its own --k goes from 1 to 0 (set per
+   word by the motion engine, eased and staggered). Far-off words sit a little larger and fainter, which
+   reads as depth; only transform and opacity change, so the browser never repaints the text. */
 .kw {
   display: inline-block;
-  transform: translate3d(calc(var(--dx) * var(--k, 0) * 1px), calc(var(--dy) * var(--k, 0) * 1px), 0) rotate(calc(var(--r) * var(--k, 0) * 1deg));
-  opacity: calc(1 - var(--k, 0) * .6);
-  will-change: transform;
+  transform: translate3d(calc(var(--dx) * var(--k, 0) * 1px), calc(var(--dy) * var(--k, 0) * 1px), 0)
+    rotate(calc(var(--r) * var(--k, 0) * 1deg)) scale(calc(1 + var(--k, 0) * .18));
+  opacity: calc(1 - var(--k, 0) * .82);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 /* Headline: each word rises out of its own mask. */
@@ -293,7 +297,7 @@ p { text-wrap: pretty; }
 /* Less motion asked for (an accessibility setting, but also Android's "Remove animations" and many
    battery savers): everything still plays, but words travel a short way without spinning, reveals
    only fade, and the hero words rise without tilting. */
-.calm .kw { transform: translate3d(calc(var(--dx) * var(--k, 0) * .5px), calc(var(--dy) * var(--k, 0) * .5px), 0); }
+.calm .kw { transform: translate3d(calc(var(--dx) * var(--k, 0) * .5px), calc(var(--dy) * var(--k, 0) * .5px), 0); opacity: calc(1 - var(--k, 0) * .6); }
 .motion.calm [data-reveal] { transform: none; }
 .calm .word > span { animation-name: word-fade; }
 @keyframes word-fade { from { opacity: 0; transform: translateY(30%); } to { opacity: 1; transform: none; } }
