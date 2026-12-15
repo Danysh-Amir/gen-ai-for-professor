@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { EMAIL_CODES_ENABLED } from "@/lib/auth-config";
 import { flash } from "@/lib/flash";
+import { passwordProblem } from "@/lib/password";
 import { db } from "@/lib/supabase";
 
 const back = (page: string, message: string, kind = "error") => redirect(`/${page}?${kind}=${encodeURIComponent(message)}`);
@@ -11,9 +12,10 @@ const back = (page: string, message: string, kind = "error") => redirect(`/${pag
 /** Sign-in and sign-up problems are shown from a cookie, so the address cannot carry made-up text. */
 const fail = (page: string, message: string) => flash(page, message, "error");
 
+// Signing in only checks that something was typed: older accounts may predate the current password rules.
 const credentials = z.object({
   email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(8, "The password needs at least 8 characters."),
+  password: z.string().min(1, "Enter your password."),
 });
 
 const safeNext = (value: FormDataEntryValue | null) =>
@@ -35,6 +37,8 @@ export async function signIn(form: FormData) {
 export async function signUp(form: FormData) {
   const parsed = credentials.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail("/signup", parsed.error.issues[0].message);
+  const weak = passwordProblem(parsed.data.password);
+  if (weak) return fail("/signup", weak);
   const company = String(form.get("company") ?? "").trim().slice(0, 80);
   const supabase = await db();
   const result = await supabase.auth.signUp({ ...parsed.data, options: { data: { company } } }).catch(() => null);
@@ -111,6 +115,8 @@ export async function resetPassword(form: FormData) {
   const retry = (message: string) => redirect(`${withEmail("reset", email)}&error=${encodeURIComponent(message)}`);
   const parsed = resetShape.safeParse(Object.fromEntries(form));
   if (!parsed.success) return retry(parsed.error.issues[0].message);
+  const weak = passwordProblem(parsed.data.password);
+  if (weak) return retry(weak);
   const supabase = await db();
   const verified = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.code, type: "recovery" })
     .catch(() => ({ error: { message: "unreachable" } }));

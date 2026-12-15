@@ -4,7 +4,7 @@ Returns intelligence for small online shops. A customer uploads a returns export
 record is sorted by cause, unsure ones wait for a person, fixed rules find repeating patterns, and AI drafts follow-ups that a
 person approves. Nothing is ever sent automatically.
 
-Live site: https://gen-ai-ruby-six.vercel.app
+Live site: https://gen-ai-five-sigma.vercel.app (the same app is also deployed at https://gen-ai-ruby-six.vercel.app)
 
 ## How it is built
 
@@ -57,7 +57,7 @@ Needs Node 20+, a Supabase project and an n8n instance.
 6. `npm run dev`
 
 On Vercel set only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `WEBHOOK_SECRET`.
-In Supabase turn off Authentication → Providers → Email → "Confirm email", and set the Site URL to the live address.
+In Supabase set the Site URL to the live address. Supabase's built-in email sender only delivers to members of the Supabase team (about 2 emails an hour), so add a custom SMTP sender under Authentication → Emails → SMTP Settings before turning on "Confirm email" and setting `EMAIL_CODES_ENABLED` in `lib/auth-config.ts` to `true`.
 
 ### Make an account the owner
 
@@ -85,7 +85,9 @@ See [`docs/status.md`](docs/status.md).
 
 ## Honest limits
 
-- The model is `deepseek-flash`, paid from a prepaid balance. If it runs out, AI steps fail until it is topped up.
+- The model is the `model` row in `app_settings` (the owner's "The numbers" page shows which one is live). DeepSeek is paid from a prepaid balance; if it runs out, AI steps fail until it is topped up.
+- Passwords for new accounts need 8+ characters with upper and lower case letters, a number and a symbol (`lib/password.ts`); this is checked by the server actions, so older accounts can still sign in.
+- Plan features: Starter adds adjustable rules, owners and due dates and weekly summaries; Growth adds price-band rules and before-and-after tracking (`lib/plans.ts`, `engine.plan_rank`). Live store connections are in development.
 - Scores reflect reports in the uploaded data, not proven fault.
 - Checkout is a test-mode plan switch; no payment is taken.
 - The sample files in `public/sample` are invented data.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { resetPassword } from "@/app/auth-actions";
 import { AuthShell, CodeInput } from "@/components/auth-shell";
+import { PasswordField } from "@/components/password-field";
 import { SubmitButton } from "@/components/submit-button";
 
 export const metadata: Metadata = { title: "Set a new password" };
@@ -15,8 +16,8 @@ export default async function Reset({ searchParams }: { searchParams: Promise<Re
       <form action={resetPassword} className="panel grid gap-4 p-6">
         <input type="hidden" name="email" value={email} />
         <CodeInput />
-        <label><span className="label">New password</span><input className="field" type="password" name="password" autoComplete="new-password" minLength={8} required /></label>
-        <label><span className="label">Repeat new password</span><input className="field" type="password" name="confirm" autoComplete="new-password" minLength={8} required /></label>
+        <PasswordField label="New password" autoComplete="new-password" rules />
+        <PasswordField name="confirm" label="Repeat new password" autoComplete="new-password" />
         <SubmitButton pending="Saving…">Save new password</SubmitButton>
       </form>
     </AuthShell>

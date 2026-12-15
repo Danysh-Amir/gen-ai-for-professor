@@ -65,7 +65,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
 
       <Stats items={[
         { label: "Customer accounts", value: num(customers.length), note: `${newCustomers} new · ${active} active in 30 days` },
-        { label: "Paying customers", value: num(paying.length), note: `$${mrr.toFixed(0)} a month on paid plans · ${d.payments.count} payments, $${Number(d.payments.total).toFixed(0)}` },
+        // No payment gateway yet: these are accounts on a paid plan and invoices recorded, not money collected.
+        { label: "Accounts on paid plans", value: num(paying.length), note: `$${mrr.toFixed(0)} a month at list price · ${d.payments.count} invoices recorded, $${Number(d.payments.total).toFixed(0)}; no payments collected yet` },
         { label: "AI cost this month", value: usd(d.ai.cost_month, 4), note: `Rs ${(d.ai.cost_month * fx).toFixed(2)} · ${usd(d.ai.cost, 4)} all time` },
         { label: "Failed AI runs", value: `${failRate.toFixed(1)}%`, note: `${d.ai.errors} of ${num(d.ai.runs)} runs · ${d.jobs.failed} failed jobs` },
       ]} />
@@ -73,7 +74,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         { label: "Returns analysed", value: num(customers.reduce((s, c) => s + Number(c.returns), 0)), note: `${num(customers.reduce((s, c) => s + Number(c.uploads), 0))} uploads` },
         { label: "Sales recorded", value: num(customers.reduce((s, c) => s + Number(c.sales), 0)), note: `$${num(customers.reduce((s, c) => s + Number(c.sales_value), 0), 0)} delivered value, demo data excluded` },
         { label: "Average AI cost per run", value: usd(perRun, 5), note: `Rs ${(perRun * fx).toFixed(3)} · ${num(d.ai.tokens)} tokens in total` },
-        { label: "Findings and drafts", value: num(customers.reduce((s, c) => s + Number(c.findings), 0)), note: `${num(customers.reduce((s, c) => s + Number(c.drafts), 0))} drafts written for approval` },
+        { label: "Findings and drafts", value: num(customers.reduce((s, c) => s + Number(c.findings), 0)), note: `${num(customers.reduce((s, c) => s + Number(c.drafts), 0))} drafts written for approval (customer accounts only)` },
       ]} />
 
       <div className="grid gap-5 lg:grid-cols-2">

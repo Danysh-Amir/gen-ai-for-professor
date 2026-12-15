@@ -35,3 +35,14 @@ export async function requireOwner() {
 }
 
 export type Usage = { plan: string; label: string; limit: number; used: number; price: number; resets: string };
+
+/** Sign-in and sign-up pages send someone who is already signed in straight to the app (or where they were going). */
+export async function redirectIfSignedIn(next?: string) {
+  let signedIn = false;
+  try {
+    const supabase = await db();
+    const { data: { user } } = await supabase.auth.getUser();
+    signedIn = !!user;
+  } catch { /* no configuration or no network: show the form */ }
+  if (signedIn) redirect(next && /^\/(app|admin)(\/|$|\?)/.test(next) ? next : "/app");
+}

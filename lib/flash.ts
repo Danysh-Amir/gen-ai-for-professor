@@ -45,4 +45,11 @@ export const KNOWN_ADDRESS_MESSAGES = new Set([
   "That code is wrong or has expired. Send a new one and use the latest email.",
   "The code worked but the new password could not be saved. Try a different password.",
   "Your password was changed.",
+  // The password rules (lib/password.ts), as passwordProblem words them.
+  "The password can be at most 72 characters.",
+  "The password needs at least 8 characters.",
+  "The password needs a lowercase letter (a to z).",
+  "The password needs an uppercase letter (A to Z).",
+  "The password needs a number (0 to 9).",
+  "The password needs a symbol, such as ! @ # $ or %.",
 ]);

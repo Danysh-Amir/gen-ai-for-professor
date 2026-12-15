@@ -11,8 +11,8 @@ const clean = (v: string | null) => (v ?? "").replace(/[%,()*\\]/g, " ").trim().
 function csv(rows: Record<string, unknown>[], columns: [string, string][]) {
   const cell = (v: unknown) => {
     let s = v == null ? "" : String(v);
-    // A cell starting with = + - @ could run as a formula in a spreadsheet; prefix it so it stays text.
-    if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
+    // A cell starting with = + - @ (or a tab or carriage return) could run as a formula in a spreadsheet; prefix it so it stays text.
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const head = columns.map(([, label]) => cell(label)).join(",");

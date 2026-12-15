@@ -5,7 +5,7 @@ import { num } from "@/lib/format";
 import { requireOwner } from "@/lib/session";
 
 type Economics = {
-  usd_pkr: number; fixed_costs_usd: number; price_usd: number; growth_limit: number;
+  usd_pkr: number; fixed_costs_usd: number; price_usd: number; growth_limit: number; model?: string | null;
   reference_price: { input_per_m: number; output_per_m: number };
   manual_minutes_per_record: number; hourly_cost_usd: number;
   steps: { workflow: string; calls: number; avg_input: number; avg_output: number; avg_cost_usd: number; avg_reference_usd: number; errors: number }[];
@@ -47,7 +47,7 @@ export default async function EconomicsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="The numbers" description="Computed from every recorded model call." />
+      <PageHeader title="The numbers" description={`Computed from every recorded model call. Model in use: ${e.model ?? "not recorded"}.`} />
       <Flash params={await searchParams} />
       {!e.per_run.runs && <Notice tone="warn">No complete analysis runs have been recorded yet.</Notice>}
       <Panel title="Unit economics" flush>

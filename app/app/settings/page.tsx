@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { SubTabs } from "@/components/nav";
 import { TABS as SECTION_TABS } from "@/components/tabs";
-import { changePlan, saveRules, saveSettings } from "@/app/app/actions";
+import { changePlan, deleteAccount, saveRules, saveSettings } from "@/app/app/actions";
 import { RulePresets } from "@/components/rule-presets";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel } from "@/components/ui";
 import { CURRENCIES, day, MARKETS, num, REPORT_LANGUAGES } from "@/lib/format";
-import { CALENDLY_URL, checkoutHref, PLANS, priceLabel } from "@/lib/plans";
+import { allows, CALENDLY_URL, checkoutHref, featurePlanName, PLANS, priceLabel } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
 type Rules = { min_records: number; sku_share_pct: number; vendor_rate_pct: number; vendor_min_price: number };
@@ -34,7 +34,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {usage.used >= usage.limit && <div className="mt-3"><Notice tone="danger">You have reached your limit. New returns files are blocked until you upgrade or the month resets.</Notice></div>}
       </Panel>
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div id="plans" className="mb-5 grid scroll-mt-6 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {PLANS.map((plan) => {
           const current = profile.plan === plan.id;
           return (
@@ -65,7 +65,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             The limits that decide when a pattern becomes a finding. Saving recalculates your findings and scorecards straight away.
             Prices are in {profile.currency ?? "USD"}, your shop's currency.
           </p>
+          {!allows(profile, "rules") && <Notice tone="info">Adjustable rules are part of {featurePlanName("rules")} and above; your findings use the default limits shown here. <Link href="#plans" className="link">See plans</Link></Notice>}
           <form action={saveRules} className="grid gap-5" key={JSON.stringify(rules)}>
+            <fieldset disabled={!allows(profile, "rules")} className="contents">
             <RulePresets currency={profile.currency ?? "USD"} />
             <div className="grid gap-4 sm:grid-cols-2">
               <label><span className="label">Fewest records for a finding</span>
@@ -82,6 +84,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <span className="mt-1 block text-xs text-muted">Average item price, from the price column (or the refund amount when there is none).</span></label>
             </div>
             <div><SubmitButton pending="Saving and recalculating…">Save rules</SubmitButton></div>
+            </fieldset>
           </form>
         </Panel>
       </section>
@@ -106,10 +109,22 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               {REPORT_LANGUAGES.map((l) => <option key={l}>{l}</option>)}
             </select>
             <span className="mt-1 block text-xs text-muted">Findings, investigation reports, draft messages and the weekly summary are written in this language. Returns are read in any language either way.</span></label>
-          <label className="flex gap-2 text-sm"><input type="checkbox" name="monitoring" defaultChecked={profile.monitoring_enabled} className="mt-0.5" />Write me a summary every Monday</label>
+          {allows(profile, "weekly")
+            ? <label className="flex gap-2 text-sm"><input type="checkbox" name="monitoring" defaultChecked={profile.monitoring_enabled} className="mt-0.5" />Write me a summary every Monday</label>
+            : <p className="text-sm text-muted">A weekly summary every Monday is part of {featurePlanName("weekly")} and above.</p>}
           <div><SubmitButton pending="Saving…">Save</SubmitButton></div>
         </form>
       </Panel>
+
+      {profile.role !== "owner" && (
+        <Panel title="Delete account">
+          <form action={deleteAccount} className="grid max-w-xl gap-3">
+            <p className="text-sm text-muted">Deletes every file you uploaded, every record, finding and draft, and your sign-in. This cannot be undone. To keep a copy, export your data first.</p>
+            <label><span className="label">Type DELETE to confirm</span><input name="confirm" className="field" autoComplete="off" placeholder="DELETE" /></label>
+            <div><SubmitButton quiet pending="Deleting…">Delete my account</SubmitButton></div>
+          </form>
+        </Panel>
+      )}
     </>
   );
 }

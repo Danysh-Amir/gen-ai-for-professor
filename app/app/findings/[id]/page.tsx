@@ -7,6 +7,7 @@ import { Columns } from "@/components/charts";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Flash, Notice, PageHeader, Panel, Severity, Table } from "@/components/ui";
 import { CATEGORIES, causeColor, dateTime, day, monthLabel, money, num, PARTY_NAMES } from "@/lib/format";
+import { allows, featurePlanName } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 
 export const maxDuration = 60;
@@ -111,10 +112,14 @@ export default async function Finding({ params, searchParams }: { params: Promis
       <Panel title="Owner and follow-up" action={overdue ? <Badge tone="danger">Overdue since {day(finding.due_date)}</Badge> : finding.due_date ? <Badge>Due {day(finding.due_date)}</Badge> : undefined}>
         <form action={updateFinding} className="grid gap-4">
           <input type="hidden" name="finding_id" value={finding.id} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label><span className="label">Owner</span><input name="owner" maxLength={80} className="field" defaultValue={finding.owner ?? ""} placeholder="Who is handling this" /></label>
-            <label><span className="label">Due date</span><input type="date" name="due_date" className="field" defaultValue={finding.due_date ?? ""} /></label>
-          </div>
+          {allows(profile, "owners") ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label><span className="label">Owner</span><input name="owner" maxLength={80} className="field" defaultValue={finding.owner ?? ""} placeholder="Who is handling this" /></label>
+              <label><span className="label">Due date</span><input type="date" name="due_date" className="field" min={String(finding.created_at).slice(0, 10)} defaultValue={finding.due_date ?? ""} /></label>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">Owners and due dates are part of {featurePlanName("owners")} and above. <Link href="/app/settings#plans" className="link">See plans</Link></p>
+          )}
           <label><span className="label">Action taken or note</span><textarea name="action_note" rows={2} maxLength={600} className="field" defaultValue={finding.action_note ?? ""} placeholder="Example: updated the size chart on 3 December" /></label>
           <div className="flex flex-wrap gap-2">
             <SubmitButton quiet name="status" value="open">Keep open</SubmitButton>
@@ -124,7 +129,13 @@ export default async function Finding({ params, searchParams }: { params: Promis
         </form>
       </Panel>
 
-      {impact && (
+      {!allows(profile, "beforeAfter") && (impact || months.size > 1) && (
+        <Panel title="Before and after tracking">
+          <p className="text-sm text-muted">Comparing returns before and after the action you took is part of {featurePlanName("beforeAfter")} and Pro. <Link href="/app/settings#plans" className="link">See plans</Link></p>
+        </Panel>
+      )}
+
+      {allows(profile, "beforeAfter") && impact && (
         <Panel title="Since you acted">
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
             <div className="bg-surface px-4 py-3"><p className="text-xs text-muted">30 days before {day(finding.acted_at)}</p><p className="tnum mt-1 text-2xl font-semibold">{impact.before}</p></div>
@@ -136,7 +147,7 @@ export default async function Finding({ params, searchParams }: { params: Promis
         </Panel>
       )}
 
-      {months.size > 1 && (
+      {allows(profile, "beforeAfter") && months.size > 1 && (
         <Panel title={`All returns for ${finding.party_type === "category" ? CATEGORIES[finding.party_ref] : finding.party_ref} by month`}>
           <Columns name="Returns" highlightMax={false} data={[...months].sort().slice(-12).map(([label, value]) => ({ label: monthLabel(label), value }))} />
           <p className="mt-2 text-xs text-muted">Compare the months before and after an action. A change on its own does not prove the action caused it.</p>
