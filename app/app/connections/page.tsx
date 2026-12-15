@@ -29,14 +29,14 @@ const GROUPS = [
 ];
 
 const request = (name: string, company: string | null) =>
-  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Connection request: ${name}`)}&body=${encodeURIComponent(`Hi, we would like ReturnSignal to connect to ${name}.\n\nStore: ${company ?? ""}\nOrders per month:\n`)}`;
+  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Early access: ${name}`)}&body=${encodeURIComponent(`Hi, we would like early access to the ${name} connection when it is ready.\n\nStore: ${company ?? ""}\nOrders per month:\n`)}`;
 
 export default async function Connections() {
   const { profile } = await requireUser();
   const eligible = profile.plan === "growth" || profile.plan === "enterprise";
   return (
     <>
-      <PageHeader title="Connections" description="Every plan works with CSV and Excel files today. Live connections are set up on request for Growth and Pro." />
+      <PageHeader title="Connections" description="Every plan works with CSV and Excel exports today. The live connections below are in development: none is switched on yet. Growth and Pro customers get early access and help decide which comes first." />
       <SubTabs tabs={SECTION_TABS.uploads} />
 
       <Panel title="Files">
@@ -48,7 +48,7 @@ export default async function Connections() {
 
       {!eligible && (
         <p className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
-          You are on {profile.plan === "trial" ? "Trial" : "Starter"}. Connections are part of Growth and Pro. <Link href="/app/settings" className="link">See plans</Link>
+          You are on {profile.plan === "trial" ? "Trial" : "Starter"}. Early access to connections is part of Growth and Pro. <Link href="/app/settings" className="link">See plans</Link>
         </p>
       )}
 
@@ -64,7 +64,7 @@ export default async function Connections() {
                     <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-raised text-[10px] font-bold text-muted ring-1 ring-line-strong">{name.slice(0, 2).toUpperCase()}</span>
                     {name}
                   </span>
-                  {eligible ? <a href={request(name, profile.company)} className="link text-sm">Request</a> : <Badge>Growth and Pro</Badge>}
+                  <span className="flex items-center gap-3"><Badge>In development</Badge>{eligible && <a href={request(name, profile.company)} className="link text-sm">Get early access</a>}</span>
                 </li>
               ))}
             </ul>

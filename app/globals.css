@@ -375,3 +375,26 @@ p { text-wrap: pretty; }
 .tile.card-featured:hover { background-color: color-mix(in srgb, var(--gold) 10%, var(--color-surface)); background-image: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 60%); }
 .tile.card-featured:hover h3, .tile.card-featured h3 { color: var(--gold-soft); }
 .card-featured li svg { stroke: var(--gold); }
+
+/* Sign-in and sign-up: the same entrance as the landing hero, a slowly drifting glow behind the form,
+   a light sweep along the form's border, and the landing page's live sorting demo beside it. */
+.auth-stage { position: relative; isolation: isolate; overflow: hidden; min-height: calc(100svh - 4rem); }
+.auth-glow { position: absolute; inset: -25% -15% auto; height: 90%; z-index: -1; pointer-events: none; filter: blur(40px);
+  background:
+    radial-gradient(38% 46% at 18% 34%, color-mix(in srgb, var(--color-accent) 24%, transparent), transparent 70%),
+    radial-gradient(30% 40% at 78% 22%, color-mix(in srgb, #5fe0bf 13%, transparent), transparent 70%),
+    radial-gradient(26% 34% at 60% 80%, color-mix(in srgb, #d6b8ff 10%, transparent), transparent 70%);
+  animation: auth-drift 18s ease-in-out infinite alternate; }
+@keyframes auth-drift { from { transform: translate3d(-3%, 0, 0) scale(1); } to { transform: translate3d(4%, 5%, 0) scale(1.1); } }
+.auth-panel > .panel { position: relative; background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px);
+  box-shadow: 0 30px 80px -40px color-mix(in srgb, var(--color-accent) 40%, transparent); }
+.auth-panel > .panel::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--color-accent) 75%, transparent) 50%, transparent 70%) 0 0 / 260% 100% no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: auth-sheen 7s linear infinite; }
+@keyframes auth-sheen { from { background-position: 160% 0; } to { background-position: -160% 0; } }
+.auth-panel .field { transition: border-color .3s, box-shadow .3s, background-color .3s; }
+.auth-panel .field:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent), 0 0 24px -6px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.auth-demo { padding: 4px; background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+/* Phones that ask for less motion keep the entrance and demo, but the glow and the border sweep stand still. */
+@media (prefers-reduced-motion: reduce) { .auth-glow, .auth-panel > .panel::before { animation: none; } }

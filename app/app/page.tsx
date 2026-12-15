@@ -65,7 +65,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const matchedShare = d.totals.incidents ? (d.matched_returns ?? 0) / d.totals.incidents : 0;
   const rate = d.orders && matchedShare >= 0.5 ? (d.returned_orders / d.orders) * 100 : null;
   const rateNote = !d.orders ? "Upload an orders file to get this"
-    : rate == null ? `${num(d.matched_returns ?? 0)} of ${num(d.totals.incidents)} returns match an order on file. Upload the orders they came from.`
+    : rate == null ? `${num(d.matched_returns ?? 0)} of ${num(d.totals.incidents)} returns match an order on file. Upload the orders they came from; per-product rates are on Products.`
     : `${num(d.returned_orders)} of ${num(d.orders)} orders came back`;
   const causes = [...d.categories].sort((a, b) => b.count - a.count);
   const [first, second] = causes;

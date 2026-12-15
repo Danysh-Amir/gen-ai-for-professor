@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rereadFile, runAnalysis, savePartMapping } from "@/app/app/actions";
+import { deleteUpload, rereadFile, runAnalysis, savePartMapping } from "@/app/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Progress } from "@/components/progress";
 import { SubmitButton } from "@/components/submit-button";
@@ -144,6 +144,17 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
               <tr key={i}>{headers.map((h) => <td key={h} className="td max-w-56 truncate">{String(row[h] ?? "")}</td>)}</tr>
             ))}
           </Table>
+        </Panel>
+      )}
+
+      {!working && (
+        <Panel title="Delete this file">
+          <form action={deleteUpload} className="grid gap-3">
+            <input type="hidden" name="upload_id" value={upload.id} />
+            <p className="max-w-2xl text-sm text-muted">Removes the stored file and every record imported from it, then recalculates your findings and scorecards. This cannot be undone.</p>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" className="mt-0.5" />I understand that this file and its records will be deleted for good.</label>
+            <div><SubmitButton quiet pending="Deleting…">Delete file and records</SubmitButton></div>
+          </form>
         </Panel>
       )}
     </>

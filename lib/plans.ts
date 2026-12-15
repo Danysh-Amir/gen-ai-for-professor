@@ -28,12 +28,12 @@ export const PLANS: Plan[] = [
   {
     id: "growth", name: "Growth", price: 49, records: 5000, selfServe: true,
     summary: "For growing stores with several vendors and couriers.",
-    includes: ["5,000 return records a month", "Everything in Starter", "Price-band rules per vendor", "Store and CRM connections on request", "Before-and-after tracking on every fix"],
+    includes: ["5,000 return records a month", "Everything in Starter", "Price-band rules per vendor", "Early access to store and CRM connections as they launch", "Before-and-after tracking on every fix"],
   },
   {
     id: "enterprise", name: "Pro", price: 99, records: null, selfServe: true, byRequest: true,
     summary: "For large catalogues, several stores or custom data. Priced after a call about your needs.",
-    includes: ["No practical record limit", "Everything in Growth", "Connections to your store, CRM and couriers set up for you", "Rules tuned to your categories", "A named contact"],
+    includes: ["No practical record limit", "Everything in Growth", "Custom data imports set up for you, and live connections as they launch", "Rules tuned to your categories", "A named contact"],
   },
 ];
 
@@ -42,3 +42,16 @@ export const planById = (id: string) => PLANS.find((p) => p.id === id);
 export const priceLabel = (p: Plan) => (p.byRequest ? "Custom quote" : `$${p.price}`);
 /** The price stored for Pro is only a placeholder used in the owner dashboard until real quotes are recorded. */
 export const checkoutHref = (id: Plan["id"]) => `/app/checkout?plan=${id}`;
+
+// Features that the pricing page lists for a higher plan. The record limit is enforced in the database;
+// these are checked by the pages and server actions (and, for price-band rules and scheduled summaries, by the database).
+const RANK: Record<string, number> = { trial: 0, starter: 1, growth: 2, enterprise: 3 };
+export const FEATURE_PLAN = {
+  rules: "starter", owners: "starter", weekly: "starter", priceBands: "growth", beforeAfter: "growth",
+} as const satisfies Record<string, Plan["id"]>;
+export type Feature = keyof typeof FEATURE_PLAN;
+/** Whether an account's plan includes a feature. The owner account sees everything. */
+export const allows = (profile: { plan: string; role?: string }, feature: Feature) =>
+  profile.role === "owner" || (RANK[profile.plan] ?? 0) >= RANK[FEATURE_PLAN[feature]];
+/** "Starter" or "Growth": the lowest plan that includes a feature, for upgrade notes. */
+export const featurePlanName = (feature: Feature) => planById(FEATURE_PLAN[feature])?.name ?? "a paid plan";

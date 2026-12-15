@@ -9,7 +9,7 @@ import { cleanCsv } from "@/lib/csv";
 import { CATEGORIES, CURRENCIES, FIELDS, MARKETS, REPORT_LANGUAGES } from "@/lib/format";
 import { flash } from "@/lib/flash";
 import { callEngine, EngineError } from "@/lib/n8n";
-import { planById } from "@/lib/plans";
+import { allows, featurePlanName, planById } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
 
 // Every action re-checks the session; row level security backs it up.
@@ -275,15 +275,19 @@ export async function updateFinding(form: FormData) {
   const id = String(form.get("finding_id"));
   const status = String(form.get("status"));
   if (!["open", "resolved", "dismissed"].includes(status)) return go(`/app/findings/${id}`, "Unknown status.");
-  const { data: current } = await supabase.from("findings").select("acted_at").eq("id", id).eq("user_id", profile.id).single();
+  const { data: current } = await supabase.from("findings").select("acted_at, created_at, owner, due_date").eq("id", id).eq("user_id", profile.id).single();
   const note = String(form.get("action_note") ?? "").trim().slice(0, 600) || null;
-  const due = String(form.get("due_date") ?? "");
+  const assign = allows(profile, "owners");
+  const due = assign ? String(form.get("due_date") ?? "") : "";
+  if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return go(`/app/findings/${id}`, "The follow-up date is not a valid date.");
+  const earliest = (current?.created_at ?? new Date().toISOString()).slice(0, 10);
+  if (due && due < earliest) return go(`/app/findings/${id}`, `The follow-up date cannot be before ${earliest}, when this finding was raised.`);
   const now = new Date().toISOString();
   const { error } = await supabase.from("findings")
     .update({
       status, action_note: note, updated_at: now,
-      owner: String(form.get("owner") ?? "").trim().slice(0, 80) || null,
-      due_date: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+      owner: assign ? String(form.get("owner") ?? "").trim().slice(0, 80) || null : current?.owner ?? null,
+      due_date: assign ? due || null : current?.due_date ?? null,
       // The first time an action is written down starts the before-and-after comparison.
       acted_at: current?.acted_at ?? (note ? now : null),
     })
@@ -340,7 +344,7 @@ export async function saveSettings(form: FormData) {
   const currency = String(form.get("currency") ?? "USD");
   const { error } = await supabase.from("profiles").update({
     company: String(form.get("company") ?? "").trim().slice(0, 80) || null,
-    monitoring_enabled: form.get("monitoring") === "on",
+    monitoring_enabled: allows(profile, "weekly") && form.get("monitoring") === "on",
     report_language: REPORT_LANGUAGES.includes(language) ? language : "English",
     market: market in MARKETS ? market : "US",
     currency: currency in CURRENCIES ? currency : "USD",
@@ -355,7 +359,7 @@ export async function saveCompany(form: FormData) {
   const chosen = market in MARKETS ? (market as keyof typeof MARKETS) : "US";
   await supabase.from("profiles").update({
     company: String(form.get("company") ?? "").trim().slice(0, 80) || null,
-    monitoring_enabled: form.get("monitoring") === "on",
+    monitoring_enabled: allows(profile, "weekly") && form.get("monitoring") === "on",
     market: chosen,
     currency: MARKETS[chosen].currency,
   }).eq("id", profile.id);
@@ -364,6 +368,7 @@ export async function saveCompany(form: FormData) {
 
 export async function digestNow() {
   const { supabase, profile } = await requireUser();
+  if (!allows(profile, "weekly")) return go("/app/digests", `Weekly summaries are part of ${featurePlanName("weekly")} and above.`);
   // A summary for the same week replaces the old one, so watch for a newer summary, not a higher count.
   const newest = async () => (await supabase.from("digests").select("created_at").eq("user_id", profile.id)
     .order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.created_at ?? "";
@@ -392,7 +397,8 @@ function inRange(v: FormDataEntryValue | null, label: string, lo: number, hi: nu
 }
 
 export async function saveRules(form: FormData) {
-  const { supabase } = await requireUser();
+  const { supabase, profile } = await requireUser();
+  if (!allows(profile, "rules")) return go("/app/settings", `Adjustable rules are part of ${featurePlanName("rules")} and above.`);
   const values = [
     inRange(form.get("min_records"), "Fewest records for a finding", 2, 50),
     inRange(form.get("sku_share_pct"), "Share of a product's returns with one cause", 10, 90),
@@ -411,4 +417,41 @@ export async function saveRules(form: FormData) {
   if (error) return go("/app/settings#rules", "The rules could not be saved. Please try again.");
   revalidatePath("/app", "layout");
   return go("/app/settings#rules", "Rules saved. Findings and scorecards were recalculated.", "notice");
+}
+
+/**
+ * Delete one uploaded file and everything imported from it (rows, returns, orders, jobs), then recalculate findings.
+ * The stored file is removed through storage under the customer's own permissions.
+ */
+export async function deleteUpload(form: FormData) {
+  const { supabase, profile } = await requireUser();
+  const id = String(form.get("upload_id") ?? "");
+  if (form.get("confirm") !== "on") return go(`/app/uploads/${id}`, "Tick the box to confirm you want to delete this file and its records.");
+  const { data: upload } = await supabase.from("uploads").select("id, file_path, status").eq("id", id).eq("user_id", profile.id).maybeSingle();
+  if (!upload) return go("/app/uploads", "That file was not found.");
+  if (upload.status === "mapping" || upload.status === "analyzing") return go(`/app/uploads/${id}`, "This file is still being read. Delete it once it has finished.");
+  const removed = await supabase.storage.from("uploads").remove([upload.file_path]);
+  if (removed.error) return go(`/app/uploads/${id}`, "The stored file could not be deleted. Please try again.");
+  const { error } = await supabase.rpc("delete_upload", { p_id: id });
+  if (error) return go(`/app/uploads/${id}`, "The file's records could not be deleted. Please try again.");
+  revalidatePath("/app", "layout");
+  return go("/app/uploads", "The file and the records imported from it were deleted.", "notice");
+}
+
+/** Close the account: delete every stored file, then every record and the sign-in itself. Cannot be undone. */
+export async function deleteAccount(form: FormData) {
+  const { supabase, profile } = await requireUser();
+  if (profile.role === "owner") return go("/app/settings", "The owner account cannot be deleted from here.");
+  if (String(form.get("confirm") ?? "").trim() !== "DELETE") return go("/app/settings", "Type DELETE in capitals to confirm.");
+  // Files sit in <account>/<upload>/<name>; list the folders and remove everything in them.
+  const { data: folders } = await supabase.storage.from("uploads").list(profile.id, { limit: 1000 });
+  for (const folder of folders ?? []) {
+    const { data: files } = await supabase.storage.from("uploads").list(`${profile.id}/${folder.name}`, { limit: 1000 });
+    const paths = (files ?? []).map((f) => `${profile.id}/${folder.name}/${f.name}`);
+    if (paths.length) await supabase.storage.from("uploads").remove(paths);
+  }
+  const { error } = await supabase.rpc("delete_account");
+  if (error) return go("/app/settings", "The account could not be deleted. Please try again, or email us.");
+  await supabase.auth.signOut();
+  redirect("/");
 }

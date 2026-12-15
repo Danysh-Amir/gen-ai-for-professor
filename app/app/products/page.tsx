@@ -49,7 +49,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
           </Table>
         </Panel>
       )}
-      <p className="text-xs text-muted">Margin on paper is price minus unit cost. Real margin also takes off delivery, packaging, fees, refunds, refused parcels and return handling.</p>
+      <p className="text-xs text-muted">Margin on paper is price minus unit cost. Real margin also takes off delivery, packaging, fees, refunds, refused parcels and return handling. Return rate here is units returned divided by units sold for that product code, so it works even when returns and orders use different order numbers; the dashboard's store-wide rate counts orders and needs the two files to match.</p>
     </>
   );
 }
