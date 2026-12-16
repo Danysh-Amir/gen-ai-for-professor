@@ -20,7 +20,7 @@ export default async function Uploads({ searchParams }: { searchParams: Promise<
       <Flash params={await searchParams} />
       <Panel title="Add a file">
         <form action={uploadFile} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-start">
-          <label><span className="label">One file, or up to 5 to combine (.csv or .xlsx, up to 3,000 rows each and 4 MB in total)</span><FilePicker multiple />
+          <label><span className="label">One file, or up to 5 to combine (.csv or .xlsx, up to 30,000 rows each and 4 MB in total)</span><FilePicker multiple />
             <span className="mt-1 block text-xs text-muted">Data split across files, such as returns in one and supplier or courier in another, or one export per month? Choose them together and the AI will propose how to combine them.</span></label>
           <label><span className="label">What is in it</span>
             <select name="kind" className="field"><option value="returns">Returns and refunds</option><option value="orders">Orders and sales (for profit, stock and return rates)</option></select>

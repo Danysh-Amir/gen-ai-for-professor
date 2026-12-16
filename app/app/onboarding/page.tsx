@@ -41,7 +41,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             <p className="mb-3 text-sm text-muted">Any export with a reason or note for each return. The AI sorts every one by cause and finds patterns.</p>
             <form action={uploadFile} className="grid gap-3">
               <input type="hidden" name="from" value="onboarding" /><input type="hidden" name="kind" value="returns" />
-              <label><span className="label">Returns file (.csv or .xlsx, up to 4 MB and 3,000 rows)</span><FilePicker accept=".csv,.xlsx" /></label>
+              <label><span className="label">Returns file (.csv or .xlsx, up to 4 MB and 30,000 rows)</span><FilePicker accept=".csv,.xlsx" /></label>
               <div><SubmitButton pending="Uploading and reading…">Upload returns</SubmitButton></div>
             </form>
           </Panel>
@@ -49,7 +49,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             <p className="mb-3 text-sm text-muted">An orders or sales export. With product costs it gives you profit per order, stock cover and cash on delivery.</p>
             <form action={uploadFile} className="grid gap-3">
               <input type="hidden" name="from" value="onboarding" /><input type="hidden" name="kind" value="orders" />
-              <label><span className="label">Orders file (.csv or .xlsx, up to 4 MB and 3,000 rows)</span><FilePicker accept=".csv,.xlsx" /></label>
+              <label><span className="label">Orders file (.csv or .xlsx, up to 4 MB and 30,000 rows)</span><FilePicker accept=".csv,.xlsx" /></label>
               <div><SubmitButton quiet pending="Uploading and reading…">Upload orders</SubmitButton></div>
             </form>
           </Panel>

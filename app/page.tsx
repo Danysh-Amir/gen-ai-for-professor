@@ -158,7 +158,7 @@ export default function Home() {
             <div data-reveal>
               <PlanRow plans={PLANS.map((plan) => ({
                 id: plan.id, name: plan.name, price: priceLabel(plan), monthly: !plan.byRequest, custom: !!plan.byRequest, featured: plan.id === "growth",
-                line: plan.records == null ? "No monthly record limit. Book a call for a quote" : `${plan.records.toLocaleString("en-US")} return records a month`,
+                line: `${plan.records == null ? "No monthly record limit" : `${plan.records.toLocaleString("en-US")} return records a month`}${plan.byRequest ? ". Book a call for a quote" : ""}`,
               }))} />
             </div>
             <div data-reveal className="mt-10 flex flex-wrap items-center gap-3">

@@ -74,8 +74,8 @@ export default async function EconomicsPage({ searchParams }: { searchParams: Pr
       <Panel title="The customer's side: the same job by hand" action={<Badge tone="warn">estimate</Badge>} flush={minutes > 0 && wage > 0}>
         {minutes > 0 && wage > 0 ? (
           <Table head={["Monthly volume", "Cost by hand today", "ReturnSignal price"]}>
-            <tr><td className="td">100 returns (Starter)</td><td className="td">{manual(100)}</td><td className="td">$0</td></tr>
-            <tr><td className="td">500 returns</td><td className="td">{manual(500)}</td><td className="td">${e.price_usd}</td></tr>
+            <tr><td className="td">5,000 returns (full Trial)</td><td className="td">{manual(5000)}</td><td className="td">$0</td></tr>
+            <tr><td className="td">20,000 returns (full Starter)</td><td className="td">{manual(20000)}</td><td className="td">$29</td></tr>
             <tr><td className="td">{num(e.growth_limit)} returns (full Growth)</td><td className="td">{manual(e.growth_limit)}</td><td className="td">${e.price_usd}</td></tr>
           </Table>
         ) : <p className="text-sm text-muted">Enter the minutes and hourly cost you learned from customer interviews below. Nothing is assumed until you do.</p>}
