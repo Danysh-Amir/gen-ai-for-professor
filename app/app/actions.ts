@@ -92,6 +92,17 @@ async function createUpload(session: Session, file: { name: string; bytes: Array
 }
 
 const MAX_FILES = 5;
+// The file reader (n8n RS 1) runs out of memory on very long files: 200,000 rows failed on 16 Dec 2026.
+// Refuse them here with a clear message instead of a failed upload.
+const MAX_ROWS = 20000;
+const dataRows = (p: { bytes: ArrayBuffer | Buffer; type: string }) => {
+  if (p.type !== "text/csv") return 0;
+  const b = Buffer.from(p.bytes as ArrayBuffer);
+  let n = 0;
+  for (let i = 0; i < b.length; i++) if (b[i] === 10) n++;
+  return Math.max(0, n - 1);
+};
+const count = (n: number) => n.toLocaleString("en-GB");
 
 /** Reads a chosen file, tidying CSVs so the reader always gets one regular comma-separated table. */
 async function prepare(file: File) {
@@ -124,12 +135,26 @@ export async function uploadFile(form: FormData) {
     const blocked = await overLimit(session);
     if (blocked) return go(from, blocked);
   }
-  if (files.length === 1) {
-    const id = await createUpload(session, await prepare(files[0]), kind, false, from);
+  const prepared = await Promise.all(files.map(prepare));
+  const rows = prepared.reduce((sum, p) => sum + dataRows(p), 0);
+  if (rows > MAX_ROWS) {
+    return go(from, `${files.length === 1 ? "This file has" : "These files have"} ${count(rows)} rows. One upload can hold up to ${count(MAX_ROWS)} rows: split the export, for example by month, and upload the parts one after another.`);
+  }
+  // One returns file only: in a set of files some may be supplier or courier lists that are joined, not counted.
+  if (kind === "returns" && rows && prepared.length === 1) {
+    const { data } = await session.supabase.rpc("usage_summary");
+    const usage = data as Usage | null;
+    const left = usage && usage.limit != null ? usage.limit - usage.used : null;
+    if (left != null && rows > left) {
+      return go(from, `This upload has ${count(rows)} return records, but your ${usage!.label} plan has ${count(left)} left this month. Upload a smaller export, upgrade in Settings, or wait until ${usage!.resets}.`);
+    }
+  }
+  if (prepared.length === 1) {
+    const id = await createUpload(session, prepared[0], kind, false, from);
     return go(`/app/uploads/${id}`);
   }
   const batch = randomUUID();
-  for (const file of files) await createUpload(session, await prepare(file), kind, false, from, { batch });
+  for (const file of prepared) await createUpload(session, file, kind, false, from, { batch });
   return go(`/app/uploads/combine/${batch}`);
 }
 
