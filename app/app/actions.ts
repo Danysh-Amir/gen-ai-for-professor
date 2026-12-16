@@ -6,6 +6,7 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cleanCsv } from "@/lib/csv";
+import { cleanDecisions, stepsFor, type CheckPlan } from "@/lib/checks";
 import { CATEGORIES, CURRENCIES, FIELDS, MARKETS, REPORT_LANGUAGES } from "@/lib/format";
 import { flash } from "@/lib/flash";
 import { callEngine, EngineError } from "@/lib/n8n";
@@ -213,6 +214,7 @@ export async function rereadFile(form: FormData) {
   const id = String(form.get("upload_id"));
   const { data: row } = await session.supabase.from("uploads").select("role").eq("id", id).eq("user_id", session.profile.id).maybeSingle();
   if (row?.role === "combined") return go(`/app/uploads/${id}`, "A combined file is rebuilt from its parts. Upload the files again to start over.");
+  await session.supabase.rpc("reset_upload_checks", { p_upload: id });
   await startIntake(session, id);
   return go(`/app/uploads/${id}`);
 }
@@ -222,7 +224,7 @@ export async function runAnalysis(form: FormData) {
   const { supabase, profile } = session;
   const id = String(form.get("upload_id"));
   const page = `/app/uploads/${id}`;
-  const { data: upload } = await supabase.from("uploads").select("id, kind, headers, updated_at").eq("id", id).eq("user_id", profile.id).single();
+  const { data: upload } = await supabase.from("uploads").select("id, kind, headers, updated_at, checks_done_at").eq("id", id).eq("user_id", profile.id).single();
   if (!upload) return go("/app/uploads", "That upload was not found.");
 
   const headers: string[] = upload.headers ?? [];
@@ -238,6 +240,24 @@ export async function runAnalysis(form: FormData) {
     if (blocked) return go(page, blocked);
   } else if (!mapping.order_id) return go(page, "An orders file needs an order number. Pick it below if we missed it, or upload it together with a file that has one.");
 
+  // Before anything is imported, problems in the file are put to the customer as questions (lib/checks.ts).
+  if (!upload.checks_done_at) {
+    const { data: plan, error } = await supabase.rpc("upload_check_plan", { p_upload: id, p_mapping: mapping });
+    if (error) {
+      await supabase.rpc("log_failure", { p_source: "Website: check the data", p_message: error.message, p_upload: id });
+      return go(page, "We could not check this file just now. Try again in a minute.");
+    }
+    if (stepsFor(plan as CheckPlan, mapping).length) {
+      const { error: saveError } = await supabase.rpc("save_upload_mapping", { p_upload: id, p_mapping: mapping });
+      if (saveError) return go(page, "We could not save the column matches. Try again.");
+      redirect(`/app/uploads/${id}/check`);
+    }
+  }
+  return startAnalysis(session, id, mapping, upload.updated_at);
+}
+
+async function startAnalysis({ supabase, profile }: Session, id: string, mapping: Record<string, string>, updatedAt: string) {
+  const page = `/app/uploads/${id}`;
   try {
     await callEngine("analyze", { user_id: profile.id, upload_id: id, mapping });
   } catch (error) {
@@ -247,9 +267,34 @@ export async function runAnalysis(form: FormData) {
   await supabase.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", profile.id).is("onboarded_at", null);
   await settle(async () => {
     const { data } = await supabase.from("uploads").select("updated_at").eq("id", id).single();
-    return data?.updated_at !== upload.updated_at;
+    return data?.updated_at !== updatedAt;
   });
   return go(page);
+}
+
+/** Applies the answers from the "Check your data" dialogs, then starts the analysis. */
+export async function applyChecks(form: FormData) {
+  const session = await requireUser();
+  const { supabase, profile } = session;
+  const id = String(form.get("upload_id"));
+  const check = `/app/uploads/${id}/check`;
+  const { data: upload } = await supabase.from("uploads").select("id, kind, headers, column_mapping, status").eq("id", id).eq("user_id", profile.id).single();
+  if (!upload) return go("/app/uploads", "That upload was not found.");
+  if (upload.status !== "needs_confirmation" && upload.status !== "failed") return go(`/app/uploads/${id}`);
+  let raw: unknown = {};
+  try { raw = JSON.parse(String(form.get("decisions") ?? "{}").slice(0, 3_000_000)); } catch { return go(check, "Your answers could not be read. Go through the questions again."); }
+  const decisions = cleanDecisions(raw, upload.headers ?? []);
+  if (upload.kind === "returns") {
+    const blocked = await overLimit(session);
+    if (blocked) return go(check, blocked);
+  }
+  const { data: mapping, error } = await supabase.rpc("apply_upload_checks", { p_upload: id, p_mapping: upload.column_mapping ?? {}, d: decisions });
+  if (error) {
+    await supabase.rpc("log_failure", { p_source: "Website: apply data checks", p_message: error.message, p_upload: id });
+    return go(check, "Your answers could not be applied. Try again, or read the file again from the upload page.");
+  }
+  const { data: fresh } = await supabase.from("uploads").select("updated_at").eq("id", id).single();
+  return startAnalysis(session, id, mapping as Record<string, string>, fresh?.updated_at ?? "");
 }
 
 export async function reviewIncident(form: FormData) {
