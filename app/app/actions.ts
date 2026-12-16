@@ -92,9 +92,9 @@ async function createUpload(session: Session, file: { name: string; bytes: Array
 }
 
 const MAX_FILES = 5;
-// The file reader (n8n RS 1) runs out of memory on very long files: 200,000 rows failed on 16 Dec 2026.
-// Refuse them here with a clear message instead of a failed upload.
-const MAX_ROWS = 20000;
+// The engine reads at most 3,000 rows per file (engine.intake_save_rows). Bigger files are refused here
+// straight away with the same rule, instead of waiting for the file reader to refuse them.
+const MAX_ROWS = 3000;
 const dataRows = (p: { bytes: ArrayBuffer | Buffer; type: string }) => {
   if (p.type !== "text/csv") return 0;
   const b = Buffer.from(p.bytes as ArrayBuffer);
@@ -136,9 +136,11 @@ export async function uploadFile(form: FormData) {
     if (blocked) return go(from, blocked);
   }
   const prepared = await Promise.all(files.map(prepare));
-  const rows = prepared.reduce((sum, p) => sum + dataRows(p), 0);
-  if (rows > MAX_ROWS) {
-    return go(from, `${files.length === 1 ? "This file has" : "These files have"} ${count(rows)} rows. One upload can hold up to ${count(MAX_ROWS)} rows: split the export, for example by month, and upload the parts one after another.`);
+  const sizes = prepared.map(dataRows);
+  const rows = sizes.reduce((sum, n) => sum + n, 0);
+  const tooBig = sizes.findIndex((n) => n > MAX_ROWS);
+  if (tooBig >= 0) {
+    return go(from, `${files[tooBig].name} has ${count(sizes[tooBig])} rows. Each file can have up to ${count(MAX_ROWS)} rows: split the export, for example by month, and upload the parts one after another.`);
   }
   // One returns file only: in a set of files some may be supplier or courier lists that are joined, not counted.
   if (kind === "returns" && rows && prepared.length === 1) {

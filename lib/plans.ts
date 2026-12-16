@@ -33,7 +33,7 @@ export const PLANS: Plan[] = [
   {
     id: "enterprise", name: "Pro", price: 99, records: null, selfServe: true, byRequest: true,
     summary: "For large catalogues, several stores or custom data. Priced after a call about your needs.",
-    includes: ["No practical record limit", "Everything in Growth", "Custom data imports set up for you, and live connections as they launch", "Rules tuned to your categories", "A named contact"],
+    includes: ["No monthly record limit (files of up to 3,000 rows each)", "Everything in Growth", "Custom data imports set up for you, and live connections as they launch", "Rules tuned to your categories", "A named contact"],
   },
 ];
 

@@ -30,7 +30,7 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
             <Panel title="Order summary">
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between gap-3"><dt className="text-muted">Plan</dt><dd className="font-medium">{plan.name}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-muted">Records a month</dt><dd>{plan.records == null ? "No practical limit" : num(plan.records)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted">Records a month</dt><dd>{plan.records == null ? "No monthly limit" : num(plan.records)}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-muted">Changing from</dt><dd>{current?.name ?? profile.plan}</dd></div>
                 <div className="flex justify-between gap-3 border-t border-line pt-3 text-base font-semibold"><dt>Price</dt><dd className="tnum">{plan.byRequest ? "As agreed in your quote" : `$${plan.price}.00 a month, invoiced`}</dd></div>
               </dl>
