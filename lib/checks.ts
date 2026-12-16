@@ -44,8 +44,8 @@ export const ISSUES: Record<IssueKind, { title: string; body: string; keep: bool
   },
   no_reason: {
     title: "Rows with no reason",
-    body: "The reason and the notes are both empty, so the cause can't be sorted. Kept rows still count towards refunds and are marked as not enough information.",
-    keep: true, keepLabel: "Keep them", discardLabel: "Leave them out",
+    body: "The reason and the notes are both empty, so the cause can't be sorted and the analysis skips these rows either way. To include them, add the reason in your file and upload it again.",
+    keep: false, keepLabel: "Keep them in the file", discardLabel: "Leave them out",
   },
   bad_date: {
     title: "Dates we can't read",
@@ -121,3 +121,8 @@ export function cleanDecisions(raw: unknown, headers: string[]): Decisions {
     rows, merges, prices, constants, refund_from_price: d.refund_from_price === true,
   };
 }
+
+/** Intake warnings that the "Check your data" answers have already dealt with, hidden once the checks are done. */
+export const SETTLED_BY_CHECKS = [/repeated rows? will be imported once/i, /empty order number/i, /no reason or notes/i, /could not be read/i, /No courier column/i, /No price column/i, /No date column/i, /No refund column/i];
+export const settledByChecks = (message: string, mapping: Record<string, string>) =>
+  SETTLED_BY_CHECKS.some((r) => r.test(message)) && (!/courier/i.test(message) || !!mapping.rider_ref) && (!/price/i.test(message) || !!mapping.price) && (!/No date/i.test(message) || !!mapping.date) && (!/No refund/i.test(message) || !!mapping.refund_amount);

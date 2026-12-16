@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { UploadStatus } from "@/components/upload-status";
 import { Badge, Flash, Notice, PageHeader, Panel, Stats, Table } from "@/components/ui";
 import { dateTime, FIELDS, money, num, ORDER_ONLY } from "@/lib/format";
+import { settledByChecks } from "@/lib/checks";
 import { requireUser } from "@/lib/session";
 
 export const maxDuration = 60;
@@ -27,7 +28,8 @@ export default async function UploadPage({ params, searchParams }: { params: Pro
   const headers: string[] = upload.headers ?? [];
   const detail: Detail = upload.ai_mapping ?? {};
   const mapping: Record<string, string> = upload.column_mapping ?? {};
-  const issues: Issue[] = [...(upload.validation ?? []), ...(upload.data_notes ?? [])];
+  const validation: Issue[] = (upload.validation ?? []).filter((i: Issue) => !upload.checks_done_at || !settledByChecks(i.message, mapping));
+  const issues: Issue[] = [...validation, ...(upload.data_notes ?? [])];
   const query = await searchParams;
   const part = upload.role === "part" && upload.batch_id;
   const combineHref = part ? `/app/uploads/combine/${upload.batch_id}` : null;
