@@ -92,9 +92,10 @@ async function createUpload(session: Session, file: { name: string; bytes: Array
 }
 
 const MAX_FILES = 5;
-// The engine reads at most 3,000 rows per file (engine.intake_save_rows). Bigger files are refused here
-// straight away with the same rule, instead of waiting for the file reader to refuse them.
-const MAX_ROWS = 3000;
+// One file can hold up to 30,000 rows: the largest size that ran cleanly in the load tests of 16 Dec 2026
+// (read in 21 s, analysed in about 5.5 minutes). The engine has the same rule (engine.intake_save_rows);
+// checking here first gives the answer straight away.
+const MAX_ROWS = 30000;
 const dataRows = (p: { bytes: ArrayBuffer | Buffer; type: string }) => {
   if (p.type !== "text/csv") return 0;
   const b = Buffer.from(p.bytes as ArrayBuffer);

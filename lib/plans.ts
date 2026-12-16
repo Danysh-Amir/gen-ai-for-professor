@@ -16,24 +16,24 @@ export type Plan = {
 
 export const PLANS: Plan[] = [
   {
-    id: "trial", name: "Trial", price: 0, records: 100, selfServe: true,
+    id: "trial", name: "Trial", price: 0, records: 5000, selfServe: true,
     summary: "Try it on your own returns before you pay anything.",
-    includes: ["100 return records a month", "CSV and Excel upload", "Cause classification with a review queue", "Scorecards, findings and draft follow-ups", "The labelled sample file is free"],
+    includes: ["5,000 return records a month", "Files of up to 30,000 rows and 4 MB", "CSV and Excel upload", "Cause classification with a review queue", "Scorecards, findings and draft follow-ups", "The labelled sample file is free"],
   },
   {
-    id: "starter", name: "Starter", price: 29, records: 2000, selfServe: true,
+    id: "starter", name: "Starter", price: 29, records: 20000, selfServe: true,
     summary: "For shops that handle returns every week.",
-    includes: ["2,000 return records a month", "Everything in Trial", "Adjustable flag rules", "Owners and due dates on findings", "Weekly summary"],
+    includes: ["20,000 return records a month", "Everything in Trial", "Adjustable flag rules", "Owners and due dates on findings", "Weekly summary"],
   },
   {
-    id: "growth", name: "Growth", price: 49, records: 5000, selfServe: true,
+    id: "growth", name: "Growth", price: 49, records: 50000, selfServe: true,
     summary: "For growing stores with several vendors and couriers.",
-    includes: ["5,000 return records a month", "Everything in Starter", "Price-band rules per vendor", "Early access to store and CRM connections as they launch", "Before-and-after tracking on every fix"],
+    includes: ["50,000 return records a month", "Everything in Starter", "Price-band rules per vendor", "Early access to store and CRM connections as they launch", "Before-and-after tracking on every fix"],
   },
   {
-    id: "enterprise", name: "Pro", price: 99, records: null, selfServe: true, byRequest: true,
+    id: "enterprise", name: "Pro", price: 99, records: 1000000, selfServe: true, byRequest: true,
     summary: "For large catalogues, several stores or custom data. Priced after a call about your needs.",
-    includes: ["No monthly record limit (files of up to 3,000 rows each)", "Everything in Growth", "Custom data imports set up for you, and live connections as they launch", "Rules tuned to your categories", "A named contact"],
+    includes: ["1,000,000 return records a month", "Everything in Growth", "Custom data imports set up for you, and live connections as they launch", "Rules tuned to your categories", "A named contact"],
   },
 ];
 

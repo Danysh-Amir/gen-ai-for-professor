@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Pricing" };
 const FAQ = [
   ["What counts as a record?", "One return row imported into your account. Re-uploading a row you already imported does not count again."],
   ["When does the limit reset?", "On the 1st of each month."],
-  ["How big can one file be?", "Up to 3,000 rows and 4 MB, on every plan. Bigger exports go in as several files, for example one per month. Pro has no monthly limit, so you can upload as many files as you need."],
+  ["How big can one file be?", "Up to 30,000 rows and 4 MB, on every plan. A file that size is sorted in about 6 minutes. Bigger exports go in as several files, for example one per month, up to your plan's monthly records."],
   ["What happens at the limit?", "New returns files are blocked until the month resets or you upgrade."],
   ["Can I change plans later?", "Yes. Upgrade, move down or go back to Trial any time from Plan and settings. Changes apply straight away."],
   ["Does the sample file use my records?", "No. Your first sample upload is free on every plan."],
