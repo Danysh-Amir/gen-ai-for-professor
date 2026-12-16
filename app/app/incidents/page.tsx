@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { acceptAllSuggestions, reviewIncident } from "@/app/app/actions";
 import { ReviewKeys } from "@/components/review-keys";
 import { SubmitButton } from "@/components/submit-button";
@@ -24,15 +25,18 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
   // Search by order number, customer, product code or reason. Characters that would break the filter are dropped.
   const q = (params.q ?? "").replace(/[,()%*\\]/g, " ").trim().slice(0, 60);
   if (q) query = query.or(`order_id.ilike.%${q}%,customer_ref.ilike.%${q}%,sku.ilike.%${q}%,reason_raw.ilike.%${q}%`);
-  const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  // A real calendar date only: 2026-13-45 matches the pattern but would make the database query fail.
+  const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v);
   if (isDate(params.from)) query = query.gte("incident_date", params.from!);
   if (isDate(params.to)) query = query.lte("incident_date", params.to!);
   const { data: rows, count, error } = await query.order("created_at", { ascending: false }).order("row_no").range((page - 1) * PAGE, page * PAGE - 1);
-  if (error) throw new Error("incidents");
 
   const filters: Record<string, string> = Object.fromEntries(
-    (["category", "sku", "q", "from", "to"] as const).filter((k) => params[k]).map((k) => [k, params[k] as string]));
+    (["category", "sku", "q", "from", "to"] as const).filter((k) => params[k] && (k !== "from" && k !== "to" || isDate(params[k]))).map((k) => [k, params[k] as string]));
   const link = (p: number) => `?${new URLSearchParams({ ...(review ? { view: "review" } : {}), ...filters, page: String(p) })}`;
+  // A page past the end makes the database refuse the range: go back to the first page instead of failing.
+  if (error && page > 1) redirect(`/app/incidents${link(1)}`);
+  if (error) throw new Error("incidents");
   const filtered = Object.keys(filters).length > 0;
 
   return (
