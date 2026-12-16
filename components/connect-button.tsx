@@ -55,6 +55,12 @@ export function ConnectButton({ name }: { name: string }) {
     if (stage === "closed" && d.open) d.close();
   }, [stage]);
 
+  useEffect(() => {
+    if (stage !== "form") return;
+    const t = setTimeout(() => form.current?.querySelectorAll("input").forEach((i) => { if (i.matches(":autofill")) i.value = ""; }), 400);
+    return () => clearTimeout(t);
+  }, [stage]);
+
   const connect = (e: React.FormEvent) => {
     e.preventDefault();
     const inputs = [...(form.current?.querySelectorAll("input") ?? [])] as HTMLInputElement[];
@@ -99,7 +105,9 @@ export function ConnectButton({ name }: { name: string }) {
               {p.fields.map((f, i) => (
                 <label key={f.label} className="block">
                   <span className="label">{f.label}</span>
-                  <input className="field" type={f.type ?? "text"} placeholder={f.placeholder} autoFocus={i === 0} autoComplete="off" spellCheck={false} />
+                  {/* new-password and the ignore flags stop browsers and password managers filling in the ReturnSignal login here. */}
+                  <input className="field" type={f.type ?? "text"} placeholder={f.placeholder} autoFocus={i === 0} spellCheck={false}
+                    autoComplete={f.type === "password" ? "new-password" : "off"} data-1p-ignore="" data-lpignore="true" data-bwignore="" />
                 </label>
               ))}
               {error && <p role="alert" className="text-sm text-danger">{error}</p>}
