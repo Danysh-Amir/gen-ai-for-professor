@@ -63,11 +63,13 @@ export function cleanCsv(input: string): string {
   const start = headerRow(rows);
   const header = rows[start].map((c) => c.trim());
   const body = rows.slice(start + 1);
-  const width = Math.max(header.length, ...body.map((r) => {
+  // A loop, not Math.max(...rows): spreading 100,000+ rows overflows the call stack.
+  let width = header.length;
+  for (const r of body) {
     let w = r.length;
     while (w > 0 && r[w - 1].trim() === "") w--;
-    return w;
-  }));
+    if (w > width) width = w;
+  }
   for (let i = header.length; i < width; i++) header.push(`Column ${i + 1}`);
   const seen = new Map<string, number>();
   const names = header.map((h, i) => {

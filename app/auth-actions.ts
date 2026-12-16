@@ -18,6 +18,12 @@ const credentials = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
+const UNCONFIRMED = "Confirm your email first: we have sent a new code to it.";
+const TOO_MANY = "Too many attempts. Wait a minute and try again.";
+const TOO_MANY_EMAILS = "We are sending a lot of emails right now. Wait a few minutes and try again.";
+const isRateLimit = (e: { message?: string; status?: number; code?: string }) =>
+  e.status === 429 || /rate limit|too many/i.test(e.message ?? "") || /rate_limit/.test(e.code ?? "");
+
 const safeNext = (value: FormDataEntryValue | null) =>
   typeof value === "string" && /^\/(app|admin)(\/|$)/.test(value) ? value : "/app";
 
@@ -27,6 +33,13 @@ export async function signIn(form: FormData) {
   const supabase = await db();
   const { error } = await supabase.auth.signInWithPassword(parsed.data).catch(() => ({ error: { message: "unreachable" } }));
   if (error) {
+    // Supabase only says the email is unconfirmed after the password matched, so this reveals nothing to a stranger.
+    const code = (error as { code?: string }).code;
+    if (code === "email_not_confirmed" || /not confirmed/i.test(error.message)) {
+      if (EMAIL_CODES_ENABLED) await supabase.auth.resend({ type: "signup", email: parsed.data.email }).catch(() => null);
+      redirect(`${withEmail("verify", parsed.data.email, "&mode=signup")}&notice=${encodeURIComponent(UNCONFIRMED)}`);
+    }
+    if (isRateLimit(error)) return fail("/login", TOO_MANY);
     return fail("/login", error.message === "Invalid login credentials"
       ? "That email and password do not match."
       : "Sign-in failed. Please try again in a moment.");
@@ -43,7 +56,11 @@ export async function signUp(form: FormData) {
   const supabase = await db();
   const result = await supabase.auth.signUp({ ...parsed.data, options: { data: { company } } }).catch(() => null);
   if (!result) return fail("/signup", "Sign-up failed. Please try again in a moment.");
-  if (result.error) return fail("/signup", result.error.message);
+  if (result.error) {
+    if (isRateLimit(result.error)) return fail("/signup", TOO_MANY_EMAILS);
+    if (/already registered|already exists/i.test(result.error.message)) return fail("/signup", "That email already has an account. Sign in instead, or reset the password.");
+    return fail("/signup", "Sign-up failed. Check the details and try again.");
+  }
   if (!result.data.session) redirect(`/verify?mode=signup&email=${encodeURIComponent(parsed.data.email)}`);
   redirect("/app/onboarding");
 }

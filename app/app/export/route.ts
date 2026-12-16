@@ -5,7 +5,7 @@ import { db } from "@/lib/supabase";
 // Runs as the signed-in user, so row level security keeps each shop to its own data.
 
 const LIMIT = 20000;
-const isDate = (v: string | null) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+const isDate = (v: string | null) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v);
 const clean = (v: string | null) => (v ?? "").replace(/[%,()*\\]/g, " ").trim().slice(0, 60);
 
 function csv(rows: Record<string, unknown>[], columns: [string, string][]) {
