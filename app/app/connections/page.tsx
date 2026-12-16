@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { SubTabs } from "@/components/nav";
 import { TABS as SECTION_TABS } from "@/components/tabs";
+import { ConnectButton } from "@/components/connect-button";
 import { Badge, PageHeader, Panel } from "@/components/ui";
-import { CONTACT_EMAIL } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 
 const GROUPS = [
@@ -19,7 +19,7 @@ const GROUPS = [
   {
     title: "Couriers",
     body: "Delivery status and refusals, for courier scorecards and cash-on-delivery checks.",
-    items: ["TCS", "Leopards", "PostEx", "M&P"],
+    items: ["TCS", "Leopards", "PostEx", "M&P", "Trax", "Call Courier", "BlueEx", "Daewoo FastEx", "Pakistan Post"],
   },
   {
     title: "Support desk",
@@ -28,29 +28,19 @@ const GROUPS = [
   },
 ];
 
-const request = (name: string, company: string | null) =>
-  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Early access: ${name}`)}&body=${encodeURIComponent(`Hi, we would like early access to the ${name} connection when it is ready.\n\nStore: ${company ?? ""}\nOrders per month:\n`)}`;
-
 export default async function Connections() {
-  const { profile } = await requireUser();
-  const eligible = profile.plan === "growth" || profile.plan === "enterprise";
+  await requireUser();
   return (
     <>
-      <PageHeader title="Connections" description="Every plan works with CSV and Excel exports today. The live connections below are in development: none is switched on yet. Growth and Pro customers get early access and help decide which comes first." />
+      <PageHeader title="Connections" description="CSV and Excel uploads work on every plan and stay the main way in. Live connections are in preview: you can link an account now, and it starts syncing when that connection launches." />
       <SubTabs tabs={SECTION_TABS.uploads} />
 
-      <Panel title="Files">
+      <Panel title="Files" action={<Badge tone="ok">Live</Badge>}>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="max-w-xl text-muted">Upload a returns export, and optionally an orders export with a price column. Orders give you return rates and vendor price-band rules.</p>
           <Link href="/app/uploads" className="btn">Upload a file</Link>
         </div>
       </Panel>
-
-      {!eligible && (
-        <p className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
-          You are on {profile.plan === "trial" ? "Trial" : "Starter"}. Early access to connections is part of Growth and Pro. <Link href="/app/settings" className="link">See plans</Link>
-        </p>
-      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         {GROUPS.map((g) => (
@@ -64,7 +54,7 @@ export default async function Connections() {
                     <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-raised text-[10px] font-bold text-muted ring-1 ring-line-strong">{name.slice(0, 2).toUpperCase()}</span>
                     {name}
                   </span>
-                  <span className="flex items-center gap-3"><Badge>In development</Badge>{eligible && <a href={request(name, profile.company)} className="link text-sm">Get early access</a>}</span>
+                  <ConnectButton name={name} />
                 </li>
               ))}
             </ul>
