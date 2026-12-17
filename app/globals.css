@@ -398,3 +398,12 @@ p { text-wrap: pretty; }
 .auth-demo { padding: 4px; background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
 /* Phones that ask for less motion keep the entrance and demo, but the glow and the border sweep stand still. */
 @media (prefers-reduced-motion: reduce) { .auth-glow, .auth-panel > .panel::before { animation: none; } }
+
+/* Dashboard money waterfall: bars grow once, left to right, when the page opens. */
+@keyframes wf-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .wf-bar { transform-origin: left center; animation: wf-grow .7s cubic-bezier(.2,.7,.2,1) both; }
+  li:nth-child(2) > div > .wf-bar { animation-delay: .08s; } li:nth-child(3) > div > .wf-bar { animation-delay: .16s; }
+  li:nth-child(4) > div > .wf-bar { animation-delay: .24s; } li:nth-child(5) > div > .wf-bar { animation-delay: .32s; }
+  li:nth-child(6) > div > .wf-bar { animation-delay: .40s; } li:nth-child(7) > div > .wf-bar { animation-delay: .52s; }
+}

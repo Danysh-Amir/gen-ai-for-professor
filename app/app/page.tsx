@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CauseBreakdown } from "@/components/causes";
+import { AskBar } from "@/components/ask-bar";
 import { Columns } from "@/components/charts";
+import { MoneyWaterfall } from "@/components/waterfall";
 import { Empty, Flash, Notice, Panel, Severity, Stats, Table } from "@/components/ui";
 import { CATEGORIES, day, monthLabel, money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
@@ -86,6 +88,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link href="/app/uploads" className="btn">Upload returns</Link>
       </header>
       <Flash params={await searchParams} />
+      <AskBar />
       {checklist}
       {store}
       {d.totals.unclassified > 0 && <Notice tone="warn">{d.totals.unclassified} records have no category yet. Open the upload and run the analysis again.</Notice>}
@@ -166,8 +169,9 @@ function StoreStrip({ profit, plan, cod }: { profit: StoreProfit | null; plan: S
         { label: "Restock now", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).slice(0, 2).join(", ") : "Stock covers lead times", href: "/app/stock" },
         { label: "COD cash with couriers", value: money(owed), note: `${num(risky)} pending parcels likely to be refused`, href: "/app/cod" },
       ]} />
+      <Panel title="Where the money goes" action={<Link href="/app/simulator" className="link text-sm">Try changes in What if</Link>}><MoneyWaterfall t={t} /></Panel>
       {(next || loser) && (
-        <ul className="-mt-3 space-y-1.5 text-sm text-muted">
+        <ul className="space-y-1.5 text-sm text-muted">
           {next && <li>Seasonal: order extra <Link href="/app/stock" className="link">{next.name}</Link> by {day(next.order_by)} for {next.event}.</li>}
           {loser && <li>Margin: <Link href={`/app/products/${encodeURIComponent(loser.sku)}`} className="link">{loser.name ?? loser.sku}</Link> loses money after delivery, fees and returns.</li>}
         </ul>
