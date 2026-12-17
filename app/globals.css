@@ -407,3 +407,77 @@ p { text-wrap: pretty; }
   li:nth-child(4) > div > .wf-bar { animation-delay: .24s; } li:nth-child(5) > div > .wf-bar { animation-delay: .32s; }
   li:nth-child(6) > div > .wf-bar { animation-delay: .40s; } li:nth-child(7) > div > .wf-bar { animation-delay: .52s; }
 }
+
+/* Lupa, the ReturnSignal kitten. Every pose is a class on the svg; nothing moves for reduced-motion users. */
+.lupa{position:fixed;right:18px;bottom:14px;z-index:40;width:104px;transition:right 2.6s ease-in-out,left 2.6s ease-in-out}
+.lupa.lupa-left{right:calc(100% - 122px)}
+.lupa.lupa-landing{position:absolute;right:auto;left:0;bottom:100%;width:92px;margin-bottom:-6px;transition:left 4.5s ease-in-out}
+.lupa svg{width:100%;height:auto;overflow:visible;cursor:pointer;display:block}
+.lupa .l-flip{transform-origin:125px 130px;transition:transform .25s}
+.lupa.lupa-face-left .l-flip{transform:scaleX(-1)}
+.lupa-bubble{position:absolute;bottom:100%;right:0;margin-bottom:4px;width:max-content;max-width:230px;border:1px solid var(--color-line-strong);background:var(--color-raised);color:var(--color-ink);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:lupa-pop .25s ease-out}
+.lupa.lupa-left .lupa-bubble{right:auto;left:0}
+.lupa-hide{position:absolute;top:-4px;left:-6px;width:20px;height:20px;border-radius:999px;border:1px solid var(--color-line-strong);background:var(--color-raised);color:var(--color-muted);font-size:12px;line-height:18px;text-align:center;opacity:0;transition:opacity .2s}
+.lupa:hover .lupa-hide,.lupa-hide:focus-visible{opacity:1}
+.lupa-paw{position:fixed;right:18px;bottom:14px;z-index:40;border:1px solid var(--color-line-strong);background:var(--color-raised);color:var(--color-muted);border-radius:999px;padding:6px 10px;font-size:12px}
+@keyframes lupa-pop{from{transform:translateY(6px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+.l-all{transform-origin:125px 250px;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.l-tail{transform-origin:178px 222px}
+.l-open{transform-origin:125px 128px;transform-box:view-box}
+.l-earL{transform-origin:70px 80px;transition:transform .35s}.l-earR{transform-origin:180px 80px;transition:transform .35s}
+.l-happy,.l-shut,.l-zz,.l-hearts,.l-tear,.l-think,.l-box,.l-coin{opacity:0;transition:opacity .2s}
+.l-blush{opacity:.65;transition:opacity .3s}
+.l-pawR{transform-origin:150px 214px}
+.l-spark,.l-conf{opacity:0}
+.lupa .pet .l-open,.lupa .wave .l-open,.lupa .jump .l-open,.lupa .coin .l-open{opacity:0}
+.lupa .pet .l-happy,.lupa .wave .l-happy,.lupa .jump .l-happy,.lupa .coin .l-happy{opacity:1}
+.lupa .pet .l-hearts{opacity:1}.lupa .pet .l-blush,.lupa .coin .l-blush{opacity:1}
+.lupa .sleep .l-open{opacity:0}.lupa .sleep .l-shut,.lupa .sleep .l-zz{opacity:1}
+.lupa .tilt .l-all{transform:rotate(-12deg)}.lupa .tilt .l-earR{transform:rotate(10deg)}
+.lupa .thinking .l-think{opacity:1}.lupa .thinking .l-all{transform:rotate(6deg)}
+.lupa .carry .l-box,.lupa .walk .l-box{opacity:1}
+.lupa .sad .l-tear{opacity:1}.lupa .sad .l-earL{transform:rotate(-38deg)}.lupa .sad .l-earR{transform:rotate(38deg)}.lupa .sad .l-all{transform:scale(.97,1.02)}
+.lupa .sleep .l-earL{transform:rotate(-14deg)}.lupa .sleep .l-earR{transform:rotate(14deg)}
+.lupa .coin .l-coin{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .lupa .idle .l-all{animation:l-breathe 3.2s ease-in-out infinite}
+  .lupa .l-tail{animation:l-tail 2.2s ease-in-out infinite}
+  .lupa .l-open{animation:l-blink 4.2s infinite}
+  .lupa .idle .l-earL{animation:l-twitch 5s infinite}
+  .lupa .pet .l-h{animation:l-float 1.4s ease-out infinite}.lupa .pet .l-h:nth-child(2){animation-delay:.45s}.lupa .pet .l-h:nth-child(3){animation-delay:.9s}
+  .lupa .pet .l-all{animation:l-wiggle .35s ease-in-out infinite}
+  .lupa .wave .l-pawR{animation:l-wave .4s ease-in-out infinite alternate}
+  .lupa .sleep .l-all{animation:l-sleep 3s ease-in-out infinite}
+  .lupa .sleep .l-z{animation:l-zz 2.4s ease-out infinite}.lupa .sleep .l-z:nth-child(2){animation-delay:.8s}.lupa .sleep .l-z:nth-child(3){animation-delay:1.6s}
+  .lupa .stretch .l-all{animation:l-stretch 1.6s ease-in-out}
+  .lupa .jump .l-all{animation:l-jump .7s ease-out 2}
+  .lupa .jump .l-conf{animation:l-conf 1.4s ease-out forwards}
+  .lupa .poof .l-all{animation:l-poof .6s forwards}
+  .lupa .back .l-all{animation:l-back .7s cubic-bezier(.3,1.6,.5,1)}
+  .lupa .poof .l-spark{animation:l-spark .8s ease-out forwards}
+  .lupa .thinking .l-td{animation:l-dot 1s infinite}.lupa .thinking .l-td:nth-child(2){animation-delay:.2s}.lupa .thinking .l-td:nth-child(3){animation-delay:.4s}
+  .lupa .carry .l-all,.lupa .walk .l-all{animation:l-walk .45s ease-in-out infinite}
+  .lupa .shake .l-all{animation:l-shake .45s 2}
+  .lupa .sad .l-tear{animation:l-tear 1.4s ease-in infinite}
+  .lupa .coin .l-coin{animation:l-coinfall .9s cubic-bezier(.4,0,.6,1)}.lupa .coin .l-all{animation:l-jump .6s ease-out .7s}
+}
+@keyframes l-breathe{50%{transform:scale(1.015,.985)}}@keyframes l-tail{50%{transform:rotate(-16deg)}}
+@keyframes l-blink{0%,92%,100%{transform:scaleY(1)}94%{transform:scaleY(.06)}}
+@keyframes l-twitch{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-12deg)}94%{transform:rotate(5deg)}}
+@keyframes l-float{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-70px) scale(1.1);opacity:0}}
+@keyframes l-wiggle{50%{transform:rotate(-2deg) scale(1.02,.98)}}
+@keyframes l-wave{from{transform:rotate(0)}to{transform:rotate(-70deg) translateY(-20px)}}
+@keyframes l-sleep{50%{transform:scale(1.03,.97)}}
+@keyframes l-zz{0%{opacity:0;transform:translate(0,0) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translate(26px,-50px) scale(1.2)}}
+@keyframes l-stretch{30%{transform:scale(1.18,.82)}60%{transform:scale(.9,1.12)}100%{transform:none}}
+@keyframes l-jump{0%{transform:scale(1.12,.88)}40%{transform:translateY(-70px) scale(.95,1.06)}70%{transform:scale(1.08,.92)}100%{transform:none}}
+@keyframes l-conf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(320deg)}}
+@keyframes l-poof{to{transform:scale(0) rotate(50deg);opacity:0}}
+@keyframes l-back{from{transform:translateY(-160px) scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes l-spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
+@keyframes l-dot{50%{transform:translateY(-5px)}}
+@keyframes l-walk{50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes l-shake{25%{transform:translateX(-9px) rotate(-4deg)}75%{transform:translateX(9px) rotate(4deg)}}
+@keyframes l-tear{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(30px);opacity:0}}
+@keyframes l-coinfall{0%{transform:translateY(-160px)}70%{transform:translateY(0)}85%{transform:translateY(-10px)}100%{transform:none}}
+@media (max-width:767px){.lupa{width:72px;right:10px;bottom:10px}.lupa.lupa-left{right:calc(100% - 82px)}.lupa-bubble{max-width:180px}}

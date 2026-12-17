@@ -62,8 +62,9 @@ export async function Flash({ params }: { params: Record<string, string | string
   const undo = message?.kind === "notice" ? message.undo : null;
   return (
     <>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <div data-flash="error"><Notice tone="danger">{error}</Notice></div>}
       {notice && (
+        <div data-flash="ok">
         <Notice tone="ok">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span>{notice}</span>
@@ -75,6 +76,7 @@ export async function Flash({ params }: { params: Record<string, string | string
             )}
           </span>
         </Notice>
+        </div>
       )}
     </>
   );

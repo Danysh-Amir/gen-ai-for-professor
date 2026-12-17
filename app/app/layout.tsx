@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Lupa } from "@/components/lupa";
 import { Suspense } from "react";
 import { signOut } from "@/app/auth-actions";
 import { Nav } from "@/components/nav";
@@ -95,6 +96,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10"><div className="mx-auto max-w-5xl">{children}</div></main>
+      <Lupa />
     </div>
   );
 }
