@@ -10,6 +10,7 @@ import { Sub } from "@/components/landing/sub";
 import { HeroHeadline } from "@/components/landing/hero-headline";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
+import { Lupa } from "@/components/lupa";
 import { Sorter } from "@/components/landing/sorter";
 import { SiteFooter, Wordmark } from "@/components/site";
 import { PLANS, priceLabel } from "@/lib/plans";
@@ -70,7 +71,8 @@ export default function Home() {
               <FxLink href="/pricing" variant="quiet">See plans</FxLink>
             </div>
           </div>
-          <div className="hero-rise mt-20" style={{ animationDelay: "750ms" }}>
+          <div className="hero-rise relative mt-20" style={{ animationDelay: "750ms" }}>
+            <Lupa mode="landing" />
             <OrderRail />
           </div>
         </section>
