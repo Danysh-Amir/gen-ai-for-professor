@@ -43,7 +43,6 @@ const scatter = (i: number) => ({
 const NEW_TOOLS: [string, string, string][] = [
   ["Ask ReturnSignal", "“Which courier loses me most in Karachi?”", "Ask in plain words. The AI turns the question into a query on your own data, runs it and answers with the number, a chart and the rows behind it."],
   ["What if", "See the profit before you switch couriers.", "Try a different courier per city, a prepaid discount, new prices or dropping a vendor, and watch monthly profit move before you change anything."],
-  ["WhatsApp confirmation", "“Order confirm karne ke liye 1 reply karein.”", "Risky cash-on-delivery buyers get a WhatsApp message before dispatch. Their reply lands on your COD page: ship it, or save the trip."],
   ["Connections and API", "Shopify, WooCommerce, Leopards, PostEx.", "Orders and parcel status sync without exporting files, and your own API key pulls findings into any spreadsheet or tool."],
 ];
 
@@ -161,8 +160,8 @@ export default function Home() {
 
         <section data-scene="navy" className="pb-28">
           <div className="mx-auto max-w-6xl px-5">
-            <Heading text="Ask, try, confirm. Before the parcel leaves." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
-            <GlideGroup over className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Heading text="Ask your data. Try a change before you make it." className="font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.05] tracking-[-0.035em]" />
+            <GlideGroup over className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-3">
               {NEW_TOOLS.map(([title, line, body], i) => (
                 <article key={title} data-reveal data-glide tabIndex={0} style={d(i * 100)} className="tile panel p-7 text-ink outline-none">
                   <h3 className="text-sm text-muted">{title}</h3>

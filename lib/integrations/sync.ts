@@ -28,7 +28,6 @@ async function stage(supabase: SupabaseClient, provider: ProviderId, kind: "orde
 }
 
 export async function syncConnection(supabase: SupabaseClient, provider: ProviderId): Promise<SyncResult> {
-  if (provider === "whatsapp") return { message: "WhatsApp has nothing to pull. Send order confirmations from the Cash on delivery page; replies arrive by themselves.", uploads: [] };
   const { data: conn } = await supabase.from("connections").select("provider, shop_domain, last_sync_at").eq("provider", provider).maybeSingle();
   if (!conn) throw new Error("Connect the account first.");
   const { data: secret, error } = await supabase.rpc("connection_secret", { p_provider: provider });
