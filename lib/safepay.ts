@@ -72,7 +72,9 @@ export async function startCheckout(opts: { minor: number; currency: string; ord
 export async function isPaid(tracker: string) {
   const r = await call(`/reporter/api/v1/payments/${encodeURIComponent(tracker)}`);
   const t = r?.data?.tracker ?? r?.data;
-  return t?.state === "TRACKER_ENDED";
+  const paid = t?.state === "TRACKER_ENDED";
+  if (!paid) console.log("safepay state", tracker, t?.state ?? JSON.stringify(r).slice(0, 300));
+  return paid;
 }
 
 export const TRACKER = /^track_[0-9a-f-]{36}$/;
@@ -83,4 +85,27 @@ export async function confirm(tracker: string, paid: boolean) {
   const { data, error } = await anon.rpc("payment_confirm", { p_tracker: tracker, p_key: process.env.SAFEPAY_CONFIRM_KEY ?? "", p_paid: paid });
   if (error) throw new Error(error.message);
   return data as { ok: boolean; plan?: string; already?: boolean; reason?: string };
+}
+
+/**
+ * Safepay doesn't always send the customer back (they may close the tab on its success page), and the webhook is
+ * optional. So the plan page asks Safepay about this customer's unconfirmed payments from the last two days.
+ * Returns the plans that were confirmed now.
+ */
+export async function reconcile(supabase: { from: (t: string) => any }, userId: string): Promise<string[]> {
+  if (!safepayConfigured()) return [];
+  const since = new Date(Date.now() - 2 * 864e5).toISOString();
+  const { data } = await supabase.from("payments").select("tracker, plan").eq("user_id", userId).eq("status", "created").gte("created_at", since).order("created_at", { ascending: false }).limit(5);
+  const confirmed: string[] = [];
+  for (const p of (data ?? []) as { tracker: string; plan: string }[]) {
+    try {
+      if (await isPaid(p.tracker)) {
+        const r = await confirm(p.tracker, true);
+        if (r.ok && !r.already) confirmed.push(p.plan);
+      }
+    } catch (e) {
+      console.error("safepay reconcile", p.tracker, e);
+    }
+  }
+  return confirmed;
 }

@@ -8,12 +8,17 @@ import { Badge, Flash, Notice, PageHeader, Panel } from "@/components/ui";
 import { CURRENCIES, day, MARKETS, num, REPORT_LANGUAGES } from "@/lib/format";
 import { allows, CALENDLY_URL, checkoutHref, featurePlanName, PLANS, priceLabel } from "@/lib/plans";
 import { requireUser, type Usage } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { reconcile } from "@/lib/safepay";
 
 type Rules = { min_records: number; sku_share_pct: number; vendor_rate_pct: number; vendor_min_price: number };
 const DEFAULT_RULES: Rules = { min_records: 4, sku_share_pct: 40, vendor_rate_pct: 20, vendor_min_price: 50 };
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, profile } = await requireUser();
+  const confirmedNow = await reconcile(supabase, profile.id);
+  if (confirmedNow.length) redirect(`/app/settings?paid=${confirmedNow[0]}`);
+  const { data: pendingPay } = await supabase.from("payments").select("plan, amount_minor, currency, created_at").eq("user_id", profile.id).eq("status", "created").gte("created_at", new Date(Date.now() - 2 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(1);
   const [{ data, error }, { data: saved }] = await Promise.all([
     supabase.rpc("usage_summary"),
     supabase.from("rule_settings").select("min_records, sku_share_pct, vendor_rate_pct, vendor_min_price").eq("user_id", profile.id).maybeSingle(),
@@ -28,6 +33,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <PageHeader title="Plan and settings" description={profile.email} />
       <SubTabs tabs={SECTION_TABS.settings} />
       <Flash params={await searchParams} />
+      {(await searchParams).paid && <Notice tone="ok">Payment received through Safepay. You are now on {PLANS.find((p) => p.id === (profile.plan))?.name ?? "your new plan"} for the next month.</Notice>}
+      {!(await searchParams).paid && pendingPay?.[0] && <Notice tone="info">A Safepay payment for {PLANS.find((p) => p.id === pendingPay[0].plan)?.name ?? pendingPay[0].plan} ({pendingPay[0].currency} {num(Number(pendingPay[0].amount_minor) / 100)}) hasn&apos;t been confirmed by Safepay yet. If you paid, <Link href="/app/settings" className="underline">check again</Link> in a moment; if you left the payment page, nothing was charged.</Notice>}
       <Panel title="This month">
         <p className="text-sm">{num(usage.used)} of {num(usage.limit)} records used on {usage.label}. Resets {day(usage.resets)}. Your first sample file does not count.</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line-strong"><div className={`h-full rounded-full ${usage.used >= usage.limit ? "bg-danger" : "bg-accent"}`} style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} /></div>
