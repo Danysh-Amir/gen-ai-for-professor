@@ -1,0 +1,311 @@
+{
+  "name": "G05 RS 7 Ask",
+  "nodes": [
+    {
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Nryl5IkwvsPez0Qm",
+          "name": "RS Webhook Auth"
+        }
+      },
+      "name": "Question asked",
+      "id": "8d15f2ac-d442-4ca0-bbe2-82881fdc8143",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "returnsignal-ask",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "b80d21ca-0106-4d7e-b1e8-937ee971c439"
+    },
+    {
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "credentials": {
+        "postgres": {
+          "id": "ImusaJLsNpgzymQP",
+          "name": "RS Postgres"
+        }
+      },
+      "name": "Start question",
+      "id": "e8b72be1-371f-40d3-b23c-31217ee0e4d2",
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select r from engine.ask_start($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ execution_id: $execution.id, user_id: $json.body.user_id, ask_id: $json.body.ask_id }) ] }}"
+        }
+      }
+    },
+    {
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "name": "Caller owns question",
+      "id": "e876741f-ca51-4928-b6e1-d5630cb3c5fc",
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2608edd-c1ad-4cb3-b818-8e5ab91d536a",
+              "leftValue": "={{ !!$json.r }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "deepSeekApi": {
+          "id": "bjOEXMsjQgIkcewt",
+          "name": "RS DeepSeek"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "name": "Plan the query",
+      "id": "013ff725-d0fd-49bd-8060-55747e2f5ac9",
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "deepSeekApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.r.model, temperature: 0, thinking: { type: \"disabled\" }, response_format: { type: \"json_object\" }, max_tokens: 1200, messages: [ { role: \"system\", content: $json.r.prompt }, { role: \"user\", content: JSON.stringify($json.r.input) } ] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "credentials": {
+        "postgres": {
+          "id": "ImusaJLsNpgzymQP",
+          "name": "RS Postgres"
+        }
+      },
+      "name": "Run the plan on their data",
+      "id": "4542df58-c3c9-4d46-b7a3-4af16e409614",
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select r from engine.ask_run($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ execution_id: $execution.id, version: $(\"Start question\").first().json.r.version, response: $json }) ] }}"
+        }
+      }
+    },
+    {
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "name": "Plan ran",
+      "id": "78c0e637-09fc-414d-9754-3494bc492c30",
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fc7ceef9-fff4-438f-a5df-590027004d74",
+              "leftValue": "={{ !!$json.r }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "deepSeekApi": {
+          "id": "bjOEXMsjQgIkcewt",
+          "name": "RS DeepSeek"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "name": "Write the answer",
+      "id": "3c206e4b-e177-4214-9e1e-66d4bddea132",
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "deepSeekApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.r.model, temperature: 0, thinking: { type: \"disabled\" }, response_format: { type: \"json_object\" }, max_tokens: 1200, messages: [ { role: \"system\", content: $json.r.prompt }, { role: \"user\", content: JSON.stringify($json.r.input) } ] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "credentials": {
+        "postgres": {
+          "id": "ImusaJLsNpgzymQP",
+          "name": "RS Postgres"
+        }
+      },
+      "name": "Save answer",
+      "id": "99fc024f-1703-494d-b243-642f9dfe4fd9",
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select engine.ask_save($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ execution_id: $execution.id, version: $(\"Run the plan on their data\").first().json.r.version, response: $json }) ] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Question asked": {
+      "main": [
+        [
+          {
+            "node": "Start question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start question": {
+      "main": [
+        [
+          {
+            "node": "Caller owns question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caller owns question": {
+      "main": [
+        [
+          {
+            "node": "Plan the query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the query": {
+      "main": [
+        [
+          {
+            "node": "Run the plan on their data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the plan on their data": {
+      "main": [
+        [
+          {
+            "node": "Plan ran",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan ran": {
+      "main": [
+        [
+          {
+            "node": "Write the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the answer": {
+      "main": [
+        [
+          {
+            "node": "Save answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "gMXmhObRs8Ge0DHp"
+  }
+}

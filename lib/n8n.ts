@@ -8,6 +8,7 @@ const PATHS = {
   analyze: "returnsignal-analyze",
   investigate: "returnsignal-investigate",
   digest: "returnsignal-digest",
+  ask: "returnsignal-ask",
 } as const;
 
 export class EngineError extends Error {}
