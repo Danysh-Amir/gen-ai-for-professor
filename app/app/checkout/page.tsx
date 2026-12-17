@@ -6,8 +6,10 @@ import { Flash, PageHeader, Panel } from "@/components/ui";
 import { num } from "@/lib/format";
 import { CALENDLY_URL, planById } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
+import { chargeFor, safepayConfigured, safepayEnv } from "@/lib/safepay";
+import { payWithCard } from "./actions";
 
-// Checkout. Starter and Growth start straight away and are paid by invoice; Pro is requested and approved by us.
+// Checkout. Starter and Growth are paid by card through Safepay (when set up) or by invoice; Pro is requested and approved by us.
 export default async function Checkout({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
   const { supabase, profile } = await requireUser();
@@ -17,6 +19,8 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
     ? await supabase.from("plan_requests").select("note, created_at").eq("user_id", profile.id).eq("status", "pending").maybeSingle()
     : { data: null };
   const current = planById(profile.plan);
+  const card = !plan.byRequest && safepayConfigured();
+  const charge = chargeFor(plan.price);
 
   return (
     <>
@@ -59,7 +63,24 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
                 )}
               </Panel>
             ) : (
-              <Panel title="How you pay">
+              <>
+              {card && (
+                <Panel title="Pay by card">
+                  {params.cancelled && <p className="mb-3 rounded-lg border border-line px-3 py-2 text-sm">You left the payment page. Nothing was charged and your plan hasn&apos;t changed.</p>}
+                  <p className="mb-3 text-sm text-muted">
+                    Pay {charge.currency === "USD" ? `$${charge.units}` : `${charge.currency} ${num(charge.units)}`} for one month on Safepay&apos;s secure page (card, or bank account and wallets where Safepay offers them).
+                    Your plan switches as soon as Safepay confirms the payment. We never see your card details.
+                  </p>
+                  {safepayEnv === "sandbox" && <p className="mb-3 rounded-lg border border-warn/40 px-3 py-2 text-xs text-muted">Test mode: Safepay&apos;s sandbox is connected, so use a Safepay test card. No real money moves.</p>}
+                  <form action={payWithCard} className="grid gap-3">
+                    <input type="hidden" name="plan" value={plan.id} />
+                    <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agree" value="yes" required className="mt-1" />I agree to the <Link href="/terms" className="link" target="_blank">terms</Link>. This pays for one month; nothing renews by itself.</label>
+                    <SubmitButton pending="Opening Safepay…">Pay with Safepay</SubmitButton>
+                  </form>
+                </Panel>
+              )}
+              <div className={card ? "mt-5" : ""}>
+              <Panel title={card ? "Or pay by invoice" : "How you pay"}>
                 <p className="mb-3 text-sm text-muted">
                   Your account moves to {plan.name} straight away. We email an invoice for ${plan.price} to {profile.email} within one working day; pay it by card or bank transfer within 14 days.
                 </p>
@@ -71,6 +92,8 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
                 </form>
                 <p className="mt-3 text-xs text-muted">Cancel before paying and you are not charged. You can move down or back to Trial any time from Plan and settings.</p>
               </Panel>
+              </div>
+              </>
             )}
           </div>
         </div>

@@ -21,3 +21,24 @@ security-definer functions that check `auth.uid()` read or change it. Disconnect
 Until step 4 is done, Shopify shows "Setting up" on the Connections page.
 
 Optional: `LEOPARDS_API_BASE` (for example Leopards' staging API) and `POSTEX_API_BASE` override the courier endpoints.
+
+# Card payments (Safepay)
+
+Starter and Growth can be paid for one month at a time on Safepay's hosted checkout (`/app/checkout`). The invoice option stays.
+
+1. Customer ticks the terms and presses "Pay with Safepay". The server creates a Safepay payment session and a checkout token,
+   records the payment as `created` (`payment_start`), and sends the customer to Safepay's page.
+2. Safepay sends them back to `/api/safepay/return?tracker=…`. The server asks Safepay for that payment's state and only if it
+   is `TRACKER_ENDED` calls `payment_confirm`, which marks it paid, switches the plan and records a `safepay` plan event.
+3. `/api/safepay/webhook` does the same if the customer closes the tab before returning. The webhook body is only used to find the
+   tracker; payment status always comes from Safepay's API, so a forged notification changes nothing.
+
+`payment_confirm` needs a key that lives only in Vault (`safepay_confirm_key`, created by migration 0025) and in the website's
+environment, so a customer can't mark their own payment as paid. Paying twice for the same tracker changes nothing.
+
+Environment variables (Vercel): `SAFEPAY_ENV` (`sandbox` or `production`), `SAFEPAY_API_KEY`, `SAFEPAY_SECRET_KEY`,
+`SAFEPAY_CONFIRM_KEY` (copy it from Supabase: `select decrypted_secret from vault.decrypted_secrets where name = 'safepay_confirm_key';`).
+Optional: `SAFEPAY_CURRENCY` (default `PKR`) and `SAFEPAY_USD_RATE` (default 280; Starter = Rs 8,120, Growth = Rs 13,720).
+Webhook URL for the Safepay dashboard: `https://<site>/api/safepay/webhook`.
+
+Not built: automatic monthly renewal (Safepay Subscriptions) and refunds from inside the app.
