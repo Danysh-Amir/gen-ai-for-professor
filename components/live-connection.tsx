@@ -27,7 +27,7 @@ export function LiveConnection({ provider, state, available, actions }: { provid
           <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${state.status === "error" ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"}`}>
             {state.status === "error" ? "Needs attention" : state.status === "syncing" ? "Syncing" : "Connected"}
           </span>
-          <form action={actions.sync}><input type="hidden" name="provider" value={provider.id} /><Submit label="Sync now" busy="Syncing…" quiet /></form>
+          {provider.kind !== "channel" && <form action={actions.sync}><input type="hidden" name="provider" value={provider.id} /><Submit label="Sync now" busy="Syncing…" quiet /></form>}
           {confirmOff
             ? <form action={actions.disconnect}><input type="hidden" name="provider" value={provider.id} /><Submit label="Confirm disconnect" busy="Removing…" danger /></form>
             : <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => setConfirmOff(true)}>Disconnect</button>}
@@ -52,7 +52,7 @@ export function LiveConnection({ provider, state, available, actions }: { provid
           <input type="hidden" name="provider" value={provider.id} />
           <div>
             <h2 className="font-display text-lg font-semibold">Connect {provider.name}</h2>
-            <p className="mt-1 text-sm text-muted">ReturnSignal will read {provider.syncs}. Read-only: we can&apos;t change, book or pay anything.</p>
+            <p className="mt-1 text-sm text-muted">{provider.kind === "channel" ? <>ReturnSignal will send {provider.syncs}. Only when you press send; nothing goes out by itself.</> : <>ReturnSignal will read {provider.syncs}. Read-only: we can&apos;t change, book or pay anything.</>}</p>
           </div>
           {provider.where && (
             <ol className="grid gap-1.5 rounded-lg bg-raised px-4 py-3 text-sm">
@@ -62,8 +62,9 @@ export function LiveConnection({ provider, state, available, actions }: { provid
           {provider.fields.map((f, i) => (
             <label key={f.name} className="block">
               <span className="label">{f.label}</span>
-              <input name={f.name} className="field" type={f.type === "password" ? "password" : "text"} placeholder={f.placeholder} required autoFocus={i === 0}
+              <input name={f.name} className="field" type={f.type === "password" ? "password" : "text"} placeholder={f.placeholder} required={!f.optional} autoFocus={i === 0}
                 autoComplete={f.type === "password" ? "new-password" : "off"} spellCheck={false} data-1p-ignore="" data-lpignore="true" data-bwignore="" />
+              {f.hint && <span className="mt-1 block text-xs text-muted">{f.hint}</span>}
             </label>
           ))}
           <p className="text-xs text-muted">

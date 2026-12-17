@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/session";
 import { connectCourier, disconnect, startStoreSignIn, syncNow } from "./actions";
 
 // Names on this page that link for real; the rest open the preview dialog.
-const LIVE: Record<string, ProviderId> = { Shopify: "shopify", WooCommerce: "woocommerce", Leopards: "leopards", PostEx: "postex" };
+const LIVE: Record<string, ProviderId> = { Shopify: "shopify", WooCommerce: "woocommerce", Leopards: "leopards", PostEx: "postex", "WhatsApp Business": "whatsapp" };
 const RETURN_MESSAGES: Record<string, { text: string; error?: boolean }> = {
   "connected=shopify": { text: "Shopify is connected. Press Sync now to bring in the last 60 days of orders and refunds." },
   "connected=woocommerce": { text: "WooCommerce approved access. If the store doesn't show as connected below, refresh the page in a few seconds." },
@@ -34,8 +34,8 @@ const GROUPS = [
     items: ["TCS", "Leopards", "PostEx", "M&P", "Trax", "Call Courier", "BlueEx", "Daewoo FastEx", "Pakistan Post"],
   },
   {
-    title: "Support desk",
-    body: "The customer's own words about why something came back.",
+    title: "Support desk and messaging",
+    body: "Talk to buyers where they are: confirm cash-on-delivery orders on WhatsApp before you ship.",
     items: ["Zendesk", "Freshdesk", "Gorgias", "WhatsApp Business"],
   },
 ];
@@ -49,7 +49,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
   const actions = { start: startStoreSignIn, courier: connectCourier, sync: syncNow, disconnect };
   return (
     <>
-      <PageHeader title="Connections" description="Connect Shopify, WooCommerce, Leopards or PostEx to sync without exporting files. CSV and Excel uploads work on every plan; the other connections are in preview." />
+      <PageHeader title="Connections" description="Connect Shopify, WooCommerce, Leopards, PostEx or WhatsApp to work without exporting files. CSV and Excel uploads work on every plan; the other connections are in preview." />
       {back && <p role="status" className={`rounded-lg px-4 py-3 text-sm ${back.error ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"}`}>{back.text}</p>}
       <Flash params={params} />
       <SubTabs tabs={SECTION_TABS.uploads} />

@@ -7,6 +7,7 @@ import { flash } from "@/lib/flash";
 import { requireUser } from "@/lib/session";
 import { PROVIDERS, isProvider } from "@/lib/integrations/catalogue";
 import { checkLeopards, checkPostex } from "@/lib/integrations/couriers";
+import { checkWhatsapp } from "@/lib/integrations/whatsapp";
 import * as shopify from "@/lib/integrations/shopify";
 import * as woo from "@/lib/integrations/woocommerce";
 import { syncConnection } from "@/lib/integrations/sync";
@@ -47,11 +48,12 @@ export async function startStoreSignIn(form: FormData) {
 export async function connectCourier(form: FormData) {
   const { supabase } = await requireUser();
   const provider = String(form.get("provider"));
-  if (provider !== "leopards" && provider !== "postex") return go("That courier is not available yet.");
+  if (provider !== "leopards" && provider !== "postex" && provider !== "whatsapp") return go("That connection is not available yet.");
   const p = PROVIDERS[provider];
   const secret: Record<string, string> = {};
   for (const f of p.fields) {
     const v = String(form.get(f.name) ?? "").trim();
+    if (f.optional && !v) continue;
     if (!v || v.length > 500) return go(`Enter the ${f.label.toLowerCase()} from your ${p.name} account.`);
     secret[f.name] = v;
   }
@@ -59,14 +61,17 @@ export async function connectCourier(form: FormData) {
   try {
     detail = provider === "leopards"
       ? await checkLeopards({ api_key: secret.api_key, api_password: secret.api_password })
-      : await checkPostex({ token: secret.token });
+      : provider === "postex" ? await checkPostex({ token: secret.token })
+      : await checkWhatsapp({ phone_number_id: secret.phone_number_id, access_token: secret.access_token });
   } catch (e) {
     return go(e instanceof Error ? e.message : `${p.name} did not accept these details.`);
   }
-  const { error } = await supabase.rpc("connection_save", { p_provider: provider, p_label: `${p.name} account`, p_shop: null, p_secret: secret });
+  const { error } = await supabase.rpc("connection_save", { p_provider: provider, p_label: provider === "whatsapp" ? detail : `${p.name} account`, p_shop: provider === "whatsapp" ? secret.phone_number_id : null, p_secret: secret });
   if (error) return go("The connection could not be saved. Try again.");
   revalidatePath(PAGE);
-  return go(`${p.name} is connected (${detail}). Parcel status syncs from your store's tracking numbers.`, "notice");
+  return go(provider === "whatsapp"
+    ? `WhatsApp is connected (${detail}). Send confirmations from the Cash on delivery page.`
+    : `${p.name} is connected (${detail}). Parcel status syncs from your store's tracking numbers.`, "notice");
 }
 
 export async function syncNow(form: FormData) {
