@@ -76,11 +76,23 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
   const look = useRef<Pt | null>(null);
   const drag = useRef<{ dx: number; dy: number; moved: boolean; sx: number; sy: number } | null>(null);
   const reduce = useRef(false);
+  const menuOpen = useRef(false);
 
   const turn = (f: "left" | "right") => { faceRef.current = f; setFace(f); };
   const bounds = () => { const w = catW(); return { minX: 8, maxX: window.innerWidth - w - 8, minY: 70, maxY: window.innerHeight - w - 6, w }; };
   const clamp = (p: Pt): Pt => { const b = bounds(); return { x: Math.max(b.minX, Math.min(b.maxX, p.x)), y: Math.max(b.minY, Math.min(b.maxY, p.y)) }; };
   const place = useCallback((p: Pt, ms = 0) => { posRef.current = p; setMoveMs(ms); setPos(p); }, []);
+
+  /** Stop whatever she is doing and stand still where she is. */
+  const halt = () => {
+    ++run.current;
+    busy.current = false;
+    look.current = null;
+    setBall(null); setFly(null); setFish(null);
+    const el = svgRef.current?.parentElement;
+    if (el) { const r = el.getBoundingClientRect(); place({ x: r.left, y: r.top }); }
+    setPose("idle");
+  };
 
   const walkTo = useCallback(async (to: Pt, token: number) => {
     const t = clamp(to);
@@ -215,7 +227,7 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
   useEffect(() => {
     if (hidden || !ready || reduce.current) return;
     const pick = () => {
-      if (busy.current || document.hidden || drag.current) return;
+      if (busy.current || document.hidden || drag.current || menuOpen.current) return;
       if (Date.now() - lastInput.current > 60000) { doThing("nap"); return; }
       const r = Math.random();
       doThing(r < 0.28 ? "wander" : r < 0.4 ? "explore" : r < 0.52 ? "groom" : r < 0.63 ? "play" : r < 0.72 ? "butterfly" : r < 0.8 ? "yawn" : r < 0.88 ? "scratch" : "wag");
@@ -226,6 +238,18 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
   }, [hidden, ready, doThing]);
 
   useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      const el = svgRef.current?.parentElement;
+      if (el && !el.contains(e.target as Node)) { menuOpen.current = false; setMenu(false); }
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { menuOpen.current = false; setMenu(false); } };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [menu]);
+
+  useEffect(() => {
     const on = (e: Event) => react((e as CustomEvent<Pose>).detail);
     window.addEventListener("lupa", on);
     return () => window.removeEventListener("lupa", on);
@@ -233,7 +257,7 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
 
   // After each page change: read what the last action did, maybe share a tip
   useEffect(() => {
-    setBubble(null); setMenu(false);
+    setBubble(null); setMenu(false); menuOpen.current = false;
     const id = setTimeout(() => {
       if (mode === "app") {
         const err = document.querySelector('[data-flash="error"]');
@@ -327,7 +351,8 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
       void start((t) => hold("land", 500, t));
     } else {
       setBubble(null);
-      setMenu((m) => !m);
+      if (menuOpen.current) { menuOpen.current = false; setMenu(false); }
+      else { halt(); menuOpen.current = true; setMenu(true); setPose("tilt"); }
     }
   };
 
@@ -340,7 +365,9 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
 
   const fill = COATS[coat];
   const tr = (p: Pt, ms: number) => ({ transform: `translate3d(${p.x}px, ${p.y}px, 0)`, transition: ms ? `transform ${ms}ms linear` : "none" });
-  const menuDo = (f: () => void) => () => { setMenu(false); lastInput.current = Date.now(); f(); };
+  const menuDo = (f: () => void) => () => { menuOpen.current = false; setMenu(false); lastInput.current = Date.now(); f(); };
+  // Keep the menu and speech bubble on screen when she sits near an edge.
+  const side = typeof window === "undefined" ? "mid" : pos.x < 160 ? "left" : pos.x > window.innerWidth - 260 ? "right" : "mid";
 
   return (
     <>
@@ -361,7 +388,7 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
       )}
       <div className={`lupa ${face === "left" ? "lupa-face-left" : ""} ${pose === "held" ? "lupa-held" : ""}`} style={tr(pos, moveMs)}>
         {menu && (
-          <div className="lupa-menu" role="menu">
+          <div className={`lupa-menu lupa-at-${side}`} role="menu">
             <button type="button" role="menuitem" onClick={menuDo(() => react("pet"))}>Pet</button>
             <button type="button" role="menuitem" onClick={menuDo(treat)}>Treat</button>
             <button type="button" role="menuitem" onClick={menuDo(() => doThing("play"))}>Yarn</button>
@@ -370,10 +397,13 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
             <button type="button" role="menuitem" onClick={menuDo(() => { ++run.current; busy.current = false; store.set(HIDE_KEY, "1"); setHidden(true); })}>Hide</button>
           </div>
         )}
-        {!menu && bubble && <div className="lupa-bubble" role="status" onClick={() => setBubble(null)}>{bubble}</div>}
+        {!menu && bubble && <div className={`lupa-bubble lupa-at-${side}`} role="status" onClick={() => setBubble(null)}>{bubble}</div>}
         <svg ref={svgRef} viewBox="0 0 250 260" className={pose} role="button" aria-label="Lupa the kitten. Click for things to do with her, or drag her." tabIndex={0}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMenu((m) => !m); } if (e.key === "Escape") setMenu(false); }}>
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (menuOpen.current) { menuOpen.current = false; setMenu(false); } else { halt(); menuOpen.current = true; setMenu(true); } }
+            if (e.key === "Escape") { menuOpen.current = false; setMenu(false); }
+          }}>
           <g className="l-think"><ellipse cx="200" cy="34" rx="38" ry="24" fill="var(--color-raised)" stroke="var(--color-line-strong)" strokeWidth="2" /><circle cx="172" cy="66" r="7" fill="var(--color-raised)" stroke="var(--color-line-strong)" strokeWidth="2" /><circle className="l-td" cx="186" cy="34" r="4.5" fill="#8b8df9" /><circle className="l-td" cx="200" cy="34" r="4.5" fill="#8b8df9" /><circle className="l-td" cx="214" cy="34" r="4.5" fill="#8b8df9" /></g>
           <g className="l-zz"><text className="l-z" x="190" y="70" fontSize="18" fontWeight="600" fill="#8b8df9">z</text><text className="l-z" x="196" y="64" fontSize="22" fontWeight="600" fill="#8b8df9">z</text><text className="l-z" x="202" y="58" fontSize="26" fontWeight="600" fill="#8b8df9">Z</text></g>
           <g className="l-hearts"><path className="l-h" d="M60 70 c-6-8 -18-2 -12 6 l12 12 l12-12 c6-8 -6-14 -12-6z" fill="#f0607e" /><path className="l-h" d="M190 64 c-5-7 -15-2 -10 5 l10 10 l10-10 c5-7 -5-12 -10-5z" fill="#f7a8c8" /><path className="l-h" d="M125 34 c-5-7 -15-2 -10 5 l10 10 l10-10 c5-7 -5-12 -10-5z" fill="#f0607e" /></g>

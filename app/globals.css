@@ -413,6 +413,10 @@ p { text-wrap: pretty; }
 .lupa svg,.lupa button,.lupa-bubble{pointer-events:auto}
 .lupa svg{width:100%;height:auto;overflow:visible;cursor:grab;display:block;touch-action:none;user-select:none}
 .lupa.lupa-held svg{cursor:grabbing}
+.lupa svg:focus{outline:none}
+.lupa svg:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;border-radius:40%}
+.lupa .lupa-at-left{left:0;transform:none}
+.lupa .lupa-at-right{left:auto;right:0;transform:none}
 .lupa .l-flip{transform-origin:125px 130px;transition:transform .25s}
 .lupa.lupa-face-left .l-flip{transform:scaleX(-1)}
 .lupa-bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;width:max-content;max-width:220px;border:1px solid var(--color-line-strong);background:var(--color-raised);color:var(--color-ink);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:lupa-pop .25s ease-out}
