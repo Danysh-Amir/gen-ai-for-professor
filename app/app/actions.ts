@@ -212,8 +212,9 @@ export async function useSample(form: FormData) {
 export async function rereadFile(form: FormData) {
   const session = await requireUser();
   const id = String(form.get("upload_id"));
-  const { data: row } = await session.supabase.from("uploads").select("role").eq("id", id).eq("user_id", session.profile.id).maybeSingle();
+  const { data: row } = await session.supabase.from("uploads").select("role, file_path").eq("id", id).eq("user_id", session.profile.id).maybeSingle();
   if (row?.role === "combined") return go(`/app/uploads/${id}`, "A combined file is rebuilt from its parts. Upload the files again to start over.");
+  if (row?.file_path?.startsWith("connection://")) return go(`/app/uploads/${id}`, "This came from a connected account, so there is no file to read again. Run a new sync from Connections instead.");
   await session.supabase.rpc("reset_upload_checks", { p_upload: id });
   await startIntake(session, id);
   return go(`/app/uploads/${id}`);
@@ -503,8 +504,10 @@ export async function deleteUpload(form: FormData) {
   const { data: upload } = await supabase.from("uploads").select("id, file_path, status").eq("id", id).eq("user_id", profile.id).maybeSingle();
   if (!upload) return go("/app/uploads", "That file was not found.");
   if (upload.status === "mapping" || upload.status === "analyzing") return go(`/app/uploads/${id}`, "This file is still being read. Delete it once it has finished.");
-  const removed = await supabase.storage.from("uploads").remove([upload.file_path]);
-  if (removed.error) return go(`/app/uploads/${id}`, "The stored file could not be deleted. Please try again.");
+  if (!upload.file_path.startsWith("connection://")) {
+    const removed = await supabase.storage.from("uploads").remove([upload.file_path]);
+    if (removed.error) return go(`/app/uploads/${id}`, "The stored file could not be deleted. Please try again.");
+  }
   const { error } = await supabase.rpc("delete_upload", { p_id: id });
   if (error) return go(`/app/uploads/${id}`, "The file's records could not be deleted. Please try again.");
   revalidatePath("/app", "layout");
