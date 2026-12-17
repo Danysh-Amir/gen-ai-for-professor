@@ -342,7 +342,7 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
     if (!ready || hidden) return;
     let raf = 0, last = performance.now(), lastPlace = "";
     const tick = (now: number) => {
-      const dt = Math.min(50, now - last); last = now;
+      const dt = Math.min(250, now - last); last = now;
       const m = motion.current;
       let p: Pt;
       if (m.k === "free") p = m.p;
