@@ -1,9 +1,9 @@
 // Which connections are live, and what each one needs. Shared by the page and the server code.
 
-export type ProviderId = "shopify" | "woocommerce" | "leopards" | "postex";
-export type Field = { name: string; label: string; type?: "text" | "password" | "url"; placeholder?: string; hint?: string };
+export type ProviderId = "shopify" | "woocommerce" | "leopards" | "postex" | "whatsapp";
+export type Field = { name: string; label: string; type?: "text" | "password" | "url"; placeholder?: string; hint?: string; optional?: boolean };
 export type Provider = {
-  id: ProviderId; name: string; kind: "store" | "courier"; how: "signin" | "keys";
+  id: ProviderId; name: string; kind: "store" | "courier" | "channel"; how: "signin" | "keys";
   syncs: string; fields: Field[]; where?: string[]; docs?: string;
 };
 
@@ -32,6 +32,20 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     syncs: "delivery status of your parcels: delivered, refused or returned",
     fields: [{ name: "token", label: "API token", type: "password" }],
     where: ["Sign in to your PostEx merchant dashboard.", "Open the Settings menu, then Developer Guide.", "Copy the API token."],
+  },
+  whatsapp: {
+    id: "whatsapp", name: "WhatsApp", kind: "channel", how: "keys",
+    syncs: "order confirmations: buyers of risky cash-on-delivery orders reply 1 to confirm or 2 to cancel, before you ship",
+    fields: [
+      { name: "phone_number_id", label: "Phone number ID", type: "text", placeholder: "e.g. 109876543210987" },
+      { name: "access_token", label: "Access token", type: "password" },
+      { name: "template", label: "Message template name", type: "text", placeholder: "hello_world", optional: true, hint: "Leave empty to use Meta's test template. For real buyers, create a template with 3 variables: shop, order, amount." },
+    ],
+    where: [
+      "Create a free app at developers.facebook.com and add the WhatsApp product.",
+      "Under WhatsApp > API Setup, copy the Phone number ID and generate an access token.",
+      "Under WhatsApp > Configuration, set the webhook URL to this site's /api/whatsapp/webhook and subscribe to messages.",
+    ],
   },
 };
 
