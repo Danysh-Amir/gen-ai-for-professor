@@ -226,7 +226,7 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
     hop: async (t) => {
       const me = cur.current;
       const list = surfaces().filter((s) => s.el !== anchor.current.el);
-      const s = Math.random() < 0.12 ? null : nearest(list, me, 4);
+      const s = nearest(list, me, 4);
       const w = catW();
       const target: Anchor = s
         ? { el: s.el, rel: clamp(me.x - s.left + rand(-80, 80), 0, s.right - s.left - w) }
