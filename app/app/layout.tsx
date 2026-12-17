@@ -59,6 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       title: "Account",
       items: [
         { href: "/app/uploads", label: "Uploads", icon: "uploads", also: ["/app/connections"] },
+        { href: "/app/api", label: "API", icon: "api" },
         { href: "/app/settings", label: "Plan and settings", icon: "settings", also: ["/app/costs", "/app/activity"] },
         ...(profile.role === "owner" ? [{ href: "/admin", label: "Owner admin", icon: "admin" }] : []),
       ],

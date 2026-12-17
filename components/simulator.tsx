@@ -39,10 +39,15 @@ export function Simulator({ data, currency }: { data: SimData; currency: string 
       const c = m.get(s.city) ?? new Map(); const a = c.get(s.courier) ?? { n: 0, r: 0 }; a.n += s.n; a.r += s.refused; c.set(s.courier, a); m.set(s.city, c);
     }
     return [...m.entries()].map(([city, cs]) => ({ city, n: [...cs.values()].reduce((t, a) => t + a.n, 0), couriers: [...cs.entries()].map(([courier, a]) => ({ courier, n: a.n, rate: a.n ? a.r / a.n : 0 })).sort((a, b) => b.n - a.n) }))
-      .filter((c) => c.city !== "Unknown").sort((a, b) => b.n - a.n).slice(0, 8);
+      .filter((c) => c.city !== "Unknown" && c.n * k >= 1).sort((a, b) => b.n - a.n).slice(0, 8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
-  const couriers = useMemo(() => [...new Set(segs.map((s) => s.courier))].filter((c) => c !== "Unknown").sort(), [segs]);
+  const couriers = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of segs) m.set(s.courier, (m.get(s.courier) ?? 0) + s.n);
+    return [...m.entries()].filter(([c, n]) => c !== "Unknown" && n >= 10).map(([c]) => c).sort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
   const vendors = useMemo(() => {
     const m = new Map<string, number>();
     for (const s of segs) m.set(s.vendor, (m.get(s.vendor) ?? 0) + s.revenue - s.cogs - s.shipping - s.packaging - s.fees);
