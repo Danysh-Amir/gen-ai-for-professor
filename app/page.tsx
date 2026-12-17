@@ -72,7 +72,6 @@ export default function Home() {
             </div>
           </div>
           <div className="hero-rise relative mt-20" style={{ animationDelay: "750ms" }}>
-            <Lupa mode="landing" />
             <OrderRail />
           </div>
         </section>
@@ -204,6 +203,7 @@ export default function Home() {
           </div>
         </section>
       </main>
+      <Lupa mode="landing" />
     </div>
   );
 }
