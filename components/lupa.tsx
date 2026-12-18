@@ -40,6 +40,7 @@ export function lupa(kind: Reaction) {
 }
 
 export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
+  const inApp = mode === "app";
   const pathname = usePathname();
   const layerRef = useRef<SVGSVGElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
@@ -62,8 +63,9 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
   useEffect(() => {
     if (!ready || hidden || !layerRef.current) return;
     const cat = new LupaCat(layerRef.current, {
-      onDouble: () => setChat(true),
-      onHover: () => say("Double-tap me to ask a question", 3500),
+      // The chat lives inside the product only; on the public site a double-click just makes her hop.
+      onDouble: () => (inApp ? setChat(true) : cat.react("jump")),
+      onHover: () => { if (inApp) say("Double-tap me to ask a question", 3500); },
       onPlace: (x, top) => {
         const el = hintRef.current;
         if (!el) return;
@@ -76,12 +78,12 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
     catRef.current = cat;
     const on = (e: Event) => cat.react((e as CustomEvent<Reaction>).detail);
     window.addEventListener("lupa", on);
-    if (!store.sget(HINT_KEY)) {
+    if (inApp && !store.sget(HINT_KEY)) {
       store.sset(HINT_KEY, "1");
       window.setTimeout(() => say("Hi, I'm Lupa! Double-tap me to ask a question.", 8000), 3500);
     }
     return () => { window.removeEventListener("lupa", on); cat.destroy(); catRef.current = null; };
-  }, [ready, hidden, say]);
+  }, [ready, hidden, say, inApp]);
 
   // In the chat she's in the panel, not on the page.
   useEffect(() => { catRef.current?.setHidden(chat); if (chat) setHint(null); }, [chat]);
@@ -134,10 +136,10 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
   }
   return (
     <>
-      <svg ref={layerRef} className="lupa-layer" aria-label="Lupa the kitten. Double-click her to ask a question." role="img" />
+      <svg ref={layerRef} className="lupa-layer" aria-label={inApp ? "Lupa the kitten. Double-click her to ask a question." : "Lupa the kitten"} role="img" />
       <div ref={hintRef} className={`lupa-hint ${hint && !chat ? "on" : ""}`} role="status" aria-live="polite">{hint}</div>
-      {!chat && <AskLupaButton onClick={() => setChat(true)} />}
-      {chat && (
+      {inApp && !chat && <AskLupaButton onClick={() => setChat(true)} />}
+      {inApp && chat && (
         <LupaChat mode={mode} path={pathname} onClose={() => setChat(false)}
           onHide={() => { setChat(false); store.set(HIDE_KEY, "1"); setHidden(true); }} />
       )}
