@@ -11,6 +11,7 @@ import { HeroHeadline } from "@/components/landing/hero-headline";
 import { MotionRoot } from "@/components/landing/motion";
 import { OrderRail } from "@/components/landing/order-rail";
 import { Lupa } from "@/components/lupa";
+import { CauseMap } from "@/components/cause-map";
 import { Sorter } from "@/components/landing/sorter";
 import { SiteFooter, Wordmark } from "@/components/site";
 import { PLANS, priceLabel } from "@/lib/plans";
@@ -25,6 +26,12 @@ const STEPS = [
   ["Act on the list", "Restock in time, chase risky parcels, fix what loses money."],
 ];
 // Figures in the morning brief come from the built-in demo store, and are labelled as such.
+const SAMPLE_CAUSES = [
+  { category: "size_fit", count: 29, refunds: 1109 }, { category: "damaged_delivery", count: 19, refunds: 652 },
+  { category: "defect_quality", count: 13, refunds: 537 }, { category: "change_of_mind", count: 12, refunds: 526 },
+  { category: "wrong_missing", count: 11, refunds: 561 }, { category: "not_as_described", count: 4, refunds: 204 },
+  { category: "delivery_delay", count: 3, refunds: 189 }, { category: "unknown", count: 3, refunds: 106 },
+];
 const MARGINS = [
   { name: "Vitamin C serum", margin: 57.8 },
   { name: "White sneaker", margin: 46.5 },
@@ -155,6 +162,13 @@ export default function Home() {
                   <p className="mt-2 text-sm text-muted">Couriers still owe you <CountUp to={5872} prefix="$" />.</p>
                 </article>
               </div>
+              <article data-reveal data-glide tabIndex={0} style={d(300)} className="tile panel p-7 text-ink outline-none lg:col-span-3">
+                <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+                  <h3 className="text-sm text-muted">Why orders came back</h3>
+                  <span className="text-xs text-muted">95 returns, sorted by the AI into causes you can fix</span>
+                </div>
+                <CauseMap causes={SAMPLE_CAUSES} total={94} links={false} />
+              </article>
             </GlideGroup>
           </div>
         </section>

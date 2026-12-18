@@ -24,7 +24,7 @@ export function Trend({ data, name, unit = "count", height = 200 }: {
     return () => { ro.disconnect(); cancelAnimationFrame(r); };
   }, []);
 
-  const pad = { l: 8, r: 8, t: 22, b: 26 };
+  const pad = { l: 8, r: 8, t: 30, b: 26 };
   const H = height;
   const max = Math.max(1, ...data.map((d) => d.value));
   const peak = data.findIndex((d) => d.value === max);
@@ -81,6 +81,7 @@ export function Trend({ data, name, unit = "count", height = 200 }: {
           <path d={area} fill={`url(#${id}-fill)`} style={{ opacity: drawn || reduce ? 1 : 0, transition: reduce ? "none" : "opacity 1s ease .5s" }} />
           <path d={path} fill="none" stroke={`url(#${id}-line)`} strokeWidth={2.5} strokeLinecap="round" pathLength={1}
             style={{ strokeDasharray: 1, strokeDashoffset: drawn || reduce ? 0 : 1, transition: reduce ? "none" : "stroke-dashoffset 1.4s cubic-bezier(.3,.8,.2,1) .2s" }} />
+          {ap && hover == null && <text x={ap.x} y={ap.y - 14} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--color-ink)">{format(data[active].value)}</text>}
           {ap && <line x1={ap.x} x2={ap.x} y1={pad.t - 6} y2={base} stroke="var(--color-line-strong)" />}
           {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={i === active ? 5 : 2.5} fill={i === active ? "var(--color-ink)" : "var(--color-accent)"} stroke={i === active ? "var(--color-accent)" : "none"} strokeWidth={3} style={{ transition: "r .2s" }} />)}
           {data.map((d, i) => (i === 0 || i === data.length - 1 || i === active) && (
@@ -88,7 +89,7 @@ export function Trend({ data, name, unit = "count", height = 200 }: {
           ))}
         </svg>
       )}
-      {ap && (
+      {ap && hover != null && (
         <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-xl border border-line-strong bg-raised/95 px-2.5 py-1.5 text-xs shadow-xl backdrop-blur"
           style={{ left: Math.min(Math.max(ap.x, 60), w - 60), top: ap.y - 12 }}>
           <div className="text-muted">{data[active].label}</div>

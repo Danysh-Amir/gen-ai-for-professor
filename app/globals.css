@@ -67,7 +67,8 @@ table, .tnum { font-variant-numeric: tabular-nums; }
   .tab { @apply rounded-[10px] px-3.5 py-1.5 text-sm text-muted transition-colors hover:text-ink; }
   .tab-active { @apply rounded-[10px] bg-raised px-3.5 py-1.5 text-sm font-medium text-ink shadow-[0_1px_0_rgba(255,255,255,.06)_inset,0_4px_12px_-6px_rgba(0,0,0,.8)] ring-1 ring-line-strong; }
   .eyebrow { @apply text-xs font-medium text-muted; }
-  .num { font-family: var(--font-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.045em; }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.025em; }
+  .num-display { font-family: var(--font-display), var(--font-sans), sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
   .display { font-family: var(--font-display), var(--font-sans), sans-serif; letter-spacing: -0.03em; }
 }
 
