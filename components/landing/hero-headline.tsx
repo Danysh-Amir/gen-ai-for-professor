@@ -17,21 +17,28 @@ export function HeroHeadline({ text }: { text: string }) {
     const chars = Array.from(el.querySelectorAll<HTMLElement>(".hc"));
     const weights = chars.map(() => 600);
     let px = 0, py = 0, active = false, frame = 0, idle = 0;
+    // Letter centres are measured once (on entry, scroll or resize), never inside the animation loop:
+    // reading a letter's position right after changing another's weight forced a full page layout per letter.
+    let centres: { x: number; y: number }[] | null = null;
+    const measure = () => { centres = chars.map((c) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); };
+    const stale = () => { centres = null; };
 
     const step = () => {
       let moving = false;
-      const radius = Math.max(140, el.clientWidth * 0.14);
+      if (active && !centres) measure();
+      const radius = Math.max(140, width * 0.14);
+      // All reads are done above; below only writes, so the browser lays out once per frame.
       chars.forEach((c, i) => {
         let target = 600;
-        if (active) {
-          const r = c.getBoundingClientRect();
-          const d = Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2));
+        if (active && centres) {
+          const d = Math.hypot(px - centres[i].x, py - centres[i].y);
           target = 430 + 370 * Math.max(0, 1 - d / radius) ** 1.6;
         }
         const next = weights[i] + (target - weights[i]) * 0.16;
         if (Math.abs(next - weights[i]) > 0.5) moving = true;
         weights[i] = next;
-        c.style.fontWeight = String(Math.round(next));
+        const w = String(Math.round(next));
+        if (c.style.fontWeight !== w) c.style.fontWeight = w;
       });
       frame = moving || active ? requestAnimationFrame(step) : 0;
       if (!active && !moving) { el.classList.remove("pressing"); chars.forEach((c) => (c.style.fontWeight = "")); }
@@ -45,10 +52,14 @@ export function HeroHeadline({ text }: { text: string }) {
       start();
     };
     const onLeave = () => { active = false; start(); };
+    let width = el.clientWidth;
+    const onResize = () => { width = el.clientWidth; stale(); };
+    window.addEventListener("scroll", stale, { passive: true });
+    window.addEventListener("resize", onResize);
     const zone = el.parentElement ?? el;
     zone.addEventListener("pointermove", onMove, { passive: true });
     zone.addEventListener("pointerleave", onLeave);
-    return () => { zone.removeEventListener("pointermove", onMove); zone.removeEventListener("pointerleave", onLeave); cancelAnimationFrame(frame); clearTimeout(idle); };
+    return () => { window.removeEventListener("scroll", stale); window.removeEventListener("resize", onResize); zone.removeEventListener("pointermove", onMove); zone.removeEventListener("pointerleave", onLeave); cancelAnimationFrame(frame); clearTimeout(idle); };
   }, []);
 
   let n = 0;
