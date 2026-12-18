@@ -35,9 +35,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <Flash params={await searchParams} />
       {(await searchParams).paid && <Notice tone="ok">Payment received through Safepay. You are now on {PLANS.find((p) => p.id === (profile.plan))?.name ?? "your new plan"} for the next month.</Notice>}
       {!(await searchParams).paid && pendingPay?.[0] && <Notice tone="info">A Safepay payment for {PLANS.find((p) => p.id === pendingPay[0].plan)?.name ?? pendingPay[0].plan} ({pendingPay[0].currency} {num(Number(pendingPay[0].amount_minor) / 100)}) hasn&apos;t been confirmed by Safepay yet. If you paid, <Link href="/app/settings" className="underline">check again</Link> in a moment; if you left the payment page, nothing was charged.</Notice>}
-      <Panel title="This month">
-        <p className="text-sm">{num(usage.used)} of {num(usage.limit)} records used on {usage.label}. Resets {day(usage.resets)}. Your first sample file does not count.</p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line-strong"><div className={`h-full rounded-full ${usage.used >= usage.limit ? "bg-danger" : "bg-accent"}`} style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} /></div>
+      <Panel title="This month" note={`Resets ${day(usage.resets)}. Your first sample file does not count.`}>
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="num-display text-4xl font-semibold">{num(usage.used)}</span><span className="text-sm text-muted">of {num(usage.limit)} records used on {usage.label}</span><span className="num ml-auto text-sm text-accent-strong">{Math.min(100, Math.round((usage.used / usage.limit) * 100))}%</span></p>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-well"><div className={`grow-x h-full rounded-full ${usage.used >= usage.limit ? "bg-danger" : "bg-[linear-gradient(90deg,#6c5cff,#c2bbff)] shadow-[0_0_16px_-4px_#8f82ff]"}`} style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} /></div>
         {usage.used >= usage.limit && <div className="mt-3"><Notice tone="danger">You have reached your limit. New returns files are blocked until you upgrade or the month resets.</Notice></div>}
       </Panel>
 
@@ -45,8 +45,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {PLANS.map((plan) => {
           const current = profile.plan === plan.id;
           return (
-            <div key={plan.id} className={`panel flex flex-col p-5 ${current ? "ring-1 ring-accent/40" : ""}`}>
-              <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{plan.name}</h2>{current && <Badge tone="info">current</Badge>}</div>
+            <div key={plan.id} className={`panel lift glow flex flex-col p-5 ${current ? "ring-1 ring-accent/60 shadow-[0_0_40px_-12px_#6c5cff]" : ""}`}>
+              <div className="flex items-center justify-between gap-2"><h2 className="display text-lg font-semibold">{plan.name}</h2>{current && <Badge tone="info">current</Badge>}</div>
               <p className="mt-1 flex-1 text-sm text-muted">
                 {`${priceLabel(plan)}${plan.byRequest ? "" : " a month"} · ${plan.records == null ? "no monthly limit" : `${num(plan.records)} records`}`}
                 {!!plan.price && <span className="block text-xs">{plan.byRequest ? "Book a call, we assess your needs and send a price" : "Upgrade or cancel any time"}</span>}
