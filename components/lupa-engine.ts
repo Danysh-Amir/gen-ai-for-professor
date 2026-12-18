@@ -335,7 +335,7 @@ export type LupaOptions = {
 };
 
 // Kitten proportions: the poses are written for a grown cat; a kitten is shorter in the body and legs, with a big head.
-const KX = 0.8, KY = 0.74, KL = 0.75, HEAD = 1.42;
+const KX = 0.7, KY = 0.68, KL = 0.64, HEAD = 1.82, EYE = 1.2; // kitten: big head and eyes, short body, stubby legs
 const XS = ["hx", "sx", "hdx", "hnx", "hfx", "fnx", "ffx"] as const;
 const KEYS = Object.keys(BASE) as (keyof Rig)[];
 const SNAPPY = new Set<string>(["eye", "mouth", "tongue", "ear"]);
@@ -428,7 +428,7 @@ export class LupaCat {
     this.opts = opts;
     this.puppet = opts.puppet ?? null;
     this.reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.sc = this.puppet ? this.puppet.scale : window.innerWidth < 768 ? 0.75 : 1.05;
+    this.sc = this.puppet ? this.puppet.scale : window.innerWidth < 768 ? 0.6 : 0.84;
     this.build();
     if (this.puppet) {
       this.pos = { x: this.puppet.x, y: this.puppet.y };
@@ -523,17 +523,20 @@ export class LupaCat {
 
   private build() {
     const d = mk("defs", {}, this.layer);
-    const grad = mk("linearGradient", { id: "lupa-coat", x1: 0, y1: 0, x2: 0, y2: 1 }, d);
-    mk("stop", { offset: "0%", "stop-color": "#6d7180" }, grad);
-    mk("stop", { offset: "100%", "stop-color": "#454852" }, grad);
-    const hg = mk("radialGradient", { id: "lupa-head", cx: "40%", cy: "30%", r: "75%" }, d);
-    mk("stop", { offset: "0%", "stop-color": "#737786" }, hg);
-    mk("stop", { offset: "100%", "stop-color": "#4a4d58" }, hg);
+    const stops = (g: Element, list: [string, string, number?][]) => list.forEach(([o, c, a]) => mk("stop", { offset: o, "stop-color": c, "stop-opacity": a ?? 1 }, g));
+    // Soft top light on the coat, a darker belly, and a lighter chest-side fade.
+    stops(mk("linearGradient", { id: "lupa-coat", x1: 0, y1: 0, x2: 0, y2: 1 }, d), [["0%", "#7d8190"], ["45%", "#5f6370"], ["100%", "#3d4049"]]);
+    stops(mk("radialGradient", { id: "lupa-head", cx: "38%", cy: "28%", r: "78%" }, d), [["0%", "#838797"], ["55%", "#61656f"], ["100%", "#454852"]]);
+    stops(mk("radialGradient", { id: "lupa-iris", cx: "45%", cy: "40%", r: "62%" }, d), [["0%", "#ffe58f"], ["55%", "#f4bb3f"], ["100%", "#c4831a"]]);
+    stops(mk("linearGradient", { id: "lupa-ear", x1: 0, y1: 0, x2: 0, y2: 1 }, d), [["0%", "#f7bfd2"], ["100%", "#d9869f"]]);
+    stops(mk("radialGradient", { id: "lupa-shadow", cx: "50%", cy: "50%", r: "50%" }, d), [["0%", "#000", 0.5], ["70%", "#000", 0.18], ["100%", "#000", 0]]);
+    stops(mk("radialGradient", { id: "lupa-bib", cx: "40%", cy: "35%", r: "70%" }, d), [["0%", "#ffffff"], ["100%", "#d9d5e2"]]);
 
     this.root = mk("g", { class: "lupa-root" }, this.layer);
     this.cat = mk("g", { class: "lupa-cat" }, this.root);
     const c = this.cat;
     const n = this.n;
+    n.shadow = mk("ellipse", { cx: 0, cy: 1, rx: 30, ry: 4.2, fill: "url(#lupa-shadow)" }, c);
     const leg = (pre: string, far: boolean) => {
       const col = far ? "#3a3d46" : "#555965";
       n[pre + "1"] = mk("line", { stroke: col, "stroke-width": pre[0] === "h" ? 12 : 9, "stroke-linecap": "round" }, c);
@@ -541,11 +544,14 @@ export class LupaCat {
       if (pre[0] === "h") n[pre + "3"] = mk("line", { stroke: col, "stroke-width": 6, "stroke-linecap": "round" }, c);
       n[pre + "p"] = mk("ellipse", { rx: 5, ry: 3.2, fill: pre[0] === "f" ? (far ? "#b9b6c2" : "#e9e6f0") : col }, c);
     };
-    n.tail = mk("path", { fill: "none", stroke: "#555965", "stroke-width": 8.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, c);
+    n.tail = mk("path", { fill: "none", stroke: "#5a5e6a", "stroke-width": 8.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, c);
+    n.tailTip = mk("path", { fill: "none", stroke: "#3f424b", "stroke-linecap": "round", "stroke-linejoin": "round" }, c);
     leg("hf", true);
     leg("ff", true);
-    n.body = mk("path", { fill: "url(#lupa-coat)" }, c);
-    n.chest = mk("ellipse", { rx: 8, ry: 11, fill: "#e9e6f0", opacity: 0.95 }, c);
+    n.body = mk("path", { fill: "url(#lupa-coat)", stroke: "rgba(20,21,26,.35)", "stroke-width": 0.8 }, c);
+    n.stripes = mk("path", { fill: "none", stroke: "#4a4d57", "stroke-width": 2, "stroke-linecap": "round", opacity: 0.55 }, c);
+    n.rim = mk("path", { fill: "none", stroke: "rgba(220,222,255,.22)", "stroke-width": 1.6, "stroke-linecap": "round" }, c);
+    n.chest = mk("path", { d: "M-7 -10 Q0 -13 7 -10 Q9 -2 7 6 L5 9 L3 7 L1 10.5 L-1 7.5 L-3 10 L-5 7 L-7.5 8 Q-9.5 -1 -7 -10 Z", fill: "url(#lupa-bib)", opacity: 0.97 }, c);
     n.neck = mk("line", { stroke: "#5d606d", "stroke-width": 15, "stroke-linecap": "round" }, c);
     n.collar = mk("line", { stroke: "#8b8df9", "stroke-width": 4.5, "stroke-linecap": "round" }, c);
     n.tag = mk("circle", { r: 2.7, fill: "#f2c14e", stroke: "#a8791a", "stroke-width": 0.8 }, c);
@@ -555,23 +561,27 @@ export class LupaCat {
     const h = (n.head = mk("g", {}, c)) as SVGGElement;
     n.earF = mk("g", {}, h);
     mk("path", { d: "M1 -8 Q7 -27 12 -25 Q16 -16 14 -5 Z", fill: "#4a4d58" }, n.earF);
-    mk("path", { d: "M4.5 -9 Q8 -21 11 -20 Q13 -14 12 -7 Z", fill: "#d98fa8" }, n.earF);
+    mk("path", { d: "M4.5 -9 Q8 -21 11 -20 Q13 -14 12 -7 Z", fill: "url(#lupa-ear)", opacity: 0.85 }, n.earF);
     n.earN = mk("g", {}, h);
     mk("path", { d: "M-13 -4 Q-14 -24 -9 -26 Q-2 -22 3 -10 Z", fill: "#5d606d" }, n.earN);
-    mk("path", { d: "M-10.5 -7 Q-11 -20 -8 -21 Q-3.5 -18 0 -10 Z", fill: "#f4b2c8" }, n.earN);
+    mk("path", { d: "M-10.5 -7 Q-11 -20 -8 -21 Q-3.5 -18 0 -10 Z", fill: "url(#lupa-ear)" }, n.earN);
+    mk("path", { d: "M-9 -9 q0.5 -4 1.5 -7 M-6.5 -9.5 q0.6 -3 1.6 -5.5", stroke: "#fbe3ec", "stroke-width": 0.6, fill: "none", opacity: 0.8 }, n.earN);
     // head with a little cheek fluff
     mk("path", { d: "M-15 2 Q-17 -15 0 -15 Q16 -15 16 0 Q16 10 7 12 Q0 13 -6 12 L-9 13 L-10 10.5 L-13 11 L-13.5 8 L-16.5 7.5 Z", fill: "url(#lupa-head)" }, h);
     mk("path", { d: "M-3.5 -14.5 q1 3.5 0 6 M1 -15 l0 6 M5.5 -14.5 q-1 3.5 0 6", stroke: "#3b3e47", "stroke-width": 1.5, "stroke-linecap": "round", fill: "none" }, h);
     mk("path", { d: "M-2 -15 q1 -3 3 -2 q0 -3 2.5 -1.5", stroke: "#6d7180", "stroke-width": 1.2, fill: "none", "stroke-linecap": "round" }, h);
     mk("ellipse", { cx: 10, cy: 6, rx: 6.8, ry: 5, fill: "#ece9f2" }, h);
     mk("ellipse", { cx: -4, cy: 5, rx: 3.2, ry: 1.8, fill: "#f7a8c8", opacity: 0.35 }, h);
-    const eye = (key: string, cx: number, rx: number, ry: number) => {
+    const eye = (key: string, cx: number, rx0: number, ry0: number) => {
+      const rx = rx0 * EYE, ry = ry0 * EYE;
       const g = mk("g", {}, h);
-      mk("ellipse", { cx, cy: -2.5, rx, ry, fill: "#f2c14e", stroke: "#1d1e24", "stroke-width": 0.9 }, g);
-      mk("ellipse", { cx, cy: -1, rx: rx * 0.8, ry: ry * 0.55, fill: "#f7d77c", opacity: 0.6 }, g);
+      mk("ellipse", { cx, cy: -2.5, rx, ry, fill: "url(#lupa-iris)", stroke: "#1d1e24", "stroke-width": 0.9 }, g);
+      mk("ellipse", { cx, cy: -0.6, rx: rx * 0.78, ry: ry * 0.5, fill: "#ffe9a6", opacity: 0.35 }, g);
       n[key + "p"] = mk("ellipse", { cx, cy: -2.5, rx: rx * 0.5, ry: ry * 0.82, fill: "#121318" }, g);
       mk("circle", { cx: cx - rx * 0.32, cy: -2.5 - ry * 0.42, r: rx * 0.3, fill: "#fff" }, g);
       mk("circle", { cx: cx + rx * 0.3, cy: -2.5 + ry * 0.35, r: rx * 0.13, fill: "#fff", opacity: 0.9 }, g);
+      // a soft shade under the upper lid gives the eye depth
+      mk("path", { d: `M${cx - rx * 0.92} ${-2.5 - ry * 0.3} Q${cx} ${-2.5 - ry * 1.05} ${cx + rx * 0.92} ${-2.5 - ry * 0.3} Q${cx} ${-2.5 - ry * 0.62} ${cx - rx * 0.92} ${-2.5 - ry * 0.3} Z`, fill: "#7a4a0c", opacity: 0.28 }, g);
       n[key] = g;
       n[key + "c"] = mk("path", { d: `M${cx - rx} -2 q${rx} 3.5 ${rx * 2} 0`, stroke: "#1d1e24", "stroke-width": 1.4, fill: "none", "stroke-linecap": "round", opacity: 0 }, h);
     };
@@ -580,6 +590,7 @@ export class LupaCat {
     n.mouthO = mk("ellipse", { cx: 12, cy: 8.5, rx: 3, ry: 0.1, fill: "#5a1f2c" }, h);
     n.tongue = mk("ellipse", { cx: 14.5, cy: 8.5, rx: 2.3, ry: 1.7, fill: "#f08aa6", opacity: 0 }, h);
     mk("path", { d: "M13.6 2.6 L16.8 2.6 L15.2 4.6 Z", fill: "#e98aa4" }, h);
+    mk("circle", { cx: 14.6, cy: 3.1, r: 0.5, fill: "#fff", opacity: 0.7 }, h);
     mk("path", { d: "M15.2 4.8 q-0.4 1.8 -2.6 1.8 M15.2 4.8 q0.6 1.6 2.2 1.4", stroke: "#1d1e24", "stroke-width": 0.8, fill: "none", "stroke-linecap": "round" }, h);
     mk("path", { d: "M12 6 L27 3 M12 7 L27 8 M11.5 8 L25 12", stroke: "#d8d4e0", "stroke-width": 0.6, opacity: 0.8 }, h);
     n.glasses = mk("g", { opacity: 0 }, h);
@@ -850,13 +861,21 @@ export class LupaCat {
     const H = { x: R.hx, y: R.hy }, S = { x: R.sx, y: R.sy };
     const L = Math.hypot(S.x - H.x, S.y - H.y) || 1;
     const u = { x: (S.x - H.x) / L, y: (S.y - H.y) / L }, nn = { x: u.y, y: -u.x };
-    const rH = 14.5 + R.puff * 2, rS = 13 + R.puff * 2, rm = (rH + rS) / 2;
+    const rH = 16.5 + R.puff * 2, rS = 14.5 + R.puff * 2, rm = (rH + rS) / 2;
     const P = (p: V, a: number, b: number) => ({ x: p.x + u.x * a + nn.x * b, y: p.y + u.y * a + nn.y * b });
     const mid = { x: (H.x + S.x) / 2, y: (H.y + S.y) / 2 };
     const ht = P(H, 0, rH), st = P(S, 0, rS), sb = P(S, 0, -rS), hb = P(H, 0, -rH);
     const top = P(mid, 0, rm - 0.5 + R.arch * 18), bot = P(mid, 0, -(rm + 3 - R.arch * 3));
     n.body.setAttribute("d",
       `M${f1(ht.x)} ${f1(ht.y)} Q${f1(top.x)} ${f1(top.y)} ${f1(st.x)} ${f1(st.y)} A${rS} ${rS} 0 0 1 ${f1(sb.x)} ${f1(sb.y)} Q${f1(bot.x)} ${f1(bot.y)} ${f1(hb.x)} ${f1(hb.y)} A${rH} ${rH} 0 0 1 ${f1(ht.x)} ${f1(ht.y)} Z`);
+    const rimA = P(H, -4, rH - 1.5), rimB = P(S, 2, rS - 1.5), rimC = P(mid, 0, rm - 1.6 + R.arch * 18);
+    n.rim.setAttribute("d", `M${f1(rimA.x)} ${f1(rimA.y)} Q${f1(rimC.x)} ${f1(rimC.y)} ${f1(rimB.x)} ${f1(rimB.y)}`);
+    let sd = "";
+    for (const [a, len] of [[-10, 7], [-4, 8], [2, 6.5]] as const) {
+      const p0 = P(H, rm * 0 + a + 14, rH + R.arch * 6 - 0.6), p1 = P(H, a + 15.5, rH + R.arch * 6 - len);
+      sd += `M${f1(p0.x)} ${f1(p0.y)} Q${f1(p1.x + 1.5)} ${f1((p0.y + p1.y) / 2)} ${f1(p1.x)} ${f1(p1.y)} `;
+    }
+    n.stripes.setAttribute("d", sd);
     const ch = P(S, 4, -5);
     n.chest.setAttribute("transform", `translate(${f1(ch.x)} ${f1(ch.y)}) rotate(${f1(Math.atan2(u.y, u.x) * 57.3)}) scale(0.82)`);
 
@@ -887,7 +906,8 @@ export class LupaCat {
     n.earN.setAttribute("transform", `rotate(${f1(ear * 40)} -4 -9)`);
     n.earF.setAttribute("transform", `rotate(${f1(ear * 40)} 9 -8)`);
     const open = clamp(this.eyeOpen(R.eye), 0, 1.2);
-    for (const [key, cx, rx] of [["eyeN", 2, 5.3], ["eyeF", 12.4, 3.5]] as const) {
+    for (const [key, cx, rx0] of [["eyeN", 2, 5.3], ["eyeF", 12.4, 3.5]] as const) {
+      const rx = rx0 * EYE;
       n[key].setAttribute("transform", `translate(0 -2.5) scale(1 ${f1(Math.max(0.05, open))}) translate(0 2.5)`);
       n[key].setAttribute("opacity", open < 0.15 ? "0" : "1");
       n[key + "c"].setAttribute("opacity", open < 0.15 ? "1" : "0");
@@ -929,7 +949,7 @@ export class LupaCat {
     const N = 8;
     for (let i = 1; i <= N; i++) {
       const a = R.ta + R.tc * i + R.tw * Math.sin(this.t * 2.3 - i * 0.55) * (i / N) * 3 + this.tailLag * Math.pow(i / N, 1.25) * 0.7;
-      tp = { x: tp.x + Math.cos(a) * 5, y: tp.y + Math.sin(a) * 5 };
+      tp = { x: tp.x + Math.cos(a) * 4, y: tp.y + Math.sin(a) * 4 };
       if (grounded && tp.y > -3) tp.y = -3;
       pts.push(tp);
     }
@@ -939,10 +959,18 @@ export class LupaCat {
     }
     dpath += ` L${f1(pts[N].x)} ${f1(pts[N].y)}`;
     n.tail.setAttribute("d", dpath);
-    n.tail.setAttribute("stroke-width", f1(8.5 + R.puff * 5));
+    let tipD = `M${f1(pts[N - 2].x)} ${f1(pts[N - 2].y)}`;
+    for (let i = N - 1; i <= N; i++) tipD += ` L${f1(pts[i].x)} ${f1(pts[i].y)}`;
+    n.tailTip.setAttribute("d", tipD);
+    // The contact shadow tightens and fades as she leaves the ground.
+    n.shadow.setAttribute("opacity", grounded ? "1" : "0.25");
+    n.shadow.setAttribute("rx", grounded ? "30" : "21");
+    n.tail.setAttribute("stroke-width", f1(7.5 + R.puff * 5));
+    n.tailTip.setAttribute("stroke-width", f1(7.6 + R.puff * 5));
     if (this.tailFront !== this.tailDrawnFront) {
       this.tailDrawnFront = this.tailFront;
-      if (this.tailFront) this.cat.insertBefore(n.tail, n.hn1); else this.cat.insertBefore(n.tail, this.cat.firstChild);
+      if (this.tailFront) this.cat.insertBefore(n.tail, n.hn1); else this.cat.insertBefore(n.tail, n.shadow.nextSibling);
+      this.cat.insertBefore(n.tailTip, n.tail.nextSibling);
     }
 
     // effects
@@ -1625,7 +1653,7 @@ export class LupaCat {
     }
   };
   private onKey = () => { this.lastInput = Date.now(); };
-  private onResize = () => { this.sc = window.innerWidth < 768 ? 0.75 : 1.05; };
+  private onResize = () => { this.sc = window.innerWidth < 768 ? 0.6 : 0.84; };
 
   private onDown = (e: PointerEvent) => {
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
