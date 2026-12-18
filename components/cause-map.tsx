@@ -41,19 +41,19 @@ function squarify(values: number[], box: Rect): Rect[] {
 }
 
 /** Returns by cause as coloured tiles sized by their share; each tile opens the returns for that cause. */
-export function CauseMap({ causes, total, links = true }: { causes: Cause[]; total: number; links?: boolean }) {
+export function CauseMap({ causes, total, links = true, ratio = 46 }: { causes: Cause[]; total: number; links?: boolean; ratio?: number }) {
   const rows = [...causes].filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
-  const W = 100, H = 46;
+  const W = 100, H = ratio;
   const rects = squarify(rows.map((c) => c.count), { x: 0, y: 0, w: W, h: H });
   return (
-    <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }} role="list" aria-label="Returns by cause">
+    <div className="relative w-full [container-type:inline-size]" style={{ aspectRatio: `${W} / ${H}` }} role="list" aria-label="Returns by cause">
       {rows.map((c, i) => {
         const r = rects[i];
         const share = total ? (c.count / total) * 100 : 0;
         const area = r.w * r.h;
         const showLabel = r.w >= 13 && r.h >= 12;
         const showNum = r.w >= 6 && r.h >= 8;
-        const size = area > 300 ? "text-[44px]" : area > 140 ? "text-[30px]" : area > 60 ? "text-[22px]" : "text-[16px]";
+        const size = area > 300 ? "clamp(28px, 9cqw, 76px)" : area > 140 ? "clamp(22px, 6cqw, 52px)" : area > 60 ? "clamp(18px, 4.4cqw, 38px)" : "clamp(14px, 3.2cqw, 26px)";
         const color = causeColor(c.category);
         const dark = c.category === "unknown";
         return (
@@ -66,8 +66,8 @@ export function CauseMap({ causes, total, links = true }: { causes: Cause[]; tot
               <span className={`truncate text-[11px] leading-tight font-semibold ${showLabel ? "" : "invisible"}`}>{CATEGORIES[c.category] ?? c.category}</span>
               {showNum && (
                 <span className="flex items-end justify-between gap-2">
-                  <span className={`num-display leading-[.85] font-semibold ${size}`}>{num(c.count)}</span>
-                  {r.w >= 16 && r.h >= 14 && <span className="num rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{share.toFixed(1)}%</span>}
+                  <span className="num-display leading-[.85] font-semibold" style={{ fontSize: size }}>{num(c.count)}</span>
+                  {r.w >= 24 && r.h >= 14 && <span className="num rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{share.toFixed(1)}%</span>}
                 </span>
               )}
             </span>
