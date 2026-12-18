@@ -167,7 +167,7 @@ export default function Home() {
                   <h3 className="text-sm text-muted">Why orders came back</h3>
                   <span className="text-xs text-muted">95 returns, sorted by the AI into causes you can fix</span>
                 </div>
-                <CauseMap causes={SAMPLE_CAUSES} total={94} links={false} />
+                <CauseMap causes={SAMPLE_CAUSES} total={94} links={false} ratio={30} />
               </article>
             </GlideGroup>
           </div>
