@@ -252,7 +252,16 @@ type Thing = {
   vx: number; rot: number; born: number; touched: number; gone: number; g: SVGGElement; r: number;
 };
 
-const live = (el: Element | null): el is Element => !!el && el.isConnected && el.getBoundingClientRect().width > 0;
+/** Element rects are read at most once per animation frame: repeated reads are free, and the cat never
+ *  forces the browser to lay the page out more than once a frame. */
+let frameRects = new WeakMap<Element, DOMRect>();
+const rectOf = (el: Element): DOMRect => {
+  let r = frameRects.get(el);
+  if (!r) { r = el.getBoundingClientRect(); frameRects.set(el, r); }
+  return r;
+};
+const newFrame = () => { frameRects = new WeakMap(); };
+const live = (el: Element | null): el is Element => !!el && el.isConnected && rectOf(el).width > 0;
 
 function findSurfaces(minW: number, catH: number): Surf[] {
   const vh = window.innerHeight, vw = window.innerWidth;
@@ -264,7 +273,7 @@ function findSurfaces(minW: number, catH: number): Surf[] {
   let n = 0;
   for (const el of Array.from(nodes)) {
     if (++n > 2500) break;
-    const r = el.getBoundingClientRect();
+    const r = rectOf(el);
     if (r.width < minW || r.height < 26) continue;
     if (r.top < catH + TOP_GAP || r.top > vh - 6) continue;
     if (r.left < -2 || r.right > vw + 2) continue;
@@ -393,6 +402,8 @@ export class LupaCat {
     window.addEventListener("mousemove", this.onMouse, { passive: true });
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("resize", this.onResize);
+    window.addEventListener("scroll", this.markDirty, { passive: true, capture: true });
+    window.addEventListener("resize", this.markDirty);
     this.raf = requestAnimationFrame(this.frame);
     if (!this.reduce) void this.life();
   }
@@ -420,6 +431,8 @@ export class LupaCat {
     window.removeEventListener("mousemove", this.onMouse);
     window.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
+    window.removeEventListener("scroll", this.markDirty, { capture: true });
+    window.removeEventListener("resize", this.markDirty);
     this.root.remove();
     this.things.forEach((t) => t.g.remove());
   }
@@ -562,7 +575,9 @@ export class LupaCat {
     const dt = Math.min(0.25, this.last ? (now - this.last) / 1000 : 0.016);
     this.last = now;
     this.t += dt;
+    newFrame();
     if (!this.puppet) this.step(dt, now);
+    if (!this.puppet && this.motion.k === "rest" && (this.surfDirty || now - this.surfCache.at > 2500)) this.warmSurfaces();
     this.animate(dt);
     this.draw();
     this.raf = requestAnimationFrame(this.frame);
@@ -570,19 +585,34 @@ export class LupaCat {
 
   private screenOf(a: Anchor): V {
     if (!live(a.el)) return { x: clamp(a.rel, 60 * this.sc, window.innerWidth - 60 * this.sc), y: window.innerHeight - 2 };
-    const r = a.el.getBoundingClientRect();
+    const r = rectOf(a.el);
     return { x: r.left + this.clampRel(a, a.rel), y: r.top };
   }
   private clampRel(a: Anchor, rel: number) {
     const m = 34 * this.sc;
     if (!live(a.el)) return clamp(rel, 60 * this.sc, window.innerWidth - 60 * this.sc);
-    const w = a.el.getBoundingClientRect().width;
+    const w = rectOf(a.el).width;
     return w < m * 2 ? w / 2 : clamp(rel, m, w - m);
   }
+  // Scanning the page for boxes costs a layout pass and some hit tests, so the list is kept until the
+  // page scrolls or resizes, refreshed while the browser is idle, and "force" only refreshes a stale list.
   private surfaces(force = false) {
     const now = performance.now();
-    if (force || now - this.surfCache.at > 350) this.surfCache = { at: now, list: findSurfaces(80 * this.sc, 80 * this.sc) };
+    const age = now - this.surfCache.at;
+    if (age > (force ? 200 : 1200) || (this.surfDirty && age > 150)) {
+      this.surfCache = { at: now, list: findSurfaces(80 * this.sc, 80 * this.sc) };
+      this.surfDirty = false;
+    }
     return this.surfCache.list;
+  }
+  private surfDirty = true;
+  private idleScan = 0;
+  private markDirty = () => { this.surfDirty = true; };
+  private warmSurfaces() {
+    if (this.idleScan || performance.now() - this.surfCache.at < 900) return;
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const run = () => { this.idleScan = 0; if (this.alive) { newFrame(); this.surfCache = { at: performance.now(), list: findSurfaces(80 * this.sc, 80 * this.sc) }; this.surfDirty = false; } };
+    this.idleScan = ric ? ric(run, { timeout: 1500 }) : window.setTimeout(run, 300);
   }
 
   private step(dt: number, now: number) {
@@ -860,7 +890,7 @@ export class LupaCat {
 
   private thingPos(t: Thing): V {
     if (t.air) return { x: t.air.x, y: t.air.y };
-    if (t.on && live(t.on.el)) { const r = t.on.el.getBoundingClientRect(); return { x: r.left + t.on.rel, y: r.top - t.r }; }
+    if (t.on && live(t.on.el)) { const r = rectOf(t.on.el); return { x: r.left + t.on.rel, y: r.top - t.r }; }
     return { x: t.on?.rel ?? 0, y: window.innerHeight - t.r };
   }
 
@@ -893,7 +923,7 @@ export class LupaCat {
           t.on.rel += t.vx * dt;
           t.rot += (t.vx * dt) / t.r;
           t.vx *= Math.exp(-(t.kind === "ball" ? 1.1 : t.kind === "coin" ? 2.5 : 6) * dt);
-          const w = t.on.el && live(t.on.el) ? t.on.el.getBoundingClientRect().width : vw;
+          const w = t.on.el && live(t.on.el) ? rectOf(t.on.el).width : vw;
           if (t.on.rel < 0 || t.on.rel > w) {
             const p = this.thingPos(t);
             t.air = { x: p.x, y: p.y, vx: t.vx, vy: -30 };
@@ -1106,7 +1136,7 @@ export class LupaCat {
 
   private async stroll(tok: number, carrying = false) {
     const a = this.anchor;
-    const w = live(a.el) ? a.el.getBoundingClientRect().width : window.innerWidth;
+    const w = live(a.el) ? rectOf(a.el).width : window.innerWidth;
     let to = a.rel + (chance(0.5) ? -1 : 1) * rand(60, Math.max(70, w * 0.6));
     if (to < 30 || to > w - 30) to = a.rel - (to - a.rel);
     await this.walkTo(to, tok);
@@ -1258,7 +1288,7 @@ export class LupaCat {
 
   private async knockOff(tok: number) {
     const a = this.anchor;
-    const w = live(a.el) ? a.el.getBoundingClientRect().width : window.innerWidth;
+    const w = live(a.el) ? rectOf(a.el).width : window.innerWidth;
     const toLeft = a.rel < w / 2;
     const reach = 44 * this.sc;
     const catRel = toLeft ? 8 + reach : w - 8 - reach;
@@ -1305,7 +1335,7 @@ export class LupaCat {
   private findWord(): { el: HTMLElement; x: number; depth: number } | null {
     const box = this.anchor.el;
     if (!live(box)) return null;
-    const br = box.getBoundingClientRect();
+    const br = rectOf(box);
     const reach = 30 * this.sc;
     const found: { el: HTMLElement; x: number; depth: number }[] = [];
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
@@ -1348,7 +1378,7 @@ export class LupaCat {
     let w = this.findWord();
     if (!w) { if (chance(0.5)) await this.explore(tok); else await this.sitAround(tok); w = this.findWord(); if (!w) return; }
     const box = this.anchor.el!;
-    const br = box.getBoundingClientRect();
+    const br = rectOf(box);
     const dir = w.x >= this.pos.x ? 1 : -1;
     const pawOff = 30 * KX * this.sc;
     const spot = w.x - br.left - dir * pawOff;
@@ -1375,7 +1405,7 @@ export class LupaCat {
 
   private async zoomies(tok: number) {
     const a = this.anchor;
-    const w = live(a.el) ? a.el.getBoundingClientRect().width : window.innerWidth;
+    const w = live(a.el) ? rectOf(a.el).width : window.innerWidth;
     this.setPose("crouch"); await this.wait(350, tok);
     for (let i = 0; i < Math.floor(rand(3, 5)); i++) {
       if (chance(0.3)) { await this.explore(tok); continue; }
@@ -1400,7 +1430,7 @@ export class LupaCat {
   private async dangleEdge(tok: number) {
     const a = this.anchor;
     if (!live(a.el)) { await this.loafAbout(tok); return; }
-    const w = a.el.getBoundingClientRect().width;
+    const w = rectOf(a.el).width;
     const toRight = a.rel > w / 2;
     await this.walkTo(toRight ? w - 20 * this.sc : 20 * this.sc, tok);
     await this.turnTo(toRight ? 1 : -1, tok);
@@ -1430,7 +1460,7 @@ export class LupaCat {
     this.lookAt = target;
     this.setPose("crouch"); await this.wait(rand(500, 900), tok);
     this.lookAt = null;
-    const br = live(a.el) ? a.el.getBoundingClientRect() : null;
+    const br = live(a.el) ? rectOf(a.el) : null;
     const rel = br ? clamp(target.x - br.left, 0, br.width) : target.x;
     this.setPose("leap");
     await this.fly({ ...this.pos }, { el: a.el, rel }, 0.38, 30, tok);
