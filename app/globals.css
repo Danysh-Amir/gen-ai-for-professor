@@ -574,7 +574,8 @@ p { text-wrap: pretty; }
 /* Each cause tile sizes its own contents from its measured size, so a narrow panel never cuts text off. */
 .cause-glass { container-type: size; padding: 12px 13px; }
 .cause-num { font-size: clamp(16px, min(34cqh, 30cqw), 64px); }
-@container (max-width: 125px) { .cause-glass .cg-pct { display: none; } }
-@container (max-height: 120px) { .cause-glass .cg-bar { display: none; } .cause-glass .cg-lbl { -webkit-line-clamp: 1; line-clamp: 1; } }
-@container (max-width: 88px) { .cause-glass .cg-lbl, .cause-glass .cg-bar { display: none; } }
-@container (max-height: 64px) { .cause-glass .cg-lbl { display: none; } }
+/* (sizes are the tile's inner box, inside its padding) */
+@container (max-width: 92px) { .cause-glass .cg-pct { display: none; } }
+@container (max-height: 96px) { .cause-glass .cg-bar { display: none; } .cause-glass .cg-lbl { -webkit-line-clamp: 1; line-clamp: 1; } }
+@container (max-width: 60px) { .cause-glass .cg-lbl, .cause-glass .cg-bar { display: none; } }
+@container (max-height: 40px) { .cause-glass .cg-lbl { display: none; } }
