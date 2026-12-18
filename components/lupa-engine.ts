@@ -37,7 +37,7 @@ export type PoseName =
   | "stand" | "walk" | "trot" | "stalk" | "sit" | "loaf" | "sleep" | "crouch" | "leap" | "reach" | "land"
   | "stretchF" | "stretchB" | "lick" | "wash" | "scratch" | "sharpen" | "eat" | "sniff" | "yawn" | "bat"
   | "arch" | "trill" | "held" | "sad" | "purr" | "think" | "look" | "push"
-  | "swat" | "dangle" | "flop" | "zoom" | "prof";
+  | "swat" | "dangle" | "flop" | "zoom" | "prof" | "spring";
 
 const PI = Math.PI;
 const BASE: Rig = {
@@ -61,7 +61,16 @@ const SIT: PoseOut = {
 };
 
 const POSES: Record<PoseName, (c: Ctx) => PoseOut> = {
-  stand: (c) => ({ ta: PI + 0.9, tc: 0.12, tw: 0.08, hdy: -58 + Math.sin(c.t * 1.3) * 0.4 }),
+  stand: (c) => {
+    // Every few seconds one paw is set down a little elsewhere; the stepping lift in animate() makes it a real step.
+    const slot = Math.floor(c.t / 3.1), h = ((slot * 9301 + 49297) % 233280) / 233280, paw = Math.floor(h * 5), d = (((h * 7.13) % 1) - 0.5) * 7;
+    const sway = Math.sin(c.t * 0.55) * 1.1;
+    return {
+      hx: -26 + sway, sx: 24 + sway * 0.6, hdy: -58 + Math.sin(c.t * 1.3) * 0.4, hda: Math.sin(c.t * 0.37) * 0.05,
+      hnx: -24 + (paw === 0 ? d : 0), hfx: -19 + (paw === 1 ? d : 0), fnx: 24 + (paw === 2 ? d : 0), ffx: 29 + (paw === 3 ? d : 0),
+      ta: PI + 0.9 + Math.sin(c.t * 0.8) * 0.08, tc: 0.12, tw: 0.08,
+    };
+  },
   walk: (c) => {
     const a = gait(c.ph, 0, 22, 6, 0.62), b = gait(c.ph, 0.5, 22, 6, 0.62), f = gait(c.ph, 0.25, 22, 6, 0.62), g = gait(c.ph, 0.75, 22, 6, 0.62);
     const bob = Math.abs(Math.sin(c.ph * TAU)) * 1.4;
@@ -103,10 +112,19 @@ const POSES: Record<PoseName, (c: Ctx) => PoseOut> = {
       ta: PI - 0.1, tc: -0.24, tw: 0.01, eye: 0, ear: -0.2, front: true, rate: 3,
     };
   },
-  crouch: (c) => ({
-    hx: -24 + Math.sin(c.t * 22) * 2.2, hy: -28, sx: 22, sy: -24, hdx: 38, hdy: -34, hda: 0.06,
-    fnx: 28, ffx: 32, hnx: -22, hfx: -18,
-    ta: PI - 0.12, tc: 0.03, tw: 0.25, ear: 0.2, eye: 1.12, rate: 14,
+  crouch: (c) => {
+    const k = clamp(c.k, 0, 1), ramp = smooth(clamp(k / 0.6, 0, 1)), freeze = k > 0.8;
+    const wig = freeze ? 0 : Math.sin(c.t * (20 + ramp * 10)) * (1 + ramp * 2.6), low = ramp * 4.5;
+    return {
+      hx: -24 + wig, hy: -28 + low * 0.7 - Math.abs(wig) * 0.35, sx: 22, sy: -24 + low, hdx: 38 + ramp * 2, hdy: -34 + low, hda: 0.06,
+      fnx: 28, ffx: 32, hnx: -22, hfx: -18,
+      ta: PI - 0.12, tc: 0.03, tw: freeze ? 0.005 : 0.25, ear: 0.25, eye: 1.15, rate: 16,
+    };
+  },
+  spring: () => ({
+    hx: -28, hy: -38, sx: 30, sy: -54, hdx: 48, hdy: -68, hda: -0.18,
+    hnx: -46, hny: 0, hfx: -42, hfy: 0, hkn: 0, hkf: 0, fnx: 38, fny: -30, ffx: 34, ffy: -26,
+    ta: PI + 0.05, tc: 0.02, tw: 0.02, ear: -0.1, eye: 1.1, rate: 34,
   }),
   leap: () => ({
     hx: -30, hy: -42, sx: 30, sy: -46, hdx: 49, hdy: -58,
@@ -203,12 +221,15 @@ const POSES: Record<PoseName, (c: Ctx) => PoseOut> = {
     ta: PI + 0.05, tc: 0.06, tw: 0.14, eye: 0.55, ear: -0.1, rate: 4,
   }),
   zoom: (c) => {
-    const a = gait(c.ph, 0, 46, 13, 0.4), b = gait(c.ph, 0.12, 46, 13, 0.4), f = gait(c.ph, 0.5, 46, 13, 0.4), g = gait(c.ph, 0.62, 46, 13, 0.4);
-    const flex = Math.sin(c.ph * TAU);
+    // Rotary gallop: hind pair lands, then fore pair; the spine bunches (gathered) and stretches (extended).
+    const p = c.ph, st = 50, du = 0.32;
+    const a = gait(p, 0, st, 15, du), b = gait(p, 0.09, st, 15, du), f = gait(p, 0.47, st, 13, du), g = gait(p, 0.56, st, 13, du);
+    const s = Math.sin((p + 0.1) * TAU), ext = Math.max(0, s), gath = Math.max(0, -s);
     return {
-      hx: -24 + flex * 3, hy: -40 - Math.abs(flex) * 3, sx: 24 - flex * 3, sy: -38 - Math.abs(Math.cos(c.ph * TAU)) * 3, hdx: 48, hdy: -46,
+      hx: -24 - ext * 6 + gath * 7, sx: 24 + ext * 6 - gath * 7, hy: -41 - ext * 5 + gath * 2, sy: -40 - ext * 6 + gath,
+      arch: gath * 0.55, hdx: 48 + ext * 4 - gath * 2, hdy: -47 - ext * 3 + gath * 2, hda: 0.12 - ext * 0.08,
       hnx: -24 + a.x, hny: a.y, hfx: -19 + b.x, hfy: b.y, fnx: 26 + f.x, fny: f.y, ffx: 31 + g.x, ffy: g.y,
-      ta: PI + 0.2, tc: 0.02, tw: 0.03, ear: -0.45, eye: 1.15, rate: 34,
+      ta: PI + 0.25 + ext * 0.2, tc: 0.02, tw: 0.03, ear: -0.5, eye: 1.15, rate: 40,
     };
   },
 };
@@ -316,6 +337,13 @@ export type LupaOptions = {
 // Kitten proportions: the poses are written for a grown cat; a kitten is shorter in the body and legs, with a big head.
 const KX = 0.8, KY = 0.74, KL = 0.75, HEAD = 1.42;
 const XS = ["hx", "sx", "hdx", "hnx", "hfx", "fnx", "ffx"] as const;
+const KEYS = Object.keys(BASE) as (keyof Rig)[];
+const SNAPPY = new Set<string>(["eye", "mouth", "tongue", "ear"]);
+const PAWS = new Set<string>(["hnx", "hny", "hfx", "hfy", "fnx", "fny", "ffx", "ffy"]);
+const PAW_PAIRS = [["hnx", "hny"], ["hfx", "hfy"], ["fnx", "fny"], ["ffx", "ffy"]] as const;
+const GAITS = new Set<string>(["walk", "trot", "stalk", "zoom"]);
+const RESTING = new Set<string>(["stand", "sit", "look", "loaf", "think", "prof", "purr", "sad", "trill"]);
+const WIDE = new Set<string>(["crouch", "arch", "stalk", "swat", "bat", "zoom", "spring", "leap"]);
 const YS = ["hy", "sy", "hdy", "hny", "hfy", "fny", "ffy"] as const;
 
 export class LupaCat {
@@ -339,6 +367,19 @@ export class LupaCat {
   private rot = 0;
   private blinkAt = 0;
   private blinking = 0;
+  private blinkLen = 0.16;
+  private rv: Record<string, number> = {};
+  private vr: Rig = { ...BASE };
+  private sq = 0;
+  private sqV = 0;
+  private tailLag = 0;
+  private tailV = 0;
+  private rotS = 0;
+  private rotV = 0;
+  private bv: V = { x: 0, y: 0 };
+  private ba = 0;
+  private lastPos: V | null = null;
+  private pupil = 0.5;
   private earTw = 0;
   private lookAt: V | null = null;
   private cursor: V | null = null;
@@ -625,16 +666,23 @@ export class LupaCat {
       p = { x: lerp(m.from.x, end.x, k), y: lerp(m.from.y, end.y, k) - m.h * 4 * k * (1 - k) };
       const vy = (end.y - m.from.y) - m.h * 4 * (1 - 2 * k), vx = (end.x - m.from.x);
       this.rot = clamp(Math.atan2(vy, Math.abs(vx) + 1), -0.7, 0.7) * 0.8;
+      if (this.pose === "spring" && k > 0.16) this.setPose("leap");
       if (this.pose === "leap" && k > 0.55) this.setPose("reach");
-      if (k >= 1) { this.anchor = { el: live(m.to.el) ? m.to.el : null, rel: live(m.to.el) ? this.clampRel(m.to, m.to.rel) : end.x }; this.motion = { k: "rest" }; this.rot = 0; }
+      if (k >= 1) {
+        this.anchor = { el: live(m.to.el) ? m.to.el : null, rel: live(m.to.el) ? this.clampRel(m.to, m.to.rel) : end.x };
+        this.motion = { k: "rest" }; this.rot = 0;
+        // Landing speed (px/s, downward) drives how far the body sinks and rebounds.
+        const vLand = ((end.y - m.from.y) + m.h * 4) / (m.T / 1000);
+        this.impact(vLand);
+      }
     } else if (m.k === "fall") {
       const y0 = m.y;
       m.vy += G * dt; m.x += m.vx * dt; m.y += m.vy * dt;
       m.x = clamp(m.x, 40, window.innerWidth - 40);
       this.rot = 0;
       const land = this.surfaceBetween(m.x, y0, m.y);
-      if (land) { this.anchor = { el: land.el, rel: m.x - land.left }; this.motion = { k: "rest" }; }
-      else if (m.y >= window.innerHeight - 2) { this.anchor = { el: null, rel: m.x }; this.motion = { k: "rest" }; }
+      if (land) { this.anchor = { el: land.el, rel: m.x - land.left }; this.motion = { k: "rest" }; this.impact(m.vy); }
+      else if (m.y >= window.innerHeight - 2) { this.anchor = { el: null, rel: m.x }; this.motion = { k: "rest" }; this.impact(m.vy); }
       p = { x: m.x, y: m.y };
     } else {
       const a = this.anchor;
@@ -644,7 +692,7 @@ export class LupaCat {
         m.v += (want - m.v) * Math.min(1, dt * 6);
         const step = Math.max(4, m.v) * dt, d = m.to - a.rel;
         if (Math.abs(d) <= step) { a.rel = m.to; this.motion = { k: "rest" }; } else a.rel += Math.sign(d) * step;
-        this.ph += Math.min(step, Math.abs(d)) / (this.sc * KX) * (this.pose === "trot" ? 1 / 72 : this.pose === "zoom" ? 0.6 / 46 : this.pose === "stalk" ? 0.72 / 16 : 0.62 / 22);
+        this.ph += Math.min(step, Math.abs(d)) / (this.sc * KX) * (this.pose === "trot" ? 1 / 72 : this.pose === "zoom" ? 0.32 / 50 : this.pose === "stalk" ? 0.72 / 16 : 0.62 / 22);
       }
       p = this.screenOf(a);
       if (a.el && (!live(a.el) || p.y < TOP_GAP + 70 * this.sc || p.y > window.innerHeight + 4)) this.lost();
@@ -695,21 +743,94 @@ export class LupaCat {
     const ctx: Ctx = { t: this.reduce ? 0 : this.t, ph: this.ph, k: (this.t - this.poseT0) / this.poseDur, d: this.swatDepth };
     const out = fn(ctx);
     const target = { ...BASE, ...out } as Rig;
+    // Breathing: the chest rises a little on every resting pose that doesn't breathe by itself.
+    if (RESTING.has(this.pose) && !this.reduce) {
+      const br = Math.sin(this.t * 2.3);
+      target.sy -= br * 0.55; target.hy -= br * 0.2; target.hdy -= br * 0.25;
+    }
     for (const key of XS) target[key] *= KX;
     for (const key of YS) target[key] *= KY;
     if (this.t < this.talkUntil) target.mouth = 0.18 + Math.abs(Math.sin(this.t * 13)) * 0.32;
     if (this.reduce) target.tw = 0;
     const rate = out.rate ?? 9;
-    const k = this.t < 0.05 ? 1 : 1 - Math.exp(-dt * rate);
-    const r = this.rig as Record<string, number>;
-    for (const key of Object.keys(BASE) as (keyof Rig)[]) r[key] = lerp(r[key], target[key], k);
+    const first = this.t < 0.05;
+    const r = this.rig as Record<string, number>, tv = target as Record<string, number>, vel = this.rv;
+    const gaitPose = GAITS.has(this.pose);
+    // Joints move on critically damped springs: they ease out of rest and into the target, with no sudden
+    // change of speed when a new pose starts mid-motion. Paws in a gait track their footfalls tightly so they
+    // never slide; eyelids, mouth and ears stay snappy.
+    const w = clamp(rate * 1.4, 3, 48);
+    for (const key of KEYS) {
+      const x = r[key], g = tv[key];
+      if (first) { r[key] = g; vel[key] = 0; continue; }
+      if (SNAPPY.has(key)) { r[key] = lerp(x, g, 1 - Math.exp(-dt * rate * 1.3)); vel[key] = 0; continue; }
+      if (gaitPose && PAWS.has(key)) {
+        const nx = lerp(x, g, 1 - Math.exp(-dt * Math.max(rate, 42)));
+        vel[key] = (nx - x) / Math.max(dt, 1e-3); r[key] = nx; continue;
+      }
+      const e = x - g, v = vel[key] ?? 0, ex = Math.exp(-w * dt), c = v + w * e;
+      r[key] = g + (e + c * dt) * ex;
+      vel[key] = (v - w * c * dt) * ex;
+    }
+
+    // Landing squash and take-off stretch: an underdamped spring, so the body sinks, rebounds and settles.
+    for (let left = dt; left > 0; left -= 1 / 120) {
+      const h = Math.min(left, 1 / 120), W = 17, Z = 0.36;
+      this.sqV += (-W * W * this.sq - 2 * Z * W * this.sqV) * h;
+      this.sq = clamp(this.sq + this.sqV * h, -1.1, 1.5);
+    }
+    // Body velocity in her own frame drives the tail's lag and whip, and how far the body leans into a jump.
+    const px = this.pos.x, py = this.pos.y;
+    if (this.lastPos && dt > 0) {
+      const f = Math.sign(this.face || 1);
+      const vx = clamp(((px - this.lastPos.x) / dt) * f / this.sc, -1500, 1500), vy = clamp((py - this.lastPos.y) / dt / this.sc, -2500, 2500);
+      const k = 1 - Math.exp(-dt * 14);
+      const ax = (vx - this.bv.x) / Math.max(dt, 1e-3);
+      this.bv = { x: lerp(this.bv.x, vx, k), y: lerp(this.bv.y, vy, k) };
+      this.ba = lerp(this.ba, clamp(ax, -6000, 6000), k);
+    }
+    this.lastPos = { x: px, y: py };
+    const grounded = this.motion.k === "rest" || this.motion.k === "walk";
+    const lagT = clamp(this.bv.y * 0.0011, -0.75, 0.75) - clamp(this.ba * 0.00018, -0.35, 0.35) - (grounded ? 0 : clamp(this.bv.x * 0.0003, -0.2, 0.2));
+    for (let left = dt; left > 0; left -= 1 / 120) {
+      const h = Math.min(left, 1 / 120), W = 7.5, Z = 0.32;
+      this.tailV += (W * W * (lagT - this.tailLag) - 2 * Z * W * this.tailV) * h;
+      this.tailLag += this.tailV * h;
+    }
+    // Rotation in the air eases in and out instead of snapping on take-off and touch-down.
+    { const e = this.rotS - this.rot, W = 16, ex = Math.exp(-W * dt), c = this.rotV + W * e; this.rotS = this.rot + (e + c * dt) * ex; this.rotV = (this.rotV - W * c * dt) * ex; }
+
+    // The drawn rig: smoothed joints plus squash, and paws that lift whenever they travel along the ground.
+    const vr = this.vr as Record<string, number>;
+    for (const key of KEYS) vr[key] = r[key];
+    vr.hy += this.sq * 5; vr.sy += this.sq * 7.5; vr.hdy += this.sq * 8.5; vr.hdx -= this.sq * 1.2;
+    if (!gaitPose && grounded) {
+      for (const [kx, ky] of PAW_PAIRS) {
+        if (tv[ky] < -1.5) continue;
+        const speed = Math.abs(vel[kx] ?? 0);
+        vr[ky] -= clamp((speed - 6) * 0.05, 0, 8);
+      }
+    }
+    // Pupils widen and narrow smoothly.
+    const wide = WIDE.has(this.pose) ? 0.74 : 0.5;
+    this.pupil = lerp(this.pupil, wide, 1 - Math.exp(-dt * 5));
+
     // facing turns over ~0.25s
-    this.face += clamp(this.faceTo - this.face, -dt * 9, dt * 9);
-    // blinking and ear flicks
-    if (this.t > this.blinkAt) { this.blinking = 0.13; this.blinkAt = this.t + rand(2.5, 6); }
+    this.face += clamp(this.faceTo - this.face, -dt * 8, dt * 8);
+    // blinking (eyelids close fast and open a touch slower) and ear flicks
+    if (this.t > this.blinkAt) { this.blink(0.16); this.blinkAt = this.t + rand(2.5, 6); if (chance(0.18)) this.blinkAt = this.t + 0.3; }
     if (this.blinking > 0) this.blinking -= dt;
     if (this.earTw > 0) this.earTw -= dt; else if (chance(dt * 0.12)) this.earTw = 0.18;
     this.tailFront = !!out.front;
+  }
+
+  private blink(len: number) { this.blinking = len; this.blinkLen = len; }
+  /** How open the eyes are drawn this frame. */
+  private eyeOpen(eye: number) {
+    if (this.blinking <= 0) return eye;
+    const b = 1 - this.blinking / this.blinkLen;
+    const c = b < 0.35 ? smooth(b / 0.35) : 1 - smooth((b - 0.35) / 0.65);
+    return lerp(eye, 0.05, c);
   }
 
   private toLocal(p: V): V {
@@ -718,9 +839,14 @@ export class LupaCat {
   }
 
   private draw() {
-    const R = this.rig, n = this.n, sc = this.sc;
-    const fScale = Math.sign(this.face || 1) * Math.max(0.08, Math.abs(this.face));
-    this.cat.setAttribute("transform", `translate(${f1(this.pos.x)} ${f1(this.pos.y)}) scale(${(sc * fScale).toFixed(3)} ${sc}) rotate(${f1(this.rot * 57.3 * Math.sign(this.face || 1))} 0 -30)`);
+    const R = this.vr, n = this.n, sc = this.sc;
+    // Width never drops below about a third: the turn snaps through the thin middle in a frame or two
+    // (hidden by the dip below) instead of showing a paper-thin cat.
+    const fScale = Math.sign(this.face || 1) * Math.max(0.3, Math.pow(Math.abs(this.face), 0.45));
+    // Turning round: she dips a little at the middle of the turn instead of flipping like a card.
+    const turn = 1 - Math.min(1, Math.abs(this.face));
+    const sy = sc * (1 - turn * 0.07);
+    this.cat.setAttribute("transform", `translate(${f1(this.pos.x)} ${f1(this.pos.y)}) scale(${(sc * fScale).toFixed(3)} ${sy.toFixed(3)}) rotate(${f1(this.rotS * 57.3 * Math.sign(this.face || 1))} 0 -30)`);
     const H = { x: R.hx, y: R.hy }, S = { x: R.sx, y: R.sy };
     const L = Math.hypot(S.x - H.x, S.y - H.y) || 1;
     const u = { x: (S.x - H.x) / L, y: (S.y - H.y) / L }, nn = { x: u.y, y: -u.x };
@@ -760,15 +886,14 @@ export class LupaCat {
     const ear = R.ear - (this.earTw > 0 ? 0.35 : 0);
     n.earN.setAttribute("transform", `rotate(${f1(ear * 40)} -4 -9)`);
     n.earF.setAttribute("transform", `rotate(${f1(ear * 40)} 9 -8)`);
-    const open = this.blinking > 0 ? 0.08 : clamp(R.eye, 0, 1.2);
-    const wide = this.pose === "crouch" || this.pose === "arch" || this.pose === "stalk" || this.pose === "swat" || this.pose === "bat" || this.pose === "zoom";
+    const open = clamp(this.eyeOpen(R.eye), 0, 1.2);
     for (const [key, cx, rx] of [["eyeN", 2, 5.3], ["eyeF", 12.4, 3.5]] as const) {
       n[key].setAttribute("transform", `translate(0 -2.5) scale(1 ${f1(Math.max(0.05, open))}) translate(0 2.5)`);
       n[key].setAttribute("opacity", open < 0.15 ? "0" : "1");
       n[key + "c"].setAttribute("opacity", open < 0.15 ? "1" : "0");
       n[key + "p"].setAttribute("cx", f1(cx + pup.x));
       n[key + "p"].setAttribute("cy", f1(-2.5 + pup.y));
-      n[key + "p"].setAttribute("rx", f1(rx * (wide ? 0.72 : 0.5)));
+      n[key + "p"].setAttribute("rx", (rx * this.pupil).toFixed(2));
     }
     n.mouthO.setAttribute("ry", f1(Math.max(0.1, R.mouth * 4)));
     n.tongue.setAttribute("opacity", R.tongue > 0.3 || R.mouth > 0.6 ? "1" : "0");
@@ -803,7 +928,7 @@ export class LupaCat {
     const pts: V[] = [tp];
     const N = 8;
     for (let i = 1; i <= N; i++) {
-      const a = R.ta + R.tc * i + R.tw * Math.sin(this.t * 2.3 - i * 0.55) * (i / N) * 3;
+      const a = R.ta + R.tc * i + R.tw * Math.sin(this.t * 2.3 - i * 0.55) * (i / N) * 3 + this.tailLag * Math.pow(i / N, 1.25) * 0.7;
       tp = { x: tp.x + Math.cos(a) * 5, y: tp.y + Math.sin(a) * 5 };
       if (grounded && tp.y > -3) tp.y = -3;
       pts.push(tp);
@@ -1056,9 +1181,16 @@ export class LupaCat {
 
   private async landing(tok: number) {
     this.setPose("land");
-    await this.wait(240, tok);
+    await this.wait(260, tok);
     this.setPose("stand");
-    await this.wait(160, tok);
+    await this.wait(200, tok);
+  }
+
+  /** A landing (or a drop) at the given downward speed: the body sinks into its legs and rebounds. */
+  private impact(vy: number) {
+    const s = clamp(Math.max(0, vy) / 900, 0.25, 1.6);
+    this.sqV += 9 + s * 15;
+    this.tailV += s * 5;
   }
 
   /** Walk to the edge nearest the target, crouch with a wiggle, leap, land. */
@@ -1071,9 +1203,10 @@ export class LupaCat {
     const end = this.screenOf(to);
     await this.turnTo(end.x - this.pos.x || this.faceTo, tok);
     if (crouch && !this.reduce) {
-      this.setPose("crouch");
+      const hold = rand(650, 1150);
+      this.setPose("crouch", hold / 1000);
       this.lookAt = { x: end.x, y: end.y - 20 };
-      await this.wait(rand(550, 1000), tok);
+      await this.wait(hold, tok);
     }
     const from = { ...this.pos };
     const rise = from.y - end.y;
@@ -1081,14 +1214,16 @@ export class LupaCat {
     const h = arcFor(from.y, end.y, Math.min(from.y, end.y) - (rise > 0 ? 30 : 18));
     const T = clamp(0.32 + dist / 1100 + Math.max(0, rise) / 900, 0.36, 0.85);
     this.lookAt = null;
-    this.setPose("leap");
+    this.setPose("spring");
+    this.sqV -= 7; // the body extends as the hind legs drive
     await this.fly(from, to, T, h, tok);
     await this.landing(tok);
   }
 
   private async hopInPlace(tok: number, h: number) {
     const from = { ...this.pos };
-    this.setPose("leap");
+    this.setPose("spring");
+    this.sqV -= 5;
     await this.fly(from, { ...this.anchor }, 0.36, h, tok);
     await this.landing(tok);
   }
@@ -1132,7 +1267,7 @@ export class LupaCat {
     }
   }
 
-  private blinkSlow() { this.blinking = 0.6; }
+  private blinkSlow() { this.blink(0.75); }
 
   private async stroll(tok: number, carrying = false) {
     const a = this.anchor;
