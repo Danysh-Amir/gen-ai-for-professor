@@ -408,121 +408,54 @@ p { text-wrap: pretty; }
   li:nth-child(6) > div > .wf-bar { animation-delay: .40s; } li:nth-child(7) > div > .wf-bar { animation-delay: .52s; }
 }
 
-/* Lupa, the ReturnSignal kitten. Every pose is a class on the svg; nothing moves for reduced-motion users. */
-.lupa{position:fixed;z-index:40;width:100px;pointer-events:none;left:0;top:0;will-change:transform}
-.lupa svg,.lupa button,.lupa-bubble{pointer-events:auto}
-.lupa svg{width:100%;height:auto;overflow:visible;cursor:grab;display:block;touch-action:none;user-select:none}
-.lupa.lupa-held svg{cursor:grabbing}
-.lupa svg:focus{outline:none}
-.lupa svg:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;border-radius:40%}
-.lupa .lupa-at-left{left:0;transform:none}
-.lupa .lupa-at-right{left:auto;right:0;transform:none}
-.lupa .lupa-below{bottom:auto;top:100%;margin-bottom:0;margin-top:6px}
-.lupa .leap .l-all{transform:scale(.9,1.1) rotate(-7deg)}
-.lupa .leap .l-earL{transform:rotate(-18deg)}.lupa .leap .l-earR{transform:rotate(18deg)}
-.lupa .leap .l-pawL,.lupa .leap .l-pawR{transform:translateY(10px)}
-.lupa .l-flip{transform-origin:125px 130px;transition:transform .25s}
-.lupa.lupa-face-left .l-flip{transform:scaleX(-1)}
-.lupa-bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;width:max-content;max-width:220px;border:1px solid var(--color-line-strong);background:var(--color-raised);color:var(--color-ink);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:lupa-pop .25s ease-out}
-.lupa-menu{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:6px;display:flex;gap:4px;padding:4px;border:1px solid var(--color-line-strong);background:var(--color-raised);border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:lupa-pop .2s ease-out;white-space:nowrap}
-.lupa-menu button{font-size:12px;padding:4px 9px;border-radius:999px;color:var(--color-ink)}
-.lupa-menu button:hover,.lupa-menu button:focus-visible{background:var(--color-accent-soft);color:var(--color-accent-strong)}
-.lupa-paw{position:fixed;right:18px;bottom:14px;z-index:40;border:1px solid var(--color-line-strong);background:var(--color-raised);color:var(--color-muted);border-radius:999px;padding:6px 10px;font-size:12px}
-.lupa-toy{position:fixed;z-index:39;left:0;top:0;pointer-events:none;will-change:transform}
-.lupa-ball{width:26px;height:26px}
-.lupa-ball svg{width:100%;height:100%;animation:lupa-roll .5s linear infinite;animation-play-state:var(--roll,paused)}
-.lupa-fly{width:30px;height:24px}
-.lupa-fly .w{transform-origin:15px 12px;animation:lupa-flap .18s ease-in-out infinite alternate}
-.lupa-fly .w2{animation-delay:.09s}
-.lupa .lupa-fish{position:absolute;left:calc(50% - 15px);top:60%;width:30px;height:18px;pointer-events:none;transition:transform .6s,opacity .6s}
-@keyframes lupa-pop{from{opacity:0;margin-bottom:-2px}to{opacity:1}}
-@keyframes lupa-roll{to{transform:rotate(360deg)}}
-@keyframes lupa-flap{to{transform:scaleX(.25)}}
-.l-all{transform-origin:125px 250px;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
-.l-tail{transform-origin:178px 222px}
-.l-open{transform-origin:125px 128px;transform-box:view-box}
-.l-earL{transform-origin:70px 80px;transition:transform .35s}.l-earR{transform-origin:180px 80px;transition:transform .35s}
-.l-happy,.l-shut,.l-zz,.l-hearts,.l-tear,.l-think,.l-box,.l-coin,.l-tongue,.l-yawn{opacity:0;transition:opacity .2s}
-.l-blush{opacity:.65;transition:opacity .3s}
-.l-pawR{transform-origin:148px 214px;transition:transform .3s}.l-pawL{transform-origin:102px 214px;transition:transform .3s}
-.l-spark,.l-conf{opacity:0}
-.lupa .pet .l-open,.lupa .wave .l-open,.lupa .jump .l-open,.lupa .coin .l-open,.lupa .groom .l-open,.lupa .eat .l-open{opacity:0}
-.lupa .pet .l-happy,.lupa .wave .l-happy,.lupa .jump .l-happy,.lupa .coin .l-happy,.lupa .groom .l-happy,.lupa .eat .l-happy{opacity:1}
-.lupa .pet .l-hearts,.lupa .eat .l-hearts{opacity:1}.lupa .pet .l-blush,.lupa .coin .l-blush,.lupa .eat .l-blush{opacity:1}
-.lupa .sleep .l-open,.lupa .yawn .l-open{opacity:0}.lupa .sleep .l-shut,.lupa .sleep .l-zz,.lupa .yawn .l-shut{opacity:1}
-.lupa .yawn .l-mouth{opacity:0}.lupa .yawn .l-yawn{opacity:1}
-.lupa .groom .l-tongue,.lupa .eat .l-tongue{opacity:1}
-.lupa .groom .l-pawL{transform:translate(16px,-52px) rotate(-20deg)}.lupa .groom .l-all{transform:rotate(-5deg)}
-.lupa .scratch .l-pawR{transform:translate(34px,-118px) rotate(-40deg)}.lupa .scratch .l-all{transform:rotate(9deg)}.lupa .scratch .l-earR{transform:rotate(14deg)}
-.lupa .tilt .l-all{transform:rotate(-12deg)}.lupa .tilt .l-earR{transform:rotate(10deg)}
-.lupa .watch .l-all{transform:rotate(-6deg) translateY(-4px)}.lupa .watch .l-earL{transform:rotate(-6deg)}.lupa .watch .l-earR{transform:rotate(6deg)}
-.lupa .thinking .l-think{opacity:1}.lupa .thinking .l-all{transform:rotate(6deg)}
-.lupa .carry .l-box{opacity:1}
-.lupa .sad .l-tear{opacity:1}.lupa .sad .l-earL{transform:rotate(-38deg)}.lupa .sad .l-earR{transform:rotate(38deg)}.lupa .sad .l-all{transform:scale(.97,1.02)}
-.lupa .sleep .l-earL{transform:rotate(-14deg)}.lupa .sleep .l-earR{transform:rotate(14deg)}
-.lupa .held .l-earL{transform:rotate(-20deg)}.lupa .held .l-earR{transform:rotate(20deg)}
-.lupa .coin .l-coin{opacity:1}
-@media (prefers-reduced-motion:no-preference){
-  .lupa .idle .l-all{animation:l-breathe 3.2s ease-in-out infinite}
-  .lupa .l-tail{animation:l-tail 2.2s ease-in-out infinite}
-  .lupa .wag .l-tail,.lupa .watch .l-tail{animation-duration:.6s}
-  .lupa .l-open{animation:l-blink 4.2s infinite}
-  .lupa .idle .l-earL{animation:l-twitch 5s infinite}
-  .lupa .pet .l-h,.lupa .eat .l-h{animation:l-float 1.4s ease-out infinite}.lupa .pet .l-h:nth-child(2),.lupa .eat .l-h:nth-child(2){animation-delay:.45s}.lupa .pet .l-h:nth-child(3),.lupa .eat .l-h:nth-child(3){animation-delay:.9s}
-  .lupa .pet .l-all{animation:l-wiggle .35s ease-in-out infinite}
-  .lupa .wave .l-pawR{animation:l-wave .4s ease-in-out infinite alternate}
-  .lupa .groom .l-pawL{animation:l-lick .5s ease-in-out infinite alternate}
-  .lupa .groom .l-tongue,.lupa .eat .l-tongue{animation:l-tongue .25s ease-in-out infinite alternate;transform-origin:125px 158px}
-  .lupa .scratch .l-pawR{animation:l-scratch .14s linear infinite alternate}
-  .lupa .yawn .l-yawn{animation:l-yawn 1.6s ease-in-out;transform-origin:125px 160px}.lupa .yawn .l-all{animation:l-yawnbody 1.6s ease-in-out}
-  .lupa .bat .l-pawR{animation:l-bat .35s ease-out}
-  .lupa .eat .l-all{animation:l-eat .3s ease-in-out infinite}
-  .lupa .held .l-all{animation:l-swing .8s ease-in-out infinite}
-  .lupa .land .l-all{animation:l-land .45s ease-out}
-  .lupa .pounce .l-all{animation:l-pounce .6s ease-out}
-  .lupa .sleep .l-all{animation:l-sleep 3s ease-in-out infinite}
-  .lupa .sleep .l-z{animation:l-zz 2.4s ease-out infinite}.lupa .sleep .l-z:nth-child(2){animation-delay:.8s}.lupa .sleep .l-z:nth-child(3){animation-delay:1.6s}
-  .lupa .stretch .l-all{animation:l-stretch 1.6s ease-in-out}
-  .lupa .jump .l-all{animation:l-jump .7s ease-out 2}
-  .lupa .jump .l-conf{animation:l-conf 1.4s ease-out forwards}
-  .lupa .poof .l-all{animation:l-poof .6s forwards}
-  .lupa .back .l-all{animation:l-back .7s cubic-bezier(.3,1.6,.5,1)}
-  .lupa .poof .l-spark{animation:l-spark .8s ease-out forwards}
-  .lupa .thinking .l-td{animation:l-dot 1s infinite}.lupa .thinking .l-td:nth-child(2){animation-delay:.2s}.lupa .thinking .l-td:nth-child(3){animation-delay:.4s}
-  .lupa .carry .l-all,.lupa .walk .l-all{animation:l-walk .4s ease-in-out infinite}
-  .lupa .walk .l-pawL{animation:l-step .4s ease-in-out infinite alternate}.lupa .walk .l-pawR{animation:l-step .4s ease-in-out infinite alternate-reverse}
-  .lupa .shake .l-all{animation:l-shake .45s 2}
-  .lupa .sad .l-tear{animation:l-tear 1.4s ease-in infinite}
-  .lupa .coin .l-coin{animation:l-coinfall .9s cubic-bezier(.4,0,.6,1)}.lupa .coin .l-all{animation:l-jump .6s ease-out .7s}
-}
-@keyframes l-breathe{50%{transform:scale(1.015,.985)}}@keyframes l-tail{50%{transform:rotate(-16deg)}}
-@keyframes l-blink{0%,92%,100%{transform:scaleY(1)}94%{transform:scaleY(.06)}}
-@keyframes l-twitch{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-12deg)}94%{transform:rotate(5deg)}}
-@keyframes l-float{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-70px) scale(1.1);opacity:0}}
-@keyframes l-wiggle{50%{transform:rotate(-2deg) scale(1.02,.98)}}
-@keyframes l-wave{from{transform:rotate(0)}to{transform:rotate(-70deg) translateY(-20px)}}
-@keyframes l-lick{from{transform:translate(16px,-52px) rotate(-20deg)}to{transform:translate(14px,-44px) rotate(-30deg)}}
-@keyframes l-tongue{from{transform:scaleY(.6)}to{transform:scaleY(1.2)}}
-@keyframes l-scratch{from{transform:translate(34px,-118px) rotate(-40deg)}to{transform:translate(30px,-108px) rotate(-25deg)}}
-@keyframes l-yawn{0%,100%{transform:scale(.3)}40%,70%{transform:scale(1.1)}}
-@keyframes l-yawnbody{40%,70%{transform:scale(.97,1.05) translateY(-4px)}}
-@keyframes l-bat{40%{transform:translate(18px,-8px) rotate(-60deg)}}
-@keyframes l-eat{50%{transform:translateY(5px) rotate(2deg)}}
-@keyframes l-swing{0%,100%{transform:rotate(-8deg) scale(.96,1.06)}50%{transform:rotate(8deg) scale(.96,1.06)}}
-@keyframes l-land{0%{transform:scale(1.2,.8)}60%{transform:scale(.95,1.05)}100%{transform:none}}
-@keyframes l-pounce{0%{transform:scale(1.15,.85)}45%{transform:translateY(-50px) rotate(-12deg)}100%{transform:none}}
-@keyframes l-step{to{transform:translateY(-6px)}}
-@keyframes l-sleep{50%{transform:scale(1.03,.97)}}
-@keyframes l-zz{0%{opacity:0;transform:translate(0,0) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translate(26px,-50px) scale(1.2)}}
-@keyframes l-stretch{30%{transform:scale(1.18,.82)}60%{transform:scale(.9,1.12)}100%{transform:none}}
-@keyframes l-jump{0%{transform:scale(1.12,.88)}40%{transform:translateY(-70px) scale(.95,1.06)}70%{transform:scale(1.08,.92)}100%{transform:none}}
-@keyframes l-conf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(320deg)}}
-@keyframes l-poof{to{transform:scale(0) rotate(50deg);opacity:0}}
-@keyframes l-back{from{transform:translateY(-160px) scale(.5);opacity:0}to{transform:none;opacity:1}}
-@keyframes l-spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
-@keyframes l-dot{50%{transform:translateY(-5px)}}
-@keyframes l-walk{50%{transform:translateY(-5px) rotate(2deg)}}
-@keyframes l-shake{25%{transform:translateX(-9px) rotate(-4deg)}75%{transform:translateX(9px) rotate(4deg)}}
-@keyframes l-tear{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(30px);opacity:0}}
-@keyframes l-coinfall{0%{transform:translateY(-160px)}70%{transform:translateY(0)}85%{transform:translateY(-10px)}100%{transform:none}}
-@media (max-width:767px){.lupa{width:70px}}
+/* Lupa, the ReturnSignal kitten. The engine draws her into a full-screen layer; only her body takes clicks. */
+.lupa-layer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;overflow:visible;z-index:40}
+.lupa-layer .lupa-root{transition:opacity .35s}
+.lupa-hint{position:fixed;left:0;top:0;z-index:41;max-width:230px;padding:7px 11px;border-radius:12px;border:1px solid var(--color-line-strong);
+  background:var(--color-raised);color:var(--color-ink);font-size:12.5px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}
+.lupa-hint.on{opacity:1}
+.lupa-hint:empty{display:none}
+.lupa-hint::after{content:"";position:absolute;bottom:-6px;left:calc(var(--tail,50%) - 6px);width:10px;height:10px;background:var(--color-raised);
+  border-right:1px solid var(--color-line-strong);border-bottom:1px solid var(--color-line-strong);transform:rotate(45deg)}
+.lupa-paw,.lupa-ask-fab{position:fixed;right:18px;bottom:16px;z-index:42;border:1px solid var(--color-line-strong);background:var(--color-raised);
+  color:var(--color-muted);border-radius:999px;padding:6px 12px;font-size:12px}
+.lupa-ask-fab:hover,.lupa-paw:hover{color:var(--color-ink)}
+.lupa-ask-fab:focus-visible,.lupa-paw:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+
+.lupa-chat{position:fixed;right:18px;bottom:18px;z-index:60;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 90px));
+  display:flex;flex-direction:column;border:1px solid var(--color-line-strong);background:var(--color-raised);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;animation:lupa-chat-in .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes lupa-chat-in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.lupa-chat-head{position:relative;display:flex;align-items:flex-end;gap:6px;padding:10px 12px 0 4px;border-bottom:1px solid var(--color-line);
+  background:linear-gradient(180deg,color-mix(in oklab,var(--color-accent) 14%,transparent),transparent)}
+.lupa-chat-cat{width:150px;height:120px;flex:none;overflow:visible;margin-bottom:-1px}
+.lupa-chat-title{flex:1;padding-bottom:14px}
+.lupa-chat-title h2{font-size:17px;font-weight:600;color:var(--color-ink);margin:0}
+.lupa-chat-title p{font-size:12px;color:var(--color-muted);margin:3px 0 0;line-height:1.4}
+.lupa-chat-tools{position:absolute;top:8px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lupa-x{width:28px;height:28px;border-radius:999px;font-size:18px;line-height:1;color:var(--color-muted)}
+.lupa-x:hover{background:var(--color-line);color:var(--color-ink)}
+.lupa-hide{font-size:11px;color:var(--color-muted);text-decoration:underline;text-underline-offset:2px}
+.lupa-chat-list{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.lupa-msg{max-width:86%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5}
+.lupa-msg p{margin:0;white-space:pre-wrap}
+.lupa-msg.lupa{align-self:flex-start;background:var(--color-canvas);border:1px solid var(--color-line);color:var(--color-ink);border-bottom-left-radius:4px}
+.lupa-msg.me{align-self:flex-end;background:var(--color-accent);color:#0d0e1f;border-bottom-right-radius:4px}
+.lupa-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lupa-links a{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--color-line-strong);color:var(--color-accent-strong)}
+.lupa-links a:hover{background:var(--color-accent-soft)}
+.lupa-msg.typing{display:flex;gap:4px;padding:12px 14px}
+.lupa-msg.typing span{width:6px;height:6px;border-radius:50%;background:var(--color-muted);animation:lupa-dot 1s infinite}
+.lupa-msg.typing span:nth-child(2){animation-delay:.15s}.lupa-msg.typing span:nth-child(3){animation-delay:.3s}
+@keyframes lupa-dot{40%{transform:translateY(-4px);opacity:1}0%,80%,100%{opacity:.4}}
+.lupa-starters{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
+.lupa-starters button{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--color-line-strong);color:var(--color-ink);background:transparent}
+.lupa-starters button:hover{background:var(--color-accent-soft)}
+.lupa-chat-form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--color-line)}
+.lupa-chat-form input{flex:1;min-width:0;border:1px solid var(--color-line-strong);background:var(--color-canvas);color:var(--color-ink);border-radius:10px;padding:9px 11px;font-size:14px}
+.lupa-chat-form input:focus{outline:2px solid var(--color-accent);outline-offset:0}
+.lupa-chat-form button{border-radius:10px;padding:0 14px;font-size:14px;font-weight:600;background:var(--color-ink);color:var(--color-canvas)}
+.lupa-chat-form button:disabled{opacity:.45}
+@media (max-width:640px){.lupa-chat{right:12px;left:12px;bottom:12px;width:auto;height:min(70vh,560px)}}
+@media (prefers-reduced-motion:reduce){.lupa-chat{animation:none}.lupa-msg.typing span{animation:none}}

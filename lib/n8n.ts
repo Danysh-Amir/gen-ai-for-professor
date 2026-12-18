@@ -9,6 +9,7 @@ const PATHS = {
   investigate: "returnsignal-investigate",
   digest: "returnsignal-digest",
   ask: "returnsignal-ask",
+  lupa: "returnsignal-lupa",
 } as const;
 
 export class EngineError extends Error {}
@@ -32,4 +33,19 @@ export async function callEngine(workflow: keyof typeof PATHS, payload: Record<s
   if (!response.ok) {
     throw new EngineError(`The analysis service refused the request (code ${response.status}). Your data is saved; please try again.`);
   }
+}
+
+/** Like callEngine, but waits for the workflow's reply (used by Lupa's chat, which answers in one go). */
+export async function askEngine<T>(workflow: keyof typeof PATHS, payload: Record<string, unknown>, timeoutMs = 25000): Promise<T> {
+  const secret = process.env.WEBHOOK_SECRET;
+  if (!secret) throw new EngineError("not configured");
+  const response = await fetch(`${BASE}/${PATHS[workflow]}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-webhook-secret": secret },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs),
+    cache: "no-store",
+  }).catch(() => { throw new EngineError("no response"); });
+  if (!response.ok) throw new EngineError(`code ${response.status}`);
+  return (await response.json()) as T;
 }

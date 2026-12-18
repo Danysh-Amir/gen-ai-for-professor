@@ -1,0 +1,241 @@
+{
+  "name": "G05 RS 8 Lupa",
+  "nodes": [
+    {
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Nryl5IkwvsPez0Qm",
+          "name": "RS Webhook Auth"
+        }
+      },
+      "name": "Lupa asked",
+      "id": "9efbd72a-2994-45b1-a3f8-154f18ef6c8c",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "returnsignal-lupa",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "b924af50-adc0-4fe8-b063-ed665cb6b732"
+    },
+    {
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "credentials": {
+        "postgres": {
+          "id": "ImusaJLsNpgzymQP",
+          "name": "RS Postgres"
+        }
+      },
+      "name": "Start Lupa question",
+      "id": "5bc82281-ad2d-4f7b-9bf3-cd1e8063faae",
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select r from engine.lupa_start($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ execution_id: $execution.id, user_id: $json.body.user_id, chat_id: $json.body.chat_id }) ] }}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "name": "Caller owns question",
+      "id": "0a8b774b-664f-4842-bce4-7ccc2eafb656",
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0fd8cb2d-c8d1-4a0d-b254-eaea3d48689d",
+              "leftValue": "={{ !!$json.r }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "deepSeekApi": {
+          "id": "bjOEXMsjQgIkcewt",
+          "name": "RS DeepSeek"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "name": "Lupa thinks",
+      "id": "acaed4b8-6884-45e9-b3c5-ba045cf34f9c",
+      "position": [
+        720,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "deepSeekApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.r.model, temperature: 0.4, thinking: { type: \"disabled\" }, response_format: { type: \"json_object\" }, max_tokens: 500, messages: [ { role: \"system\", content: $json.r.prompt }, { role: \"user\", content: JSON.stringify($json.r.input) } ] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "credentials": {
+        "postgres": {
+          "id": "ImusaJLsNpgzymQP",
+          "name": "RS Postgres"
+        }
+      },
+      "name": "Save Lupa answer",
+      "id": "2ee692a6-ba1d-4a6d-8418-95365e9af7a8",
+      "position": [
+        960,
+        -100
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select engine.lupa_save($1::jsonb) as r",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ execution_id: $execution.id, version: $(\"Start Lupa question\").first().json.r.version, response: $json }) ] }}"
+        }
+      }
+    },
+    {
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "name": "Send answer",
+      "id": "69986f29-91ae-4222-81c7-6fa91a06dcf2",
+      "position": [
+        1200,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.r) }}",
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "name": "Not found",
+      "id": "85081146-738f-4d69-822d-b41de5436dbe",
+      "position": [
+        720,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lupa asked": {
+      "main": [
+        [
+          {
+            "node": "Start Lupa question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Lupa question": {
+      "main": [
+        [
+          {
+            "node": "Caller owns question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caller owns question": {
+      "main": [
+        [
+          {
+            "node": "Lupa thinks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lupa thinks": {
+      "main": [
+        [
+          {
+            "node": "Save Lupa answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lupa answer": {
+      "main": [
+        [
+          {
+            "node": "Send answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "gMXmhObRs8Ge0DHp"
+  }
+}
