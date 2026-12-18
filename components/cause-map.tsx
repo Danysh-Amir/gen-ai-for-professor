@@ -50,8 +50,10 @@ export function CauseMap({ causes, total }: { causes: Cause[]; total: number }) 
       {rows.map((c, i) => {
         const r = rects[i];
         const share = total ? (c.count / total) * 100 : 0;
-        const big = r.w * r.h > 260;
-        const tiny = r.w < 9 || r.h < 8;
+        const area = r.w * r.h;
+        const showLabel = r.w >= 13 && r.h >= 12;
+        const showNum = r.w >= 6 && r.h >= 8;
+        const size = area > 300 ? "text-[44px]" : area > 140 ? "text-[30px]" : area > 60 ? "text-[22px]" : "text-[16px]";
         const color = causeColor(c.category);
         const dark = c.category === "unknown";
         return (
@@ -59,13 +61,13 @@ export function CauseMap({ causes, total }: { causes: Cause[]; total: number }) 
             title={`${CATEGORIES[c.category] ?? c.category}: ${num(c.count)} returns, ${share.toFixed(1)}%, ${money(c.refunds)} refunded`}
             className="cause-tile group absolute p-[3px]"
             style={{ left: `${r.x}%`, top: `${(r.y / H) * 100}%`, width: `${r.w}%`, height: `${(r.h / H) * 100}%`, ["--i" as string]: i }}>
-            <span className={`flex h-full w-full flex-col justify-between overflow-hidden rounded-[14px] p-3 transition-[filter,transform] duration-300 group-hover:brightness-110 group-hover:-translate-y-0.5 ${dark ? "text-ink" : "text-[#0b0b10]"}`}
+            <span className={`flex h-full w-full flex-col justify-between overflow-hidden rounded-[14px] ${r.w >= 10 && r.h >= 10 ? "p-3" : "p-1.5"} transition-[filter,transform] duration-300 group-hover:brightness-110 group-hover:-translate-y-0.5 ${dark ? "text-ink" : "text-[#0b0b10]"}`}
               style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 100%, white 8%), ${color})` }}>
-              {!tiny && <span className="truncate text-[11px] leading-tight font-semibold">{CATEGORIES[c.category] ?? c.category}</span>}
-              {!tiny && (
+              <span className={`truncate text-[11px] leading-tight font-semibold ${showLabel ? "" : "invisible"}`}>{CATEGORIES[c.category] ?? c.category}</span>
+              {showNum && (
                 <span className="flex items-end justify-between gap-2">
-                  <span className={`num leading-[.9] font-medium ${big ? "text-[40px]" : "text-[22px]"}`}>{num(c.count)}</span>
-                  {r.w > 14 && <span className="num rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{share.toFixed(1)}%</span>}
+                  <span className={`num-display leading-[.85] font-semibold ${size}`}>{num(c.count)}</span>
+                  {r.w >= 16 && r.h >= 14 && <span className="num rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{share.toFixed(1)}%</span>}
                 </span>
               )}
             </span>

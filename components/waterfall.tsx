@@ -22,11 +22,16 @@ export function MoneyWaterfall({ t }: { t: Record<string, number> }) {
   const per100 = (v: number) => Math.round((Math.abs(v) / revenue) * 100);
   return (
     <div>
-      <p className="mb-6 flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
-        Of every 100 you sell,
-        <span className="num text-[28px] leading-none font-medium text-ok">{per100(profit)}</span> is left after costs; returns and refusals take
-        <span className="num text-[28px] leading-none font-medium text-danger">{per100(steps[4].value + steps[5].value)}</span>
-      </p>
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        <div className="well px-4 py-3.5">
+          <div className="num-display text-[34px] leading-none font-semibold text-ok">{per100(profit)}</div>
+          <div className="mt-1.5 text-xs text-muted">kept from every 100 you sell</div>
+        </div>
+        <div className="well px-4 py-3.5">
+          <div className="num-display text-[34px] leading-none font-semibold text-danger">{per100(steps[4].value + steps[5].value)}</div>
+          <div className="mt-1.5 text-xs text-muted">lost to returns and refused parcels</div>
+        </div>
+      </div>
       <ul className="grid gap-2.5" role="img" aria-label={all.map((s) => `${s.label} ${money(s.value)}`).join(", ")}>
         {all.map((s, i) => {
           let start: number, width: number;

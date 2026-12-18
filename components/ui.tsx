@@ -118,7 +118,7 @@ export function Stats({ items }: { items: { label: string; value: string; note?:
         const body = (
           <>
             <dt className="flex items-center gap-2 text-[13px] text-muted"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${STAT_DOT[tone]}`} />{item.label}</dt>
-            <dd className={`num mt-3 text-[30px] leading-none font-medium sm:text-[34px] ${STAT_INK[tone]}`}><CountUp value={item.value} /></dd>
+            <dd className={`num-display mt-3 text-[32px] leading-none font-semibold sm:text-[36px] ${STAT_INK[tone]}`}><CountUp value={item.value} /></dd>
             {item.note && <dd className="mt-3 text-xs leading-relaxed text-muted">{item.note}</dd>}
           </>
         );

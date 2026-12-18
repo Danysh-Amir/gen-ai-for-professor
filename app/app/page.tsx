@@ -4,7 +4,7 @@ import { CauseMap } from "@/components/cause-map";
 import { AskBar } from "@/components/ask-bar";
 import { Trend } from "@/components/trend";
 import { MoneyWaterfall } from "@/components/waterfall";
-import { Empty, Flash, Notice, Panel, Severity, Stats, Table } from "@/components/ui";
+import { Empty, Flash, Notice, Panel, Severity, Stats } from "@/components/ui";
 import { CATEGORIES, day, monthLabel, money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -82,7 +82,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-5">
         <h1 className="display max-w-3xl text-[34px] leading-[1.12] font-semibold sm:text-[40px]">
-          <span className="num font-medium text-ink">{num(d.totals.incidents)}</span> returns, <span className="num font-medium text-danger">{money(d.totals.refunds)}</span> refunded.{" "}
+          {num(d.totals.incidents)} returns, <span className="text-danger">{money(d.totals.refunds)}</span> refunded.{" "}
           {first && second && (
             <span className="text-muted">
               {CATEGORIES[first.category] ?? first.category} and {(CATEGORIES[second.category] ?? second.category).toLowerCase()} account for {num(topShare)}% of them.
@@ -122,7 +122,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <CauseMap causes={causes} total={d.totals.incidents} />
           <div className="mt-5"><CauseBreakdown causes={causes} total={d.totals.incidents} bar={false} /></div>
         </Panel>
-        <Panel title="Check these first" note="Ranked by what they cost you each month" flush className="mb-0 lg:col-span-5" action={<Link href="/app/findings" className="link">All {d.findings_open}</Link>}>
+        <div className="flex flex-col gap-5 lg:col-span-5">
+        <Panel title="Check these first" note="Ranked by what they cost you each month" flush className="mb-0" action={<Link href="/app/findings" className="link">All {d.findings_open}</Link>}>
           {findings.length ? (
             <ol className="px-3 pb-3">
               {findings.map((f, i) => (
@@ -141,29 +142,31 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </ol>
           ) : <p className="px-6 pb-6 text-sm text-muted">No repeating pattern has enough records behind it yet.</p>}
         </Panel>
+          <Panel title="Most returned products" note="Refunds per product" flush className="mb-0" action={<Link href="/app/scorecards" className="link">Scorecards</Link>}>
+            {d.skus.length ? (
+              <ul className="px-3 pb-3">
+                {d.skus.slice(0, 6).map((s, i) => (
+                  <li key={s.sku}>
+                    <Link href={`/app/incidents?sku=${encodeURIComponent(s.sku)}`} className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-white/[.035]">
+                      <Initials text={s.product ?? s.sku} i={i} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="truncate text-sm">{s.product ?? s.sku}</span>
+                          <span className={`num shrink-0 text-sm ${Number(s.refunds) === maxRefund ? "text-danger" : ""}`}>{money(s.refunds)}</span>
+                        </span>
+                        <span className="mt-1.5 flex items-center gap-3">
+                          <span className="h-1 flex-1 overflow-hidden rounded-full bg-well"><span className="grow-x block h-full rounded-full bg-[linear-gradient(90deg,#6c5cff,#ff5f7e)]" style={{ width: `${maxRefund ? (Number(s.refunds) / maxRefund) * 100 : 0}%`, ["--i" as string]: i }} /></span>
+                          <span className="num shrink-0 text-xs text-muted">{num(s.count)} returns</span>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-6 pb-6 text-sm text-muted">Your files have no SKU column.</p>}
+          </Panel>
+        </div>
       </div>
-
-      <Panel title="Most returned products" note="Refunds per product, biggest first" flush className="mt-5" action={<Link href="/app/scorecards" className="link">Scorecards</Link>}>
-        {d.skus.length ? (
-          <Table head={["Product", "Returns", "Refunds", ""]} align={["left", "right", "right", "left"]}>
-            {d.skus.map((s, i) => (
-              <tr key={s.sku}>
-                <td className="td pl-6">
-                  <Link href={`/app/incidents?sku=${encodeURIComponent(s.sku)}`} className="flex items-center gap-3 transition-colors hover:text-accent">
-                    <Initials text={s.product ?? s.sku} i={i} />
-                    <span className="min-w-0">{s.product ?? s.sku}<span className="ml-2 font-mono text-xs text-muted">{s.sku}</span></span>
-                  </Link>
-                </td>
-                <td className="td num text-right">{num(s.count)}</td>
-                <td className={`td num text-right ${Number(s.refunds) === maxRefund ? "text-danger" : ""}`}>{money(s.refunds)}</td>
-                <td className="td w-[22%] pr-6">
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-well"><div className="grow-x h-full rounded-full bg-[linear-gradient(90deg,#6c5cff,#ff5f7e)]" style={{ width: `${maxRefund ? (Number(s.refunds) / maxRefund) * 100 : 0}%`, ["--i" as string]: i }} /></div>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        ) : <p className="px-6 pb-6 text-sm text-muted">Your files have no SKU column.</p>}
-      </Panel>
     </>
   );
 }
