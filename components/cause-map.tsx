@@ -42,7 +42,7 @@ function squarify(values: number[], box: Rect): Rect[] {
 
 /** Returns by cause as glass tiles sized by their share; each tile opens the returns for that cause.
  *  Causes beyond the top six are combined into one "Other" tile so no tile is too small to read. */
-export function CauseMap({ causes, total, links = true, ratio = 46 }: { causes: Cause[]; total: number; links?: boolean; ratio?: number }) {
+export function CauseMap({ causes, total, links = true, ratio = 60 }: { causes: Cause[]; total: number; links?: boolean; ratio?: number }) {
   const sorted = [...causes].filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
   const KEEP = 6;
   const extra = sorted.slice(KEEP);
@@ -59,9 +59,7 @@ export function CauseMap({ causes, total, links = true, ratio = 46 }: { causes: 
         const other = c.category === "__other";
         const name = other ? "Other" : CATEGORIES[c.category] ?? c.category;
         const share = total ? (c.count / total) * 100 : 0;
-        const area = r.w * r.h;
-        const big = r.w >= 20 && r.h >= 16, mid = r.w >= 12 && r.h >= 11;
-        const size = area > 300 ? "clamp(30px, 6.4cqw, 64px)" : area > 140 ? "clamp(24px, 4.6cqw, 46px)" : area > 60 ? "clamp(20px, 3.4cqw, 34px)" : "clamp(16px, 2.4cqw, 24px)";
+
         const color = other ? "#8b919c" : causeColor(c.category);
         const title = other
           ? `Other: ${c.parts!.map((p) => `${CATEGORIES[p.category] ?? p.category} ${num(p.count)}`).join(", ")}`
@@ -70,21 +68,19 @@ export function CauseMap({ causes, total, links = true, ratio = 46 }: { causes: 
           <Tile key={c.category} links={links} role="listitem" href={other ? "/app/incidents" : `/app/incidents?category=${c.category}`} title={title}
             className="cause-tile group absolute p-1"
             style={{ left: `${r.x}%`, top: `${(r.y / H) * 100}%`, width: `${r.w}%`, height: `${(r.h / H) * 100}%`, ["--i" as string]: i, ["--c" as string]: color }}>
-            <span className={`cause-glass ${mid ? "px-4 py-3.5" : "p-2.5"}`}>
+            <span className="cause-glass">
               <span className="relative z-[1] flex items-start gap-2">
                 <span aria-hidden className="mt-[5px] h-2 w-2 flex-none rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
-                {mid && <span className="line-clamp-2 text-[13px] leading-snug font-medium text-ink/90">{name}</span>}
+                <span className="cg-lbl line-clamp-2 text-[13px] leading-snug font-medium text-ink/90">{name}</span>
               </span>
               <span className="relative z-[1]">
                 <span className="flex items-end justify-between gap-2">
-                  <span className="cause-num" style={{ fontSize: size }}>{num(c.count)}</span>
-                  {mid && <span className="num pb-0.5 text-[13px] font-semibold" style={{ color: `color-mix(in srgb, ${color} 65%, white)` }}>{share.toFixed(1)}%</span>}
+                  <span className="cause-num">{num(c.count)}</span>
+                  <span className="cg-pct num pb-0.5 text-[13px] font-semibold" style={{ color: `color-mix(in srgb, ${color} 65%, white)` }}>{share.toFixed(1)}%</span>
                 </span>
-                {big && (
-                  <span className="mt-3 block h-1 overflow-hidden rounded-full bg-white/[.07]">
-                    <span className="grow-x block h-full rounded-full" style={{ width: `${(c.count / max) * 100}%`, background: color, boxShadow: `0 0 12px ${color}`, ["--i" as string]: i }} />
-                  </span>
-                )}
+                <span className="cg-bar mt-3 block h-1 overflow-hidden rounded-full bg-white/[.07]">
+                  <span className="grow-x block h-full rounded-full" style={{ width: `${(c.count / max) * 100}%`, background: color, boxShadow: `0 0 12px ${color}`, ["--i" as string]: i }} />
+                </span>
               </span>
             </span>
           </Tile>
