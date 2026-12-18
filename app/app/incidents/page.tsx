@@ -108,7 +108,7 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
                 <Sure value={r.confidence ?? 0} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted"><span className="font-mono text-ink/80">{r.order_id ?? "no order ID"}</span><span>·</span>{r.product ?? r.sku ?? "unknown product"}<span>·</span>{day(r.incident_date)}{r.suspicious_input && <Badge tone="danger">Text tries to instruct the AI</Badge>}</p>
-                  <blockquote className="mt-3 border-l-2 border-accent/60 pl-4 text-[15px] leading-relaxed">“{r.reason_raw ?? "No reason given"}”</blockquote>
+                  {r.reason_raw ? <blockquote className="mt-3 border-l-2 border-accent/60 pl-4 text-[15px] leading-relaxed">“{r.reason_raw}”</blockquote> : <p className="mt-3 pl-4 text-sm text-muted italic">The customer gave no reason.</p>}
                   {r.notes_raw && <p className="mt-2 pl-4 text-sm text-muted">Note: {r.notes_raw}</p>}
                   <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
                     {r.category === "unknown" || !r.category ? <>The AI could not tell why this came back.</> : <>AI suggests <CauseTag category={r.category} /></>}
