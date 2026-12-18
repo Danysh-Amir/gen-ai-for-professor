@@ -571,3 +571,10 @@ p { text-wrap: pretty; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 22px 50px -22px var(--c); }
 .cause-num { font-family: var(--font-display), var(--font-sans), sans-serif; font-weight: 650; letter-spacing: -.04em; line-height: .85; color: #fff;
   font-variant-numeric: tabular-nums; text-shadow: 0 0 30px color-mix(in srgb, var(--c) 45%, transparent); }
+/* Each cause tile sizes its own contents from its measured size, so a narrow panel never cuts text off. */
+.cause-glass { container-type: size; padding: 12px 13px; }
+.cause-num { font-size: clamp(16px, min(34cqh, 30cqw), 64px); }
+@container (max-width: 125px) { .cause-glass .cg-pct { display: none; } }
+@container (max-height: 120px) { .cause-glass .cg-bar { display: none; } .cause-glass .cg-lbl { -webkit-line-clamp: 1; line-clamp: 1; } }
+@container (max-width: 88px) { .cause-glass .cg-lbl, .cause-glass .cg-bar { display: none; } }
+@container (max-height: 64px) { .cause-glass .cg-lbl { display: none; } }
