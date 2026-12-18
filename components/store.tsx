@@ -1,3 +1,4 @@
+import { Meter as UiMeter } from "@/components/ui";
 import { Badge, type Tone } from "@/components/ui";
 
 export const OUTCOMES: Record<string, { label: string; tone: Tone }> = {
@@ -27,7 +28,5 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 /** Thin proportional meter; colour is backed by the number beside it. */
 export function Meter({ value, max, tone = "accent" }: { value: number; max: number; tone?: "accent" | "danger" | "warn" | "ok" }) {
-  const share = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
-  const bg = { accent: "bg-accent", danger: "bg-danger", warn: "bg-warn", ok: "bg-ok" }[tone];
-  return <div className="h-1 w-full min-w-16 rounded-full bg-line-strong"><div className={`h-full rounded-full ${bg}`} style={{ width: `${share}%` }} /></div>;
+  return <span className="block min-w-16 flex-1"><UiMeter value={value} max={max} tone={tone} /></span>;
 }

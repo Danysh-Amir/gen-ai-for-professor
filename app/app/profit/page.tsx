@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { loadDemoStore } from "@/app/app/store-actions";
-import { Columns } from "@/components/charts";
-import { Empty, Flash, PageHeader, Panel, Stats, Table } from "@/components/ui";
+import { Trend } from "@/components/trend";
+import { MoneyWaterfall } from "@/components/waterfall";
+import { Empty, Flash, Initials, Meter, Notice, PageHeader, Panel, Pill, Stats, Table } from "@/components/ui";
 import { money, monthLabel, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -62,66 +63,47 @@ export default async function Profit({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <PageHeader eyebrow="Overview" title="Profit" description="Every sale with its product cost, delivery, fees and returns taken off, so you see what each product really earns.">
-        <div className="flex flex-wrap gap-1">
+        <div className="inline-flex flex-wrap gap-1 rounded-[14px] border border-line bg-surface p-1">
           {RANGES.map((x) => <Link key={x.key} href={`/app/profit?range=${x.key}`} className={x.key === range ? "tab-active" : "tab"}>{x.label}</Link>)}
         </div>
       </PageHeader>
       <Flash params={params} />
-      {!r.has_costs && <p className="mb-4 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">No product costs yet, so profit equals revenue minus delivery and returns. <Link href="/app/products" className="underline">Add unit costs</Link> for real margins.</p>}
+      {!r.has_costs && <Notice tone="warn">No product costs yet, so profit equals revenue minus delivery and returns. <Link href="/app/products" className="underline">Add unit costs</Link> for real margins.</Notice>}
 
       <Stats items={[
-        { label: "Revenue", value: money(t.revenue), note: `${num(t.orders)} orders · ${num(t.units)} units delivered` },
-        { label: "Gross profit", value: money(t.gross_profit), note: `${margin.toFixed(1)}% margin after returns` },
-        { label: "Net after fixed costs", value: money(net), note: `${money(r.fixed_costs)} rent, staff and ads` },
-        { label: "Lost to returns and refusals", value: money(leak), note: `${num(t.returns)} returns · ${num(t.refused)} refused${t.unlinked_returns ? ` · ${num(t.unlinked_returns)} returns have no product code` : ""}`, href: "/app/findings" },
+        { label: "Revenue", value: money(t.revenue), note: `${num(t.orders)} orders · ${num(t.units)} units delivered`, tone: "accent" },
+        { label: "Gross profit", value: money(t.gross_profit), note: `${margin.toFixed(1)}% margin after returns`, tone: "ok" },
+        { label: "Net after fixed costs", value: money(net), note: `${money(r.fixed_costs)} rent, staff and ads`, tone: net >= 0 ? "ok" : "danger" },
+        { label: "Lost to returns and refusals", tone: "danger", value: money(leak), note: `${num(t.returns)} returns · ${num(t.refused)} refused${t.unlinked_returns ? ` · ${num(t.unlinked_returns)} returns have no product code` : ""}`, href: "/app/findings" },
       ]} />
 
-      <div className="grid gap-5 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <Panel title="Where the money goes">
-            <ul className="space-y-2.5 text-sm">
-              {waterfall.map((w) => {
-                const share = t.revenue > 0 ? Math.min(100, (w.value / t.revenue) * 100) : 0;
-                return (
-                  <li key={w.label}>
-                    <div className="flex justify-between gap-3">
-                      <span className={w.sign > 0 ? "font-medium" : "text-muted"}>{w.label}</span>
-                      <span className="tnum">{w.sign < 0 ? "−" : ""}{money(w.value)}</span>
-                    </div>
-                    <div className="mt-1 h-1 rounded-full bg-line-strong"><div className={`h-full rounded-full ${w.sign > 0 ? "bg-accent" : w.label.match(/Refund|Return|Refused/) ? "bg-danger" : "bg-muted/60"}`} style={{ width: `${share}%` }} /></div>
-                  </li>
-                );
-              })}
-              <li className="flex justify-between border-t border-line pt-2.5 font-semibold"><span>Gross profit</span><span className="tnum">{money(t.gross_profit)}</span></li>
-            </ul>
-          </Panel>
-        </div>
-        <div className="lg:col-span-3">
-          <Panel title="Contribution by month" action={<span className="text-xs text-muted">revenue minus product, delivery and fees</span>}>
-            <Columns name="Contribution" highlightMax={false} data={r.months.map((m) => ({ label: monthLabel(m.month).replace(/ 20(\d\d)/, " ’$1"), value: Math.round(m.contribution) }))} />
-          </Panel>
-        </div>
+      <div className="bento grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Panel title="Where the money goes" note="From sales down to what you keep" className="mb-0 lg:col-span-6"><MoneyWaterfall t={t} /></Panel>
+        <Panel title="Contribution by month" note="Revenue minus product, delivery and fees. Hover a month." className="mb-0 lg:col-span-6">
+          <Trend name="Contribution" unit="money" height={280} data={r.months.map((m) => ({ label: monthLabel(m.month).replace(/ 20(\d\d)/, " ’$1"), value: Math.round(m.contribution), extra: `${money(m.revenue)} revenue` }))} />
+        </Panel>
       </div>
 
       {losers.length > 0 && (
-        <p className="mb-5 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
-          {losers.map((l) => l.name ?? l.sku).join(", ")} {losers.length === 1 ? "loses" : "lose"} money once delivery, fees and returns are counted. Raise the price, cut the cost, or stop selling {losers.length === 1 ? "it" : "them"}.
-        </p>
+        <div className="mt-5"><Notice tone="danger">
+          <b className="font-semibold">{losers.map((l) => l.name ?? l.sku).join(", ")}</b> {losers.length === 1 ? "loses" : "lose"} money once delivery, fees and returns are counted. Raise the price, cut the cost, or stop selling {losers.length === 1 ? "it" : "them"}.
+        </Notice></div>
       )}
 
-      <Panel title="Profit by product" flush action={<Link href="/app/costs" className="link text-xs">Cost assumptions →</Link>}>
+      <Panel title="Profit by product" note="Best earner first; red rows lose money" flush className={losers.length ? "" : "mt-5"} action={<Link href="/app/costs" className="link">Cost assumptions</Link>}>
         <Table head={["Product", "Units", "Revenue", "Costs", "Returns cost", "Profit", "Margin"]} align={["left", "right", "right", "right", "right", "right", "right"]}>
-          {r.products.map((p) => {
+          {[...r.products].sort((a, b) => b.profit - a.profit).map((p, i) => {
             const costs = p.cogs + p.shipping + p.packaging + p.fees;
+            const maxProfit = Math.max(...r.products.map((x) => x.profit));
             return (
               <tr key={p.sku}>
-                <td className="td"><Link href={`/app/products/${encodeURIComponent(p.sku)}`} className="link font-medium">{p.name ?? p.sku}</Link><div className="text-xs text-muted">{p.sku}</div></td>
+                <td className="td pl-6"><Link href={`/app/products/${encodeURIComponent(p.sku)}`} className="flex items-center gap-3 hover:text-accent"><Initials text={p.name ?? p.sku} /><span><span className="font-medium">{p.name ?? p.sku}</span><span className="block font-mono text-xs text-muted">{p.sku}</span></span></Link></td>
                 <td className="td tnum text-right">{num(p.units)}</td>
                 <td className="td tnum text-right">{money(p.revenue)}</td>
                 <td className="td tnum text-right text-muted">{money(costs)}</td>
                 <td className="td tnum text-right">{money(p.refunds + p.return_cost)}<div className="text-xs text-muted">{p.returns} returns · {p.refused} refused</div></td>
-                <td className={`td tnum text-right font-semibold ${p.profit < 0 ? "text-danger" : ""}`}>{money(p.profit)}</td>
-                <td className={`td tnum text-right ${p.margin_pct != null && p.margin_pct < 15 ? "text-danger" : "text-muted"}`}>{p.margin_pct == null ? "–" : `${p.margin_pct}%`}</td>
+                <td className={`td tnum text-right font-semibold ${p.profit < 0 ? "text-danger" : "text-ok"}`}>{money(p.profit)}<div className="ml-auto mt-1.5 w-24">{p.profit > 0 && <Meter value={p.profit} max={maxProfit} tone="ok" i={i} />}</div></td>
+                <td className="td pr-6 text-right">{p.margin_pct == null ? "–" : <Pill tone={p.margin_pct < 0 ? "danger" : p.margin_pct < 15 ? "warn" : "ok"}>{p.margin_pct}%</Pill>}</td>
               </tr>
             );
           })}
