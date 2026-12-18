@@ -10,6 +10,28 @@ import { requireUser } from "@/lib/session";
 const PAGE = 25;
 const options = Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>);
 // Numbered so the 1 to 9 shortcuts are easy to learn.
+/** How sure the AI was, as a small ring. */
+function Sure({ value }: { value: number }) {
+  const C = 2 * Math.PI * 16, pct = Math.max(0, Math.min(1, value));
+  const color = pct >= 0.8 ? "#36e39b" : pct >= 0.5 ? "#ffb547" : "#ff5f7e";
+  return (
+    <span className="relative grid h-11 w-11 shrink-0 place-items-center" title={`${Math.round(pct * 100)}% sure`}>
+      <svg width="44" height="44" viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="20" cy="20" r="16" fill="none" stroke="var(--color-line-strong)" strokeWidth="4" />
+        <circle cx="20" cy="20" r="16" fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${pct * C} ${C}`} />
+      </svg>
+      <span className="num text-[11px] font-semibold" style={{ color }}>{Math.round(pct * 100)}</span>
+    </span>
+  );
+}
+
+/** A cause as a tinted pill in its own colour. */
+function CauseTag({ category }: { category: string | null }) {
+  if (!category) return <span className="text-muted">Not classified</span>;
+  const c = causeColor(category);
+  return <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap" style={{ background: `color-mix(in srgb, ${c} 16%, transparent)`, color: `color-mix(in srgb, ${c} 75%, white)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${c} 35%, transparent)` }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />{CATEGORIES[category] ?? category}</span>;
+}
+
 const numbered = Object.entries(CATEGORIES).map(([value, label], i) => <option key={value} value={value}>{i < 9 ? `${i + 1}. ` : ""}{label}</option>);
 
 export default async function Incidents({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -41,7 +63,7 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Returns" description="Each record with the cause it was sorted into. Your decisions replace the model's." />
+      <PageHeader eyebrow="Returns" title={review ? "Review queue" : "All returns"} description={review ? "Returns the AI wasn't sure about. Pick the right cause; your decision replaces the AI's." : "Each record with the cause it was sorted into. Your decisions replace the model's."} />
       <Flash params={params} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Tabs items={[{ href: "/app/incidents", label: "All records", active: !review }, { href: "/app/incidents?view=review", label: "Review queue", active: review }]} />
@@ -59,6 +81,13 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
         )}
       </div>
 
+      {!review && (
+        <div className="mb-5 flex flex-wrap gap-2">
+          {Object.keys(CATEGORIES).map((k) => (
+            <Link key={k} href={params.category === k ? "/app/incidents" : `/app/incidents?category=${k}`} className={`rounded-full transition-opacity ${params.category && params.category !== k ? "opacity-40 hover:opacity-100" : ""}`}><CauseTag category={k} /></Link>
+          ))}
+        </div>
+      )}
       {!rows.length ? (
         <Empty title={review ? "Nothing waiting for review" : filtered ? "No records match" : "No returns yet"}
           body={review ? "Records the model is unsure about appear here." : filtered ? "Try another cause or SKU, or clear the filter." : "Upload a returns file and every record appears here with its cause."}
@@ -66,7 +95,7 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
       ) : review ? (
         <>
         <ReviewKeys />
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted">Shortcuts: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>1</kbd>–<kbd>9</kbd> pick a cause, <kbd>N</kbd> add a note, <kbd>Enter</kbd> save.</p>
           <form action={acceptAllSuggestions}>
             <SubmitButton quiet pending="Accepting…">Accept all AI suggestions</SubmitButton>
@@ -74,17 +103,20 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
         </div>
         <ul className="grid gap-3">
           {rows.map((r) => (
-            <li key={r.id} data-review-card tabIndex={0} className="panel p-5 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-within:ring-1 focus-within:ring-line-strong">
-              <p className="text-xs text-muted"><span className="font-mono">{r.order_id ?? "no order ID"}</span> · {r.product ?? r.sku ?? "unknown product"} · {day(r.incident_date)}</p>
-              <p className="mt-2 text-sm">{r.reason_raw ?? <span className="text-muted">No reason given</span>}</p>
-              {r.notes_raw && <p className="mt-1 text-sm text-muted">Note: {r.notes_raw}</p>}
-              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-                {r.suspicious_input && <Badge tone="danger">Text tries to instruct the AI</Badge>}
-                {r.category === "unknown" || !r.category
-                  ? <>The AI could not tell why this came back.</>
-                  : <>AI suggestion: {CATEGORIES[r.category]} ({Math.round((r.confidence ?? 0) * 100)}% sure).</>} {r.ai_rationale}{r.language && r.language !== "English" && <> Written in {r.language}.</>}
-              </p>
-              <form action={reviewIncident} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+            <li key={r.id} data-review-card tabIndex={0} className="panel glow p-6 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-within:ring-1 focus-within:ring-accent/40">
+              <div className="flex items-start gap-4">
+                <Sure value={r.confidence ?? 0} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted"><span className="font-mono text-ink/80">{r.order_id ?? "no order ID"}</span><span>·</span>{r.product ?? r.sku ?? "unknown product"}<span>·</span>{day(r.incident_date)}{r.suspicious_input && <Badge tone="danger">Text tries to instruct the AI</Badge>}</p>
+                  <blockquote className="mt-3 border-l-2 border-accent/60 pl-4 text-[15px] leading-relaxed">“{r.reason_raw ?? "No reason given"}”</blockquote>
+                  {r.notes_raw && <p className="mt-2 pl-4 text-sm text-muted">Note: {r.notes_raw}</p>}
+                  <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+                    {r.category === "unknown" || !r.category ? <>The AI could not tell why this came back.</> : <>AI suggests <CauseTag category={r.category} /></>}
+                    <span>{r.ai_rationale}{r.language && r.language !== "English" && <> Written in {r.language}.</>}</span>
+                  </p>
+                </div>
+              </div>
+              <form action={reviewIncident} className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                 <input type="hidden" name="id" value={r.id} /><input type="hidden" name="previous" value={r.category ?? ""} />
                 <select name="category" aria-label="Correct cause" defaultValue={r.category ?? "unknown"} className="field w-56">{numbered}</select>
                 <input name="note" type="text" maxLength={500} aria-label="Note (optional)" placeholder="Note for your team (optional)" className="field min-w-48 flex-1" />
@@ -99,14 +131,14 @@ export default async function Incidents({ searchParams }: { searchParams: Promis
           <Table head={["Order", "Product", "What was said", "Cause", "Refund", "Date"]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="td font-mono text-xs whitespace-nowrap">{r.order_id ?? "–"}</td>
+                <td className="td pl-6 font-mono text-xs whitespace-nowrap text-ink/90">{r.order_id ?? "–"}</td>
                 <td className="td"><span className="font-mono text-xs">{r.sku ?? "–"}</span><br /><span className="text-muted">{r.product}</span></td>
                 <td className="td min-w-56">{r.reason_raw}{r.notes_raw && <span className="block text-muted">{r.notes_raw}</span>}</td>
                 <td className="td">
-                  {r.category ? <span className="inline-flex items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-[3px]" style={{ background: causeColor(r.category) }} />{CATEGORIES[r.category]}</span> : <span className="text-muted">Not classified</span>}
+                  <CauseTag category={r.category} />
                   <span className="mt-1 block">{r.review_status === "pending" && r.needs_review ? <Badge tone="warn">needs review</Badge> : r.review_status === "corrected" || r.review_status === "confirmed" ? <Badge tone="ok">checked by you</Badge> : null}</span>
                 </td>
-                <td className="td whitespace-nowrap">{money(r.refund_amount)}</td>
+                <td className="td num font-medium whitespace-nowrap">{money(r.refund_amount)}</td>
                 <td className="td whitespace-nowrap">{day(r.incident_date)}</td>
               </tr>
             ))}
