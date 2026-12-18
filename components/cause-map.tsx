@@ -41,7 +41,7 @@ function squarify(values: number[], box: Rect): Rect[] {
 }
 
 /** Returns by cause as coloured tiles sized by their share; each tile opens the returns for that cause. */
-export function CauseMap({ causes, total }: { causes: Cause[]; total: number }) {
+export function CauseMap({ causes, total, links = true }: { causes: Cause[]; total: number; links?: boolean }) {
   const rows = [...causes].filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
   const W = 100, H = 46;
   const rects = squarify(rows.map((c) => c.count), { x: 0, y: 0, w: W, h: H });
@@ -57,7 +57,7 @@ export function CauseMap({ causes, total }: { causes: Cause[]; total: number }) 
         const color = causeColor(c.category);
         const dark = c.category === "unknown";
         return (
-          <Link key={c.category} role="listitem" href={`/app/incidents?category=${c.category}`}
+          <Tile key={c.category} links={links} role="listitem" href={`/app/incidents?category=${c.category}`}
             title={`${CATEGORIES[c.category] ?? c.category}: ${num(c.count)} returns, ${share.toFixed(1)}%, ${money(c.refunds)} refunded`}
             className="cause-tile group absolute p-[3px]"
             style={{ left: `${r.x}%`, top: `${(r.y / H) * 100}%`, width: `${r.w}%`, height: `${(r.h / H) * 100}%`, ["--i" as string]: i }}>
@@ -71,9 +71,13 @@ export function CauseMap({ causes, total }: { causes: Cause[]; total: number }) 
                 </span>
               )}
             </span>
-          </Link>
+          </Tile>
         );
       })}
     </div>
   );
+}
+
+function Tile({ links, href, children, ...rest }: { links: boolean; href: string; children: React.ReactNode } & React.HTMLAttributes<HTMLElement>) {
+  return links ? <Link href={href} {...rest}>{children}</Link> : <div {...rest}>{children}</div>;
 }
