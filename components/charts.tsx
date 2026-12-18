@@ -3,14 +3,14 @@
 // Thin marks, recessive grid, hover detail. Bars take their cause colour when given one.
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const ACCENT = "#8b8df9";
-const GRID = "#1f2125";
-const tick = { fontSize: 12, fill: "#9197a1" };
+const ACCENT = "#8f82ff";
+const GRID = "#1b1d22";
+const tick = { fontSize: 12, fill: "#8b919c" };
 const tooltip = {
-  contentStyle: { background: "#15161a", border: "1px solid #2c2e34", borderRadius: 8, fontSize: 12, color: "#edeef0" },
+  contentStyle: { background: "#16181d", border: "1px solid #2a2d34", borderRadius: 12, fontSize: 12, color: "#f1f2f4", boxShadow: "0 12px 30px -12px rgba(0,0,0,.8)" },
   labelStyle: { color: "#edeef0" },
   itemStyle: { color: "#edeef0" },
-  cursor: { fill: "rgba(255,255,255,0.03)" },
+  cursor: { fill: "rgba(143,130,255,0.06)" },
 };
 
 const format = (kind: "count" | "money") => (v: number) => (kind === "money" ? `$${v.toLocaleString("en-US")}` : v.toLocaleString("en-US"));
@@ -26,7 +26,7 @@ export function HorizontalBars({ data, kind = "count", name }: { data: Datum[]; 
           <XAxis type="number" tick={tick} axisLine={false} tickLine={false} tickFormatter={format(kind)} allowDecimals={false} />
           <YAxis type="category" dataKey="label" width={150} tick={tick} axisLine={{ stroke: GRID }} tickLine={false} />
           <Tooltip {...tooltip} formatter={(v) => [format(kind)(Number(v)), name]} />
-          <Bar dataKey="value" fill={ACCENT} barSize={12} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+          <Bar dataKey="value" fill={ACCENT} barSize={12} radius={[0, 6, 6, 0]} animationDuration={900}>
             {data.map((d) => <Cell key={d.label} fill={d.color ?? ACCENT} />)}
           </Bar>
         </BarChart>
@@ -45,8 +45,8 @@ export function Columns({ data, name, highlightMax = true }: { data: Datum[]; na
           <XAxis dataKey="label" tick={tick} axisLine={{ stroke: GRID }} tickLine={false} />
           <YAxis tick={tick} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip {...tooltip} formatter={(v) => [Number(v), name]} />
-          <Bar dataKey="value" maxBarSize={36} radius={[5, 5, 0, 0]} isAnimationActive={false}>
-            {data.map((d) => <Cell key={d.label} fill={!highlightMax || d.value === max ? ACCENT : "#3a3c6e"} />)}
+          <Bar dataKey="value" maxBarSize={36} radius={[8, 8, 2, 2]} animationDuration={900}>
+            {data.map((d) => <Cell key={d.label} fill={!highlightMax || d.value === max ? ACCENT : "#2c2a5c"} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>

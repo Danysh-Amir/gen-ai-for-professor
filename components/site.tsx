@@ -8,8 +8,8 @@ export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
     <svg viewBox="0 0 32 32" aria-hidden className={className}>
       <defs>
         <linearGradient id="rs-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9a9cff" />
-          <stop offset="1" stopColor="#5e6ad2" />
+          <stop offset="0" stopColor="#a99eff" />
+          <stop offset="1" stopColor="#6c5cff" />
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill="url(#rs-mark)" />
@@ -18,7 +18,7 @@ export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
         <path d="M24.4 7.9v4.8h-4.8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </g>
       <path d="M12.6 14.6 16 12.8l3.4 1.8v3.8L16 20.2l-3.4-1.8z" fill="#fff" />
-      <path d="M12.6 14.6 16 16.4l3.4-1.8M16 16.4v3.8" fill="none" stroke="#5e6ad2" strokeWidth=".9" strokeLinejoin="round" />
+      <path d="M12.6 14.6 16 16.4l3.4-1.8M16 16.4v3.8" fill="none" stroke="#6c5cff" strokeWidth=".9" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const ACCENT = "#8b8df9";
+const ACCENT = "#8f82ff";
 const GRID = "#1f2125";
 const tick = { fontSize: 12, fill: "#9197a1" };
 const tooltip = {

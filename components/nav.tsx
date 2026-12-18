@@ -67,16 +67,16 @@ export function Nav({ groups }: { groups: { title?: string; items: NavItem[] }[]
       <nav id="app-sections" aria-label="Sections" className={`${open ? "mt-3 grid" : "hidden"} gap-4 sm:grid-cols-2 md:mt-0 md:flex md:flex-col md:gap-5`}>
         {groups.map((group, g) => (
           <div key={group.title ?? g} className="flex flex-col gap-px">
-            {group.title && <span className="px-2 pb-1.5 text-[11px] font-semibold text-muted/80">{group.title}</span>}
+            {group.title && <span className="px-2.5 pb-1.5 text-[11px] font-medium text-muted/70">{group.title}</span>}
             {group.items.map((item) => {
               const active = isActive(item);
               return (
                 <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-md px-2 py-2 text-[13px] font-medium whitespace-nowrap transition-colors md:py-1.5 ${active ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink"}`}>
-                  <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{ICONS[item.icon]}</svg>
+                  className={`group flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-[background-color,color] md:py-[7px] ${active ? "bg-[linear-gradient(90deg,rgba(143,130,255,.16),rgba(143,130,255,.04))] text-ink shadow-[inset_0_0_0_1px_rgba(143,130,255,.22)]" : "text-muted hover:bg-white/[.04] hover:text-ink"}`}>
+                  <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 transition-colors ${active ? "text-accent-strong drop-shadow-[0_0_6px_rgba(143,130,255,.7)]" : "group-hover:text-ink"}`}>{ICONS[item.icon]}</svg>
                   <span className="flex-1">{item.label}</span>
                   {!!item.count && (
-                    <span className={`tnum rounded-[5px] px-1.5 text-[11px] font-semibold ${item.urgent ? "bg-warn text-canvas" : "bg-line-strong text-ink"}`}>{item.count}</span>
+                    <span className={`num rounded-full px-1.5 py-px text-[11px] font-semibold ${item.urgent ? "bg-warn text-canvas shadow-[0_0_10px_-2px_var(--color-warn)]" : "bg-line-strong text-ink"}`}>{item.count}</span>
                   )}
                 </Link>
               );
@@ -92,12 +92,12 @@ export function Nav({ groups }: { groups: { title?: string; items: NavItem[] }[]
 export function SubTabs({ tabs }: { tabs: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <div role="tablist" aria-label="Views" className="-mt-2 mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" aria-label="Views" className="-mt-3 mb-7 inline-flex max-w-full gap-1 overflow-x-auto rounded-[14px] border border-line bg-surface p-1">
       {tabs.map((t) => {
         const on = path === t.href;
         return (
           <Link key={t.href} href={t.href} role="tab" aria-selected={on}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${on ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+            className={`whitespace-nowrap rounded-[10px] px-3.5 py-1.5 text-sm font-medium transition-colors ${on ? "bg-raised text-ink ring-1 ring-line-strong" : "text-muted hover:text-ink"}`}>
             {t.label}
           </Link>
         );

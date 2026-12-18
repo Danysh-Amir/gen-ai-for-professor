@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lupa } from "@/components/lupa";
+import { PointerGlow } from "@/components/pointer-glow";
 import { Suspense } from "react";
 import { signOut } from "@/app/auth-actions";
 import { Nav } from "@/components/nav";
@@ -69,7 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   return (
     <div className="md:flex md:min-h-screen">
-      <aside className="border-b border-line bg-canvas p-3 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-4">
+      <aside className="border-b border-line bg-[linear-gradient(180deg,#0a0b0e,#050608)] p-3 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-4">
         <div className="mb-3 flex items-center justify-between px-1 md:mb-0">
           <Wordmark href="/app" />
           <form action={signOut} className="md:hidden"><button className="text-sm text-muted">Sign out</button></form>
@@ -77,7 +78,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Suspense fallback={<div className="md:flex-1" />}><Nav groups={groups} /></Suspense>
         <div className="mt-auto hidden md:block">
           {usage && (
-            <div className="rounded-xl border border-line bg-surface p-3 text-xs">
+            <div className="rounded-2xl border border-line bg-surface p-3.5 text-xs">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-muted">{usage.label}</span>
                 <span className="tnum"><span className="font-semibold text-ink">{usage.used}</span><span className="text-muted"> / {usage.limit}</span></span>
@@ -95,7 +96,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10"><div className="mx-auto max-w-5xl">{children}</div></main>
+      <main className="app-main min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10"><div className="stagger mx-auto max-w-[1120px]">{children}</div></main>
+      <PointerGlow />
       <Lupa />
     </div>
   );
