@@ -136,7 +136,7 @@ export function Lupa({ mode = "app" }: { mode?: "app" | "landing" }) {
     <>
       <svg ref={layerRef} className="lupa-layer" aria-label="Lupa the kitten. Double-click her to ask a question." role="img" />
       <div ref={hintRef} className={`lupa-hint ${hint && !chat ? "on" : ""}`} role="status" aria-live="polite">{hint}</div>
-      {!chat && <button type="button" className="lupa-ask-fab" onClick={() => setChat(true)}>Ask Lupa</button>}
+      {!chat && <AskLupaButton onClick={() => setChat(true)} />}
       {chat && (
         <LupaChat mode={mode} path={pathname} onClose={() => setChat(false)}
           onHide={() => { setChat(false); store.set(HIDE_KEY, "1"); setHidden(true); }} />
@@ -241,5 +241,54 @@ function LupaChat({ mode, path, onClose, onHide }: { mode: "app" | "landing"; pa
         <button type="submit" disabled={busy || !text.trim()}>Ask</button>
       </form>
     </section>
+  );
+}
+
+/** The corner button: Lupa's face peeking over the top of a glowing pill, paws on its edge. */
+function AskLupaButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="lupa-fab" onClick={onClick} aria-label="Ask Lupa a question">
+      <svg className="lupa-fab-cat" viewBox="0 0 64 50" aria-hidden>
+        <defs>
+          <linearGradient id="lf-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7a7e8d" /><stop offset="1" stopColor="#4a4d58" /></linearGradient>
+        </defs>
+        <g className="lupa-fab-ear l"><path d="M13 27 Q9 7 16 4 Q25 10 28 19 Z" fill="#5d606d" /><path d="M15.5 23 Q13 11 17 8.5 Q22.5 12.5 24.5 19 Z" fill="#f4b2c8" /></g>
+        <g className="lupa-fab-ear r"><path d="M51 27 Q55 7 48 4 Q39 10 36 19 Z" fill="#5d606d" /><path d="M48.5 23 Q51 11 47 8.5 Q41.5 12.5 39.5 19 Z" fill="#f4b2c8" /></g>
+        <path d="M32 14 C47 14 55 24 55 35 C55 41 51 46 47 48 L17 48 C13 46 9 41 9 35 C9 24 17 14 32 14 Z" fill="url(#lf-fur)" />
+        <path d="M9.5 36 l-4 1.5 l4 1.5 M54.5 36 l4 1.5 l-4 1.5" fill="#5d606d" />
+        <path d="M28 17.5 q1 3 0 5.5 M32 17 l0 6 M36 17.5 q-1 3 0 5.5" stroke="#3b3e47" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+        <ellipse cx="32" cy="41" rx="10" ry="6.5" fill="#ece9f2" />
+        <ellipse cx="18" cy="38.5" rx="3.6" ry="2" fill="#f7a8c8" opacity=".45" />
+        <ellipse cx="46" cy="38.5" rx="3.6" ry="2" fill="#f7a8c8" opacity=".45" />
+        <g className="lupa-fab-eyes">
+          {[23, 41].map((cx) => (
+            <g key={cx}>
+              <ellipse cx={cx} cy="31" rx="5" ry="5.6" fill="#f2c14e" stroke="#1d1e24" strokeWidth=".9" />
+              <ellipse cx={cx} cy="32.4" rx="4" ry="3" fill="#f7d77c" opacity=".55" />
+              <ellipse className="lupa-fab-pupil" cx={cx} cy="31" rx="2.4" ry="4.5" fill="#121318" />
+              <circle cx={cx - 1.7} cy="28.6" r="1.6" fill="#fff" />
+              <circle cx={cx + 1.6} cy="33" r=".7" fill="#fff" opacity=".9" />
+            </g>
+          ))}
+        </g>
+        <path d="M30.3 37.2 L33.7 37.2 L32 39.3 Z" fill="#e98aa4" />
+        <path d="M32 39.4 q-.5 2 -2.8 1.9 M32 39.4 q.5 2 2.8 1.9" stroke="#1d1e24" strokeWidth=".8" fill="none" strokeLinecap="round" />
+        <path d="M22 40 L8 38 M22 42 L9 44 M42 40 L56 38 M42 42 L55 44" stroke="#d8d4e0" strokeWidth=".6" opacity=".8" />
+      </svg>
+      <svg className="lupa-fab-paws" viewBox="0 0 64 12" aria-hidden>
+        {[20, 44].map((cx) => (
+          <g key={cx}>
+            <ellipse cx={cx} cy="6" rx="6.5" ry="5" fill="#ece9f2" />
+            <path d={`M${cx - 2.2} 8.5 l0 -2.4 M${cx + 2.2} 8.5 l0 -2.4`} stroke="#b9b6c2" strokeWidth=".9" strokeLinecap="round" />
+          </g>
+        ))}
+      </svg>
+      <span className="lupa-fab-pill">
+        <span className="lupa-fab-in">
+          <span className="lupa-fab-text">Ask Lupa</span>
+          <span className="lupa-fab-sub">your shop&apos;s AI kitten</span>
+        </span>
+      </span>
+    </button>
   );
 }

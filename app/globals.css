@@ -513,3 +513,47 @@ p { text-wrap: pretty; }
   background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.045) 50%, transparent 80%); }
 @media (prefers-reduced-motion: no-preference) { .skel::after { animation: skel-sweep 1.3s ease-in-out infinite; } }
 @keyframes skel-sweep { to { transform: translateX(200%); } }
+
+/* "Ask Lupa": a glowing pill with Lupa peeking over its top edge, paws hooked on the rim.
+   Every moving part animates transform or opacity only. */
+.lupa-fab { position: fixed; right: 20px; bottom: 18px; z-index: 42; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.lupa-fab:focus-visible { outline: none; }
+.lupa-fab:focus-visible .lupa-fab-pill { box-shadow: 0 0 0 3px var(--color-canvas), 0 0 0 5px var(--color-accent); }
+.lupa-fab-pill { position: relative; display: block; overflow: hidden; border-radius: 999px; padding: 1.5px; isolation: isolate;
+  box-shadow: 0 14px 34px -10px rgba(108,92,255,.65), 0 0 0 1px rgba(255,255,255,.04);
+  transition: transform .35s cubic-bezier(.2,.9,.25,1.2), box-shadow .35s; }
+.lupa-fab-pill::before { content: ""; position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; translate: -50% -50%; z-index: -1;
+  background: conic-gradient(#6c5cff, #22d3ee 22%, #c2bbff 40%, #ff6fd1 62%, #8f82ff 80%, #6c5cff); will-change: transform; }
+.lupa-fab-in { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border-radius: 999px; padding: 9px 20px 9px 18px;
+  background: radial-gradient(120% 160% at 0% 0%, #241d5e 0%, #121320 55%, #0d0e11 100%); }
+.lupa-fab-text { font-family: var(--font-display, inherit); font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: -.01em;
+  background: linear-gradient(100deg, #fff 0%, #e4e0ff 30%, #a99eff 48%, #fff 62%, #c2f4ff 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lupa-fab-sub { font-size: 10.5px; line-height: 1.1; color: #a59fd6; letter-spacing: .01em; }
+.lupa-fab-cat { position: absolute; width: 64px; left: 14px; bottom: calc(100% - 9px); z-index: -1; transform-origin: 50% 100%;
+  filter: drop-shadow(0 -2px 8px rgba(108,92,255,.35)); }
+.lupa-fab-paws { position: absolute; width: 64px; left: 14px; bottom: calc(100% - 6px); z-index: 2; pointer-events: none; transform-origin: 50% 100%; }
+.lupa-fab-ear { transform-box: fill-box; }
+.lupa-fab-ear.l { transform-origin: 80% 100%; } .lupa-fab-ear.r { transform-origin: 20% 100%; }
+.lupa-fab-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
+.lupa-fab:hover .lupa-fab-pill { transform: translateY(-2px) scale(1.03); box-shadow: 0 20px 44px -12px rgba(108,92,255,.85), 0 0 0 1px rgba(255,255,255,.06); }
+.lupa-fab:hover .lupa-fab-pupil { transform: scaleX(1.45); }
+.lupa-fab-pupil { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .3s; }
+@media (prefers-reduced-motion: no-preference) {
+  .lupa-fab-pill::before { animation: ring-turn 6s linear infinite; }
+  .lupa-fab-text { animation: fab-sheen 4.5s ease-in-out infinite; }
+  .lupa-fab-cat, .lupa-fab-paws { animation: fab-peek .9s cubic-bezier(.2,1.3,.35,1) 1.1s both, fab-bob 5s ease-in-out 2s infinite; }
+  .lupa-fab:hover .lupa-fab-cat { animation: fab-peek .9s cubic-bezier(.2,1.3,.35,1) 1.1s both, fab-pop .45s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .lupa-fab-eyes { animation: fab-blink 4.8s infinite; }
+  .lupa-fab-ear.l { animation: fab-ear-l 6.5s ease-in-out 3s infinite; }
+  .lupa-fab-ear.r { animation: fab-ear-r 7.5s ease-in-out 4.2s infinite; }
+}
+@keyframes fab-peek { from { transform: translateY(70%) scale(.9); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes fab-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes fab-pop { to { translate: 0 -7px; } }
+@keyframes fab-blink { 0%, 93%, 100% { transform: none; } 95.5% { transform: scaleY(.1); } }
+@keyframes fab-ear-l { 0%, 90%, 100% { transform: none; } 93% { transform: rotate(-14deg); } 96% { transform: rotate(4deg); } }
+@keyframes fab-ear-r { 0%, 88%, 100% { transform: none; } 91% { transform: rotate(14deg); } 94% { transform: rotate(-4deg); } }
+@keyframes fab-sheen { 0%, 100% { background-position: 0 0; } 50% { background-position: 100% 0; } }
+@media (max-width: 640px) { .lupa-fab { right: 12px; bottom: 12px; } .lupa-fab-in { padding: 8px 16px 8px 14px; } .lupa-fab-sub { display: none; } }
