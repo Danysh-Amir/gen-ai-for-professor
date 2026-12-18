@@ -40,36 +40,52 @@ function squarify(values: number[], box: Rect): Rect[] {
   return out;
 }
 
-/** Returns by cause as coloured tiles sized by their share; each tile opens the returns for that cause. */
+/** Returns by cause as glass tiles sized by their share; each tile opens the returns for that cause.
+ *  Causes beyond the top six are combined into one "Other" tile so no tile is too small to read. */
 export function CauseMap({ causes, total, links = true, ratio = 46 }: { causes: Cause[]; total: number; links?: boolean; ratio?: number }) {
-  const rows = [...causes].filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
+  const sorted = [...causes].filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
+  const KEEP = 6;
+  const extra = sorted.slice(KEEP);
+  const rows: (Cause & { parts?: Cause[] })[] = sorted.slice(0, KEEP);
+  if (extra.length === 1) rows.push(extra[0]);
+  else if (extra.length > 1) rows.push({ category: "__other", count: extra.reduce((s, c) => s + c.count, 0), refunds: extra.reduce((s, c) => s + Number(c.refunds), 0), parts: extra });
   const W = 100, H = ratio;
   const rects = squarify(rows.map((c) => c.count), { x: 0, y: 0, w: W, h: H });
+  const max = Math.max(1, ...rows.map((c) => c.count));
   return (
     <div className="relative w-full [container-type:inline-size]" style={{ aspectRatio: `${W} / ${H}` }} role="list" aria-label="Returns by cause">
       {rows.map((c, i) => {
         const r = rects[i];
+        const other = c.category === "__other";
+        const name = other ? "Other" : CATEGORIES[c.category] ?? c.category;
         const share = total ? (c.count / total) * 100 : 0;
         const area = r.w * r.h;
-        const showLabel = r.w >= 13 && r.h >= 12;
-        const showNum = r.w >= 6 && r.h >= 8;
-        const size = area > 300 ? "clamp(28px, 9cqw, 76px)" : area > 140 ? "clamp(22px, 6cqw, 52px)" : area > 60 ? "clamp(18px, 4.4cqw, 38px)" : "clamp(14px, 3.2cqw, 26px)";
-        const color = causeColor(c.category);
-        const dark = c.category === "unknown";
+        const big = r.w >= 20 && r.h >= 16, mid = r.w >= 12 && r.h >= 11;
+        const size = area > 300 ? "clamp(30px, 6.4cqw, 64px)" : area > 140 ? "clamp(24px, 4.6cqw, 46px)" : area > 60 ? "clamp(20px, 3.4cqw, 34px)" : "clamp(16px, 2.4cqw, 24px)";
+        const color = other ? "#8b919c" : causeColor(c.category);
+        const title = other
+          ? `Other: ${c.parts!.map((p) => `${CATEGORIES[p.category] ?? p.category} ${num(p.count)}`).join(", ")}`
+          : `${name}: ${num(c.count)} returns, ${share.toFixed(1)}%, ${money(c.refunds)} refunded`;
         return (
-          <Tile key={c.category} links={links} role="listitem" href={`/app/incidents?category=${c.category}`}
-            title={`${CATEGORIES[c.category] ?? c.category}: ${num(c.count)} returns, ${share.toFixed(1)}%, ${money(c.refunds)} refunded`}
-            className="cause-tile group absolute p-[3px]"
-            style={{ left: `${r.x}%`, top: `${(r.y / H) * 100}%`, width: `${r.w}%`, height: `${(r.h / H) * 100}%`, ["--i" as string]: i }}>
-            <span className={`flex h-full w-full flex-col justify-between overflow-hidden rounded-[14px] ${r.w >= 10 && r.h >= 10 ? "p-3" : "p-1.5"} transition-[filter,transform] duration-300 group-hover:brightness-110 group-hover:-translate-y-0.5 ${dark ? "text-ink" : "text-[#0b0b10]"}`}
-              style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 100%, white 8%), ${color})` }}>
-              <span className={`truncate text-[11px] leading-tight font-semibold ${showLabel ? "" : "invisible"}`}>{CATEGORIES[c.category] ?? c.category}</span>
-              {showNum && (
+          <Tile key={c.category} links={links} role="listitem" href={other ? "/app/incidents" : `/app/incidents?category=${c.category}`} title={title}
+            className="cause-tile group absolute p-1"
+            style={{ left: `${r.x}%`, top: `${(r.y / H) * 100}%`, width: `${r.w}%`, height: `${(r.h / H) * 100}%`, ["--i" as string]: i, ["--c" as string]: color }}>
+            <span className={`cause-glass ${mid ? "px-4 py-3.5" : "p-2.5"}`}>
+              <span className="relative z-[1] flex items-start gap-2">
+                <span aria-hidden className="mt-[5px] h-2 w-2 flex-none rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
+                {mid && <span className="line-clamp-2 text-[13px] leading-snug font-medium text-ink/90">{name}</span>}
+              </span>
+              <span className="relative z-[1]">
                 <span className="flex items-end justify-between gap-2">
-                  <span className="num-display leading-[.85] font-semibold" style={{ fontSize: size }}>{num(c.count)}</span>
-                  {r.w >= 24 && r.h >= 14 && <span className="num rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{share.toFixed(1)}%</span>}
+                  <span className="cause-num" style={{ fontSize: size }}>{num(c.count)}</span>
+                  {mid && <span className="num pb-0.5 text-[13px] font-semibold" style={{ color: `color-mix(in srgb, ${color} 65%, white)` }}>{share.toFixed(1)}%</span>}
                 </span>
-              )}
+                {big && (
+                  <span className="mt-3 block h-1 overflow-hidden rounded-full bg-white/[.07]">
+                    <span className="grow-x block h-full rounded-full" style={{ width: `${(c.count / max) * 100}%`, background: color, boxShadow: `0 0 12px ${color}`, ["--i" as string]: i }} />
+                  </span>
+                )}
+              </span>
             </span>
           </Tile>
         );

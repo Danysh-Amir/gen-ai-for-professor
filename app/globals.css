@@ -557,3 +557,17 @@ p { text-wrap: pretty; }
 @keyframes fab-ear-r { 0%, 88%, 100% { transform: none; } 91% { transform: rotate(14deg); } 94% { transform: rotate(-4deg); } }
 @keyframes fab-sheen { 0%, 100% { background-position: 0 0; } 50% { background-position: 100% 0; } }
 @media (max-width: 640px) { .lupa-fab { right: 12px; bottom: 12px; } .lupa-fab-in { padding: 8px 16px 8px 14px; } .lupa-fab-sub { display: none; } }
+
+/* Cause tiles: dark glass lit from one corner in the cause's colour. */
+.cause-glass { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; height: 100%; overflow: hidden;
+  border-radius: 18px; border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  background: radial-gradient(130% 100% at 0% 0%, color-mix(in srgb, var(--c) 30%, transparent), transparent 62%),
+    linear-gradient(165deg, color-mix(in srgb, var(--c) 12%, #131419), #0e0f13 80%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 40px -26px var(--c);
+  transition: transform .35s cubic-bezier(.2,.9,.25,1.2), border-color .3s, box-shadow .3s; }
+.cause-glass::after { content: ""; position: absolute; right: -30%; bottom: -40%; width: 70%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%); }
+.group:hover .cause-glass { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 22px 50px -22px var(--c); }
+.cause-num { font-family: var(--font-display), var(--font-sans), sans-serif; font-weight: 650; letter-spacing: -.04em; line-height: .85; color: #fff;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 30px color-mix(in srgb, var(--c) 45%, transparent); }
