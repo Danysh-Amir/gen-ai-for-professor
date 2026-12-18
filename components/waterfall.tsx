@@ -22,23 +22,31 @@ export function MoneyWaterfall({ t }: { t: Record<string, number> }) {
   const per100 = (v: number) => Math.round((Math.abs(v) / revenue) * 100);
   return (
     <div>
-      <p className="mb-4 text-sm text-muted">
-        Of every 100 you sell, <span className="font-semibold text-ink">{per100(profit)}</span> is left after costs; returns and refusals take <span className="font-semibold text-danger">{per100(steps[4].value + steps[5].value)}</span>.
+      <p className="mb-6 flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
+        Of every 100 you sell,
+        <span className="num text-[28px] leading-none font-medium text-ok">{per100(profit)}</span> is left after costs; returns and refusals take
+        <span className="num text-[28px] leading-none font-medium text-danger">{per100(steps[4].value + steps[5].value)}</span>
       </p>
-      <ul className="grid gap-2" role="img" aria-label={all.map((s) => `${s.label} ${money(s.value)}`).join(", ")}>
-        {all.map((s) => {
+      <ul className="grid gap-2.5" role="img" aria-label={all.map((s) => `${s.label} ${money(s.value)}`).join(", ")}>
+        {all.map((s, i) => {
           let start: number, width: number;
           if (s.tone === "base") { start = 0; width = s.value; level = s.value; }
           else if (s.tone === "result") { start = 0; width = Math.max(0, s.value); }
           else { width = -s.value; level += s.value; start = level; }
-          const color = s.tone === "base" ? "bg-accent/70" : s.tone === "result" ? (s.value >= 0 ? "bg-ok" : "bg-danger") : s.tone === "loss" ? "bg-danger/80" : "bg-line-strong";
+          const fill = s.tone === "base" ? "linear-gradient(90deg,#6c5cff,#8f82ff)"
+            : s.tone === "result" ? (s.value >= 0 ? "linear-gradient(90deg,#1fbf7a,#36e39b)" : "linear-gradient(90deg,#d93a5a,#ff5f7e)")
+            : s.tone === "loss" ? "linear-gradient(90deg,#ff5f7e,#ff8a3d)" : "linear-gradient(90deg,#2a2d34,#3a3e47)";
+          const result = s.tone === "result";
           return (
-            <li key={s.label} className="grid grid-cols-[minmax(7rem,12rem)_1fr_6.5rem] items-center gap-3 text-sm">
-              <span className={s.tone === "loss" ? "text-danger" : s.tone === "result" ? "font-semibold" : "text-muted"}>{s.label}</span>
-              <div className="relative h-5 rounded bg-raised/50">
-                <div className={`wf-bar absolute top-0 h-5 rounded ${color}`} style={{ left: `${(Math.max(0, start) / max) * 100}%`, width: `${Math.max(0.4, (width / max) * 100)}%` }} />
+            <li key={s.label} className={`grid grid-cols-[minmax(7rem,12rem)_1fr_6.5rem] items-center gap-3 text-sm ${result ? "mt-1 border-t border-line pt-3.5" : ""}`}>
+              <span className={s.tone === "loss" ? "text-danger" : result ? "font-semibold text-ink" : "text-muted"}>{s.label}</span>
+              <div className={`relative overflow-hidden rounded-full bg-well ${result ? "h-3.5" : "h-2.5"}`}>
+                <div className="grow-x absolute top-0 h-full rounded-full" style={{
+                  ["--i" as string]: i, background: fill,
+                  boxShadow: result && s.value >= 0 ? "0 0 18px -2px rgba(54,227,155,.55)" : s.tone === "loss" ? "0 0 14px -4px rgba(255,95,126,.6)" : "none",
+                  left: `${(Math.max(0, start) / max) * 100}%`, width: `${Math.max(0.6, (width / max) * 100)}%` }} />
               </div>
-              <span className={`tnum text-right ${s.tone === "result" ? "font-semibold" : ""}`}>{money(s.value)}</span>
+              <span className={`num text-right ${result ? "text-base font-medium text-ok" : s.tone === "loss" ? "text-danger" : "text-ink/90"}`}>{money(s.value)}</span>
             </li>
           );
         })}

@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
-export const viewport: Viewport = { themeColor: "#08090a", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#050608", colorScheme: "dark" };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gen-ai-five-sigma.vercel.app"),

@@ -1,32 +1,33 @@
 @import "tailwindcss";
 
-/* Dark theme: near-black canvas, hairline borders, one indigo accent.
-   Every page reads these tokens, so changing them restyles the whole app. */
+/* Dark theme: an ink-black canvas, cards that sit on it like trays, one electric violet for "act here",
+   mint for money kept and coral for money lost. Every page reads these tokens. */
 @theme inline {
-  --color-canvas: #08090a;
-  --color-surface: #0f1012;
-  --color-raised: #15161a;
-  --color-line: #1f2125;
-  --color-line-strong: #2c2e34;
-  --color-ink: #edeef0;
-  --color-muted: #9197a1;
-  --color-brand: #5e6ad2;
-  --color-accent: #8b8df9;
-  --color-accent-strong: #b9bbfd;
-  --color-accent-soft: #1b1c38;
-  --color-danger: #f37b93;
-  --color-danger-soft: #2a1219;
-  --color-warn: #f2c14e;
-  --color-warn-soft: #29210e;
-  --color-ok: #5fd39c;
-  --color-ok-soft: #0f2519;
+  --color-canvas: #050608;
+  --color-surface: #0d0e11;
+  --color-raised: #16181d;
+  --color-well: #121418;
+  --color-line: #1b1d22;
+  --color-line-strong: #2a2d34;
+  --color-ink: #f1f2f4;
+  --color-muted: #8b919c;
+  --color-brand: #6c5cff;
+  --color-accent: #8f82ff;
+  --color-accent-strong: #c2bbff;
+  --color-accent-soft: #1a1742;
+  --color-danger: #ff5f7e;
+  --color-danger-soft: #2c0f17;
+  --color-warn: #ffb547;
+  --color-warn-soft: #2b1d08;
+  --color-ok: #36e39b;
+  --color-ok-soft: #0b2419;
   /* One colour per return cause, used in charts, dots and tags. */
-  --color-cause-size: #8b8cf8;
-  --color-cause-damage: #f59e5b;
-  --color-cause-defect: #4fb8e8;
-  --color-cause-mind: #c4a5fa;
-  --color-cause-wrong: #f0607e;
-  --color-cause-other: #4a4e57;
+  --color-cause-size: #8f82ff;
+  --color-cause-damage: #ff8a3d;
+  --color-cause-defect: #22d3ee;
+  --color-cause-mind: #d08bff;
+  --color-cause-wrong: #ff4d6d;
+  --color-cause-other: #3b3f48;
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains);
   --font-display: var(--font-bricolage);
@@ -38,7 +39,7 @@ html { color-scheme: dark; }
 /* Glows and scattered words may spill past the edges; never let them add a sideways scrollbar. (clip keeps sticky working.) */
 html, body { overflow-x: clip; }
 /* Scene colours outside the landing page, so hover effects work on every page. */
-:root { --scene-bg: #08090a; --scene-ink: #edeef0; --scene-muted: #9197a1; --scene-line: #1f2125; --scene-accent: #8b8df9; }
+:root { --scene-bg: #050608; --scene-ink: #f1f2f4; --scene-muted: #8b919c; --scene-line: #1b1d22; --scene-accent: #8f82ff; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
@@ -53,23 +54,51 @@ table, .tnum { font-variant-numeric: tabular-nums; }
 ::selection { background: color-mix(in srgb, var(--color-brand) 45%, transparent); }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-ink bg-ink px-3.5 py-2 text-sm font-medium text-canvas transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-muted/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-60; }
-  .field { @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-ink px-4 py-2 text-sm font-semibold text-canvas transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-px hover:bg-white hover:shadow-[0_8px_24px_-10px_rgba(255,255,255,.45)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0; }
+  .btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-raised/60 px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60; }
+  .field { @apply w-full rounded-xl border border-line-strong bg-well px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-accent focus:ring-4 focus:ring-accent/15; }
   .file-drop { @apply w-full cursor-pointer rounded-xl border border-dashed border-line-strong bg-surface px-4 py-5 text-sm text-muted transition-colors hover:border-accent/60 hover:bg-raised file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-ink file:px-3.5 file:py-2 file:text-sm file:font-medium file:text-canvas; }
   .label { @apply mb-1.5 block text-sm font-medium text-ink; }
-  .panel { @apply rounded-xl border border-line bg-surface; }
-  .th { @apply border-b border-line px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted; }
-  .td { @apply border-b border-line/70 px-4 py-3 align-top text-sm; }
-  .link { @apply text-accent underline-offset-2 hover:text-accent-strong hover:underline; }
-  .tab { @apply rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-raised hover:text-ink; }
-  .tab-active { @apply rounded-lg bg-raised px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line-strong; }
-  .eyebrow { @apply text-xs font-medium tracking-wide text-muted uppercase; }
+  .panel { @apply rounded-[22px] border border-line bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,.035),0_24px_48px_-32px_rgba(0,0,0,.8)]; }
+  .well { @apply rounded-2xl border border-line bg-well; }
+  .th { @apply border-b border-line px-4 py-3 text-left text-xs font-medium whitespace-nowrap text-muted; }
+  .td { @apply border-b border-line/60 px-4 py-3.5 align-top text-sm; }
+  .link { @apply text-accent underline-offset-4 decoration-accent/40 hover:text-accent-strong hover:underline; }
+  .tab { @apply rounded-[10px] px-3.5 py-1.5 text-sm text-muted transition-colors hover:text-ink; }
+  .tab-active { @apply rounded-[10px] bg-raised px-3.5 py-1.5 text-sm font-medium text-ink shadow-[0_1px_0_rgba(255,255,255,.06)_inset,0_4px_12px_-6px_rgba(0,0,0,.8)] ring-1 ring-line-strong; }
+  .eyebrow { @apply text-xs font-medium text-muted; }
+  .num { font-family: var(--font-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.045em; }
+  .display { font-family: var(--font-display), var(--font-sans), sans-serif; letter-spacing: -0.03em; }
 }
 
 tbody tr:last-child > .td { border-bottom: 0; }
-tbody tr { transition: background-color 120ms; }
-tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 70%, transparent); }
+tbody tr { transition: background-color 140ms; }
+tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 6%, transparent); }
+
+/* App entrance: the page's blocks rise in, one after another, once. */
+@media (prefers-reduced-motion: no-preference) {
+  .stagger > * { animation: rise .7s cubic-bezier(.2,.9,.25,1) both; }
+  .stagger > *:nth-child(2) { animation-delay: 60ms; } .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; } .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; } .stagger > *:nth-child(n+7) { animation-delay: 340ms; }
+  .bento > * { animation: rise .7s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Cards lift a little under the pointer when they lead somewhere. */
+.lift { transition: transform .25s cubic-bezier(.2,.9,.25,1), border-color .25s, box-shadow .25s; }
+.lift:hover { transform: translateY(-2px); border-color: var(--color-line-strong); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 30px 60px -30px rgba(0,0,0,.9); }
+/* A soft violet glow that follows the pointer across a card (set --mx/--my from JS, or sits top-left). */
+.glow { position: relative; isolation: isolate; }
+.glow::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(420px circle at var(--mx, 20%) var(--my, 0%), color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 60%); }
+.glow:hover::before { opacity: 1; }
+/* Bars that grow from the left when they appear. */
+@media (prefers-reduced-motion: no-preference) {
+  .grow-x { transform-origin: left center; animation: grow-x 1s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
+  .grow-y { transform-origin: center bottom; animation: grow-y .9s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i, 0) * 60ms + 200ms); }
+}
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: none; } }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
@@ -102,7 +131,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 70%, transpa
 @keyframes hero-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 /* Landing scenes: the page's colours crossfade as each section fills the screen. */
 .scene-root {
-  --scene-bg: #08090a; --scene-ink: #edeef0; --scene-muted: #9197a1; --scene-line: #1f2125; --scene-accent: #8b8df9;
+  --scene-bg: #050608; --scene-ink: #f1f2f4; --scene-muted: #8b919c; --scene-line: #1b1d22; --scene-accent: #8f82ff;
   background-color: var(--scene-bg); color: var(--scene-ink);
   transition: background-color .9s cubic-bezier(.4, 0, .2, 1), color .9s cubic-bezier(.4, 0, .2, 1);
 }
@@ -459,3 +488,16 @@ p { text-wrap: pretty; }
 .lupa-chat-form button:disabled{opacity:.45}
 @media (max-width:640px){.lupa-chat{right:12px;left:12px;bottom:12px;width:auto;height:min(70vh,560px)}}
 @media (prefers-reduced-motion:reduce){.lupa-chat{animation:none}.lupa-msg.typing span{animation:none}}
+
+/* Ask box: a slowly turning violet-to-cyan ring around the card. */
+@property --ring-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.ask-ring { background: conic-gradient(from var(--ring-a), #6c5cff, #22d3ee 25%, #2a2d34 40%, #2a2d34 60%, #d08bff 80%, #6c5cff); opacity: .75; }
+@media (prefers-reduced-motion: no-preference) { .ask-ring { animation: ring-turn 8s linear infinite; } }
+@keyframes ring-turn { to { --ring-a: 360deg; } }
+/* Cause tiles pop in one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .cause-tile { animation: tile-in .7s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i, 0) * 55ms + 250ms); }
+}
+@keyframes tile-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+/* A faint violet dawn at the top of every app page. */
+.app-main { background: radial-gradient(900px 420px at 30% -120px, rgba(108,92,255,.13), transparent 70%), radial-gradient(700px 360px at 95% -80px, rgba(34,211,238,.06), transparent 70%); }

@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { CountUp } from "@/components/count-up";
 import { undoChange } from "@/app/app/store-actions";
 import { KNOWN_ADDRESS_MESSAGES, readFlash } from "@/lib/flash";
 
 export function PageHeader({ title, description, eyebrow, children }: { title: string; description?: string; eyebrow?: string; children?: React.ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-9 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl min-w-0">
-        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] break-words">{title}</h1>
-        {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
+        {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
+        <h1 className="display text-[34px] leading-[1.08] font-semibold break-words">{title}</h1>
+        {description && <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -22,10 +23,15 @@ const TONES = {
   warn: "border-warn/30 bg-warn-soft text-warn",
   ok: "border-ok/30 bg-ok-soft text-ok",
 };
+const DOTS = { neutral: "bg-muted", info: "bg-accent", danger: "bg-danger", warn: "bg-warn", ok: "bg-ok" };
 export type Tone = keyof typeof TONES;
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}>
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${DOTS[tone]}`} />{children}
+    </span>
+  );
 }
 
 /** Three-bar severity mark with its word, so colour is never the only signal. */
@@ -49,7 +55,7 @@ export function severityTone(level: string): Tone {
 }
 
 export function Notice({ tone = "info", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <div role={tone === "danger" ? "alert" : "status"} className={`mb-4 rounded-xl border px-4 py-3 text-sm ${TONES[tone]}`}>{children}</div>;
+  return <div role={tone === "danger" ? "alert" : "status"} className={`mb-5 rounded-2xl border px-4 py-3 text-sm ${TONES[tone]}`}>{children}</div>;
 }
 
 /** The message from the action that just ran. Text never comes from the address, except a few fixed sign-in messages. */
@@ -82,33 +88,46 @@ export async function Flash({ params }: { params: Record<string, string | string
   );
 }
 
-export function Panel({ title, action, children, flush }: { title?: string; action?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
+export function Panel({ title, action, children, flush, note, className = "" }: { title?: string; action?: React.ReactNode; children: React.ReactNode; flush?: boolean; note?: string; className?: string }) {
   return (
-    <section className="panel mb-5 min-w-0 overflow-hidden">
+    <section className={`panel glow min-w-0 overflow-hidden ${/\bmb-/.test(className) ? "" : "mb-5"} ${className}`}>
       {title && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {action}
+        <div className="flex flex-wrap items-start justify-between gap-2 px-6 pt-5 pb-1">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
+            {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
+          </div>
+          {action && <div className="text-sm">{action}</div>}
         </div>
       )}
-      <div className={flush ? "" : "p-5"}>{children}</div>
+      <div className={flush ? "pt-2" : "px-6 pt-4 pb-6"}>{children}</div>
     </section>
   );
 }
 
-/** One strip of figures split by hairlines, instead of separate boxes. */
-export function Stats({ items }: { items: { label: string; value: string; note?: string; href?: string }[] }) {
+type StatTone = "accent" | "ok" | "danger" | "warn" | "neutral";
+const STAT_DOT: Record<StatTone, string> = { accent: "bg-accent shadow-[0_0_10px_var(--color-accent)]", ok: "bg-ok shadow-[0_0_10px_var(--color-ok)]", danger: "bg-danger shadow-[0_0_10px_var(--color-danger)]", warn: "bg-warn shadow-[0_0_10px_var(--color-warn)]", neutral: "bg-muted" };
+const STAT_INK: Record<StatTone, string> = { accent: "text-ink", ok: "text-ok", danger: "text-danger", warn: "text-warn", neutral: "text-ink" };
+
+/** Key figures as separate tiles: a coloured dot, the figure counting up in mono, and one line of context. */
+export function Stats({ items }: { items: { label: string; value: string; note?: string; href?: string; tone?: StatTone }[] }) {
   return (
-    <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
-      {items.map((item) => (
-        <div key={item.label} className="bg-surface px-5 py-4">
-          <dt className="text-sm text-muted">{item.label}</dt>
-          <dd className="tnum mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
-            {item.href ? <Link href={item.href} className="transition-colors hover:text-accent">{item.value}</Link> : item.value}
-          </dd>
-          {item.note && <dd className="mt-1 text-xs text-muted">{item.note}</dd>}
-        </div>
-      ))}
+    <dl className="bento mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {items.map((item, i) => {
+        const tone = item.tone ?? "neutral";
+        const body = (
+          <>
+            <dt className="flex items-center gap-2 text-[13px] text-muted"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${STAT_DOT[tone]}`} />{item.label}</dt>
+            <dd className={`num mt-3 text-[30px] leading-none font-medium sm:text-[34px] ${STAT_INK[tone]}`}><CountUp value={item.value} /></dd>
+            {item.note && <dd className="mt-3 text-xs leading-relaxed text-muted">{item.note}</dd>}
+          </>
+        );
+        return item.href ? (
+          <Link key={item.label} href={item.href} style={{ ["--i" as string]: i }} className="panel lift glow block min-w-0 px-5 py-5">{body}</Link>
+        ) : (
+          <div key={item.label} style={{ ["--i" as string]: i }} className="panel glow min-w-0 px-5 py-5">{body}</div>
+        );
+      })}
     </dl>
   );
 }
@@ -126,7 +145,7 @@ export function Table({ head, children, align }: { head: string[]; children: Rea
 
 export function Tabs({ items }: { items: { href: string; label: string; active: boolean }[] }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-[14px] border border-line bg-surface p-1">
       {items.map((t) => <Link key={t.href} href={t.href} aria-current={t.active ? "page" : undefined} className={t.active ? "tab-active" : "tab"}>{t.label}</Link>)}
     </div>
   );
@@ -135,10 +154,10 @@ export function Tabs({ items }: { items: { href: string; label: string; active: 
 export function Empty({ title, body, href, cta }: { title: string; body: string; href?: string; cta?: string }) {
   return (
     <div className="panel mb-5 flex flex-col items-center px-6 py-14 text-center">
-      <span aria-hidden className="mb-4 grid h-11 w-11 place-items-center rounded-xl border border-line-strong bg-raised text-muted">
+      <span aria-hidden className="mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-accent/30 bg-accent-soft text-accent-strong shadow-[0_0_40px_-8px_var(--color-accent)]">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h13a4 4 0 010 8H8" /><path d="M7 11 3 7l4-4" /></svg>
       </span>
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="display text-xl font-semibold">{title}</h2>
       <p className="mt-1.5 max-w-md text-sm text-muted">{body}</p>
       {href && <Link href={href} className="btn mt-5">{cta}</Link>}
     </div>

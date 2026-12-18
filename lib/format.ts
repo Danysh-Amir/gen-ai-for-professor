@@ -14,15 +14,15 @@ export const CATEGORIES: Record<string, string> = {
 
 /** One colour per cause, the same in every chart, dot and tag. */
 export const CAUSE_COLORS: Record<string, string> = {
-  size_fit: "#8b8cf8",
-  damaged_delivery: "#f59e5b",
-  defect_quality: "#4fb8e8",
-  change_of_mind: "#c4a5fa",
-  wrong_missing: "#f0607e",
-  not_as_described: "#e8c46a",
-  delivery_delay: "#5fd39c",
-  unusual_activity: "#e879c6",
-  unknown: "#4a4e57",
+  size_fit: "#8f82ff",
+  damaged_delivery: "#ff8a3d",
+  defect_quality: "#22d3ee",
+  change_of_mind: "#d08bff",
+  wrong_missing: "#ff4d6d",
+  not_as_described: "#ffc94d",
+  delivery_delay: "#36e39b",
+  unusual_activity: "#ff6fd1",
+  unknown: "#3b3f48",
 };
 export const causeColor = (category: string | null | undefined) => (category && CAUSE_COLORS[category]) || "#4a4e57";
 
