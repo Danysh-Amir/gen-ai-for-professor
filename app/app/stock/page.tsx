@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { recordStock, removeStockMove } from "@/app/app/store-actions";
 import { Field } from "@/components/store";
-import { Badge, Empty, Flash, PageHeader, Panel, Stats, Table, type Tone } from "@/components/ui";
+import { Badge, Empty, Flash, Initials, PageHeader, Panel, SplitBar, Stats, Table, type Tone } from "@/components/ui";
 import { day, money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -44,10 +44,17 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
       <PageHeader eyebrow="Products" title="Stock" description={`Stock on hand from what you received, minus what went out, plus refused parcels and good-condition returns. Demand is the last 30 days to ${day(plan?.as_of)}.`} />
       <Flash params={params} />
       <Stats items={[
-        { label: "Stock value at cost", value: money(value), note: `${num(items.reduce((s, i) => s + Math.max(0, i.on_hand), 0))} units` },
-        { label: "Order now", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).join(", ") : "Nothing will run out within lead time" },
+        { label: "Stock value at cost", tone: "accent", value: money(value), note: `${num(items.reduce((s, i) => s + Math.max(0, i.on_hand), 0))} units` },
+        { label: "Order now", tone: urgent.length ? "danger" : "ok", value: num(urgent.length), note: urgent.length ? urgent.map((u) => u.name).join(", ") : "Nothing will run out within lead time" },
         { label: "Order soon", value: num(items.filter((i) => i.status === "order soon").length), note: "Inside the safety buffer" },
-        { label: "Dead stock", value: money(deadValue), note: `${dead.length} ${dead.length === 1 ? "product" : "products"} with no sale in 60 days` },
+        { label: "Dead stock", tone: dead.length ? "danger" : "ok", value: money(deadValue), note: `${dead.length} ${dead.length === 1 ? "product" : "products"} with no sale in 60 days` },
+      ]} />
+
+      <SplitBar title="Stock health" note="Products by status" parts={[
+        { label: "Order now", value: urgent.length, color: "#ff5f7e" },
+        { label: "Order soon", value: items.filter((i) => i.status === "order soon").length, color: "#ffb547" },
+        { label: "Healthy", value: items.filter((i) => i.status === "ok" && !i.dead).length, color: "#36e39b" },
+        { label: "Dead or no sales", value: items.filter((i) => i.dead || i.status.startsWith("no")).length, color: "#3b3f48" },
       ]} />
 
       {plan!.seasonal.length > 0 && (
@@ -69,14 +76,28 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
         </Panel>
       )}
 
-      <Panel title="Restock plan" flush>
-        <Table head={["Product", "On hand", "Sells a day", "Days of cover", "Reorder at", "Suggested order", "Status"]} align={["left", "right", "right", "right", "right", "right", "left"]}>
+      <Panel title="Restock plan" note="The bar is days of stock left; the tick is the vendor's lead time" flush>
+        <Table head={["Product", "On hand", "Sells a day", "Days of cover", "Reorder at", "Suggested order", "Status"]} align={["left", "right", "right", "left", "right", "right", "left"]}>
           {items.map((i) => (
             <tr key={i.sku}>
-              <td className="td"><Link href={`/app/products/${encodeURIComponent(i.sku)}`} className="link font-medium">{i.name}</Link><div className="text-xs text-muted">{i.vendor_ref ?? i.sku} · {i.lead_time_days}-day lead time</div></td>
+              <td className="td pl-6"><Link href={`/app/products/${encodeURIComponent(i.sku)}`} className="flex items-center gap-3 hover:text-accent"><Initials text={i.name} /><span><span className="font-medium">{i.name}</span><span className="block text-xs text-muted">{i.vendor_ref ?? i.sku} · {i.lead_time_days}-day lead time</span></span></Link></td>
               <td className={`td tnum text-right ${i.on_hand < 0 ? "text-danger" : ""}`}>{num(i.on_hand)}</td>
               <td className="td tnum text-right">{num(i.daily, 1)}</td>
-              <td className="td tnum text-right">{i.days_cover == null ? "–" : num(i.days_cover)}</td>
+              <td className="td w-44">
+                {i.days_cover == null ? <span className="text-muted">–</span> : (() => {
+                  const scale = Math.max(60, i.lead_time_days * 2);
+                  const color = i.status === "order now" ? "#ff5f7e" : i.status === "order soon" ? "#ffb547" : "#36e39b";
+                  return (
+                    <span className="flex items-center gap-2.5">
+                      <span className="num w-8 text-right text-sm font-semibold" style={{ color }}>{num(i.days_cover)}</span>
+                      <span className="relative block h-2 flex-1 rounded-full bg-well">
+                        <span className="grow-x absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (i.days_cover / scale) * 100)}%`, background: color, boxShadow: `0 0 12px -3px ${color}` }} />
+                        <span className="absolute -top-1 -bottom-1 w-0.5 rounded bg-ink/70" style={{ left: `${Math.min(100, (i.lead_time_days / scale) * 100)}%` }} title={`${i.lead_time_days}-day lead time`} />
+                      </span>
+                    </span>
+                  );
+                })()}
+              </td>
               <td className="td tnum text-right text-muted">{num(i.reorder_point)}</td>
               <td className="td tnum text-right font-semibold">{i.suggested_qty > 0 ? num(i.suggested_qty) : "–"}</td>
               <td className="td"><Badge tone={TONE[i.status] ?? "neutral"}>{i.dead ? "dead stock" : i.status}</Badge></td>

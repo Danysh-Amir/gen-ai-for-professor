@@ -55,7 +55,13 @@ export function severityTone(level: string): Tone {
 }
 
 export function Notice({ tone = "info", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <div role={tone === "danger" ? "alert" : "status"} className={`mb-5 rounded-2xl border px-4 py-3 text-sm ${TONES[tone]}`}>{children}</div>;
+  const icon = tone === "ok" ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : tone === "danger" || tone === "warn" ? <><path d="M12 8v5" /><path d="M12 16.5v.01" /><circle cx="12" cy="12" r="9" /></> : <><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.5v.01" /></>;
+  return (
+    <div role={tone === "danger" ? "alert" : "status"} className={`mb-5 flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm leading-relaxed shadow-[0_12px_30px_-20px_rgba(0,0,0,.9)] ${TONES[tone]}`}>
+      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px shrink-0">{icon}</svg>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }
 
 /** The message from the action that just ran. Text never comes from the address, except a few fixed sign-in messages. */
@@ -109,12 +115,21 @@ type StatTone = "accent" | "ok" | "danger" | "warn" | "neutral";
 const STAT_DOT: Record<StatTone, string> = { accent: "bg-accent shadow-[0_0_10px_var(--color-accent)]", ok: "bg-ok shadow-[0_0_10px_var(--color-ok)]", danger: "bg-danger shadow-[0_0_10px_var(--color-danger)]", warn: "bg-warn shadow-[0_0_10px_var(--color-warn)]", neutral: "bg-muted" };
 const STAT_INK: Record<StatTone, string> = { accent: "text-ink", ok: "text-ok", danger: "text-danger", warn: "text-warn", neutral: "text-ink" };
 
+/** A sensible colour for a figure from its label, when the page doesn't choose one. */
+function autoTone(label: string): StatTone {
+  const l = label.toLowerCase();
+  if (/lost|refus|refund|loss|risk|likely|dead|overdue|fail|error|wrong/.test(l)) return "danger";
+  if (/review|waiting|pending|restock|order now|order soon|on the way|need|draft|open|investigat|unassigned/.test(l)) return "warn";
+  if (/profit|net|delivered|kept|paid|done|approved|resolved|sent|matched|in stock|value/.test(l)) return "ok";
+  return "accent";
+}
+
 /** Key figures as separate tiles: a coloured dot, the figure counting up in mono, and one line of context. */
 export function Stats({ items }: { items: { label: string; value: string; note?: string; href?: string; tone?: StatTone }[] }) {
   return (
     <dl className="bento mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
       {items.map((item, i) => {
-        const tone = item.tone ?? "neutral";
+        const tone = item.tone ?? autoTone(item.label);
         const body = (
           <>
             <dt className="flex items-center gap-2 text-[13px] text-muted"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${STAT_DOT[tone]}`} />{item.label}</dt>
@@ -161,5 +176,59 @@ export function Empty({ title, body, href, cta }: { title: string; body: string;
       <p className="mt-1.5 max-w-md text-sm text-muted">{body}</p>
       {href && <Link href={href} className="btn mt-5">{cta}</Link>}
     </div>
+  );
+}
+
+/** A thin bar for a share inside a table row or list. */
+export function Meter({ value, max, tone = "accent", i = 0 }: { value: number; max: number; tone?: "accent" | "ok" | "danger" | "warn" | "mix"; i?: number }) {
+  const fill = { accent: "linear-gradient(90deg,#6c5cff,#8f82ff)", ok: "linear-gradient(90deg,#1fbf7a,#36e39b)", danger: "linear-gradient(90deg,#ff5f7e,#ff8a3d)", warn: "linear-gradient(90deg,#ff9f2e,#ffc94d)", mix: "linear-gradient(90deg,#6c5cff,#ff5f7e)" }[tone];
+  return (
+    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-well">
+      <span className="grow-x block h-full rounded-full" style={{ width: `${max > 0 ? Math.max(2, Math.min(100, (value / max) * 100)) : 0}%`, background: fill, ["--i" as string]: i }} />
+    </span>
+  );
+}
+
+const TILES = ["#241f5c:#c2bbff", "#3d2412:#ffad73", "#0f3742:#67e3f5", "#43141f:#ff8aa0", "#3a2b0b:#ffd27a", "#33174a:#e1b4ff", "#0d3424:#6cf0b4"];
+/** Two-letter tile for a product, vendor or courier, coloured from its name so it stays the same everywhere. */
+export function Initials({ text, size = 32 }: { text: string; size?: number }) {
+  const h = [...text].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const [bg, fg] = TILES[h % TILES.length].split(":");
+  return <span aria-hidden className="grid shrink-0 place-items-center rounded-[10px] text-[10px] font-bold" style={{ width: size, height: size, background: bg, color: fg }}>{text.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase()}</span>;
+}
+
+/** A small coloured pill for a percentage or score. */
+export function Pill({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
+  return <span className={`num inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-semibold ${TONES[tone]} border`}>{children}</span>;
+}
+
+/** One bar split into coloured parts (where orders ended up, stock status...), with a legend that links. */
+export function SplitBar({ parts, title, note }: { parts: { label: string; value: number; color: string; href?: string }[]; title: string; note?: string }) {
+  const total = parts.reduce((s, p) => s + p.value, 0) || 1;
+  return (
+    <section className="panel glow mb-5 px-6 py-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[15px] font-semibold">{title}</h2>
+        {note && <p className="text-xs text-muted">{note}</p>}
+      </div>
+      <div className="flex h-4 gap-1 overflow-hidden rounded-full" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(", ")}>
+        {parts.filter((p) => p.value > 0).map((p, i) => (
+          <span key={p.label} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(p.value / total) * 100}%`, background: p.color, boxShadow: `0 0 16px -4px ${p.color}`, ["--i" as string]: i }} />
+        ))}
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {parts.map((p) => {
+          const body = (
+            <>
+              <span aria-hidden className="h-2.5 w-2.5 rounded-[4px]" style={{ background: p.color }} />
+              <span className="text-muted">{p.label}</span>
+              <span className="num font-semibold text-ink">{p.value.toLocaleString("en-US")}</span>
+              <span className="num text-xs text-muted">{((p.value / total) * 100).toFixed(1)}%</span>
+            </>
+          );
+          return <li key={p.label}>{p.href ? <Link href={p.href} className="flex items-center gap-2 hover:text-ink">{body}</Link> : <span className="flex items-center gap-2">{body}</span>}</li>;
+        })}
+      </ul>
+    </section>
   );
 }

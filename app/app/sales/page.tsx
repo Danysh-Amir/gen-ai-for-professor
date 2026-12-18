@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { setOutcome } from "@/app/app/store-actions";
 import { Outcome, OUTCOMES } from "@/components/store";
-import { Empty, Flash, PageHeader, Panel, Stats, Table, Tabs } from "@/components/ui";
+import { Empty, Flash, PageHeader, Panel, SplitBar, Stats, Table, Tabs } from "@/components/ui";
 import { day, money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -51,10 +51,16 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
       ) : (
         <>
           <Stats items={[
-            { label: "Orders", value: num(total) },
+            { label: "Orders", value: num(total), tone: "accent" },
             { label: "On the way", value: num(byOutcome.pending), href: href({ status: "pending" }) },
             { label: "Refused at the door", value: num(byOutcome.refused), note: total ? `${((byOutcome.refused / total) * 100).toFixed(1)}% of orders` : undefined, href: href({ status: "refused" }) },
-            { label: "Marked returned", value: num(byOutcome.returned), note: "Status on the order. Return records are under Returns.", href: href({ status: "returned" }) },
+            { label: "Marked returned", tone: "warn", value: num(byOutcome.returned), note: "Status on the order. Return records are under Returns.", href: href({ status: "returned" }) },
+          ]} />
+          <SplitBar title="Where your orders ended up" note="Click a part to see those orders" parts={[
+            { label: "Delivered", value: byOutcome.delivered ?? 0, color: "#36e39b", href: href({ status: "delivered" }) },
+            { label: "On the way", value: byOutcome.pending ?? 0, color: "#8f82ff", href: href({ status: "pending" }) },
+            { label: "Refused", value: byOutcome.refused ?? 0, color: "#ff5f7e", href: href({ status: "refused" }) },
+            { label: "Returned", value: byOutcome.returned ?? 0, color: "#ffb547", href: href({ status: "returned" }) },
           ]} />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <Tabs items={[{ href: href({ status: null }), label: "All", active: !status }, ...Object.entries(OUTCOMES).map(([k, v]) => ({ href: href({ status: k }), label: v.label, active: status === k }))]} />
@@ -71,10 +77,10 @@ export default async function Sales({ searchParams }: { searchParams: Promise<Re
             <Table head={["Order", "Product", "Value", "Payment", "City and courier", "Status", "Update"]} align={["left", "left", "right"]}>
               {(rows ?? []).map((o) => (
                 <tr key={`${o.order_id}-${o.sku}`}>
-                  <td className="td"><span className="font-mono text-xs">{o.order_id}</span><div className="text-xs text-muted">{day(o.order_date)}{o.source === "manual" ? " · manual" : ""}</div></td>
+                  <td className="td pl-6"><span className="font-mono text-xs text-ink/90">{o.order_id}</span><div className="text-xs text-muted">{day(o.order_date)}{o.source === "manual" ? " · manual" : ""}</div></td>
                   <td className="td"><Link href={`/app/products/${encodeURIComponent(o.sku)}`} className="link">{o.sku || "–"}</Link>{o.quantity > 1 && <span className="text-xs text-muted"> × {o.quantity}</span>}</td>
-                  <td className="td tnum text-right">{o.price == null ? "–" : money(o.price * o.quantity - (o.discount ?? 0))}</td>
-                  <td className="td text-sm text-muted">{o.payment_method === "cod" ? "Cash on delivery" : o.payment_method === "prepaid" ? "Prepaid" : "–"}</td>
+                  <td className="td tnum text-right font-medium">{o.price == null ? "–" : money(o.price * o.quantity - (o.discount ?? 0))}</td>
+                  <td className="td text-sm text-muted">{o.payment_method === "cod" ? <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warn" />Cash on delivery</span> : o.payment_method === "prepaid" ? <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-ok" />Prepaid</span> : "–"}</td>
                   <td className="td text-sm">{o.city ?? "–"}<div className="text-xs text-muted">{o.rider_ref ?? ""}</div></td>
                   <td className="td"><Outcome value={o.outcome} /></td>
                   <td className="td">

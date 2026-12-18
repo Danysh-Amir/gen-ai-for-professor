@@ -45,8 +45,12 @@ export function Columns({ data, name, highlightMax = true }: { data: Datum[]; na
           <XAxis dataKey="label" tick={tick} axisLine={{ stroke: GRID }} tickLine={false} />
           <YAxis tick={tick} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip {...tooltip} formatter={(v) => [Number(v), name]} />
+          <defs>
+            <linearGradient id="col-hi" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#b3a9ff" /><stop offset="100%" stopColor="#6c5cff" /></linearGradient>
+            <linearGradient id="col-lo" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#3d3680" /><stop offset="100%" stopColor="#221f4d" /></linearGradient>
+          </defs>
           <Bar dataKey="value" maxBarSize={36} radius={[8, 8, 2, 2]} animationDuration={900}>
-            {data.map((d) => <Cell key={d.label} fill={!highlightMax || d.value === max ? ACCENT : "#2c2a5c"} />)}
+            {data.map((d) => <Cell key={d.label} fill={!highlightMax || d.value === max ? "url(#col-hi)" : "url(#col-lo)"} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>

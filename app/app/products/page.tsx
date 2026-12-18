@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Empty, Flash, PageHeader, Panel, Table } from "@/components/ui";
+import { Empty, Flash, Initials, PageHeader, Panel, Pill, Stats, Table } from "@/components/ui";
 import { money, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -26,7 +26,22 @@ export default async function Products({ searchParams }: { searchParams: Promise
       {!products?.length ? (
         <Empty title="No products yet" body="Add each product with its price and what it costs you. Profit, stock and restock suggestions all start here." href="/app/products/new" cta="Add a product" />
       ) : (
-        <Panel flush>
+        <>
+        <Stats items={(() => {
+          const rows = products.map((p) => perf.get(p.sku)).filter(Boolean) as Row[];
+          const withMargin = rows.filter((r) => r.margin_pct != null);
+          const best = [...withMargin].sort((a, b) => (b.margin_pct ?? 0) - (a.margin_pct ?? 0))[0];
+          const worst = [...withMargin].sort((a, b) => (a.margin_pct ?? 0) - (b.margin_pct ?? 0))[0];
+          const name = (sku?: string) => products.find((p) => p.sku === sku)?.name ?? sku ?? "";
+          const losing = withMargin.filter((r) => (r.margin_pct ?? 0) < 0).length;
+          return [
+            { label: "Products", value: num(products.length), note: `${num(rows.reduce((s, r) => s + r.units, 0))} units sold`, tone: "accent" as const },
+            { label: "Best real margin", value: best ? `${best.margin_pct}%` : "–", note: name(best?.sku), tone: "ok" as const },
+            { label: "Weakest real margin", value: worst ? `${worst.margin_pct}%` : "–", note: name(worst?.sku), tone: (worst?.margin_pct ?? 0) < 0 ? "danger" as const : "warn" as const },
+            { label: "Losing money", value: num(losing), note: losing ? "after delivery, fees and returns" : "Every product earns something", tone: losing ? "danger" as const : "ok" as const },
+          ];
+        })()} />
+        <Panel title="Catalogue" note="The grey bar is the margin on paper; the coloured bar is what's really left" flush>
           <Table head={["Product", "Vendor", "Price", "Unit cost", "Margin on paper", "Real margin", "In stock", "Return rate"]} align={["left", "left", "right", "right", "right", "right", "right", "right"]}>
             {products.map((p) => {
               const s = stock.get(p.sku);
@@ -35,12 +50,20 @@ export default async function Products({ searchParams }: { searchParams: Promise
               const rate = f && f.orders > 0 ? (f.returns / f.orders) * 100 : null;
               return (
                 <tr key={p.sku}>
-                  <td className="td"><Link href={`/app/products/${encodeURIComponent(p.sku)}`} className="link font-medium">{p.name}</Link><div className="text-xs text-muted">{p.sku}{p.category ? ` · ${p.category}` : ""}{p.is_demo ? " · demo" : ""}</div></td>
+                  <td className="td pl-6"><Link href={`/app/products/${encodeURIComponent(p.sku)}`} className="flex items-center gap-3 hover:text-accent"><Initials text={p.name} /><span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.sku}{p.category ? ` · ${p.category}` : ""}{p.is_demo ? " · demo" : ""}</span></span></Link></td>
                   <td className="td text-sm">{p.vendor_ref ? <Link href={`/app/partners/vendor/${encodeURIComponent(p.vendor_ref)}`} className="link">{p.vendor_ref}</Link> : "–"}</td>
                   <td className="td tnum text-right">{money(p.price)}</td>
                   <td className="td tnum text-right text-muted">{money(p.unit_cost)}</td>
                   <td className="td tnum text-right text-muted">{paper == null ? "–" : `${paper.toFixed(0)}%`}</td>
-                  <td className={`td tnum text-right font-semibold ${f?.margin_pct != null && f.margin_pct < 15 ? "text-danger" : ""}`}>{f?.margin_pct == null ? "–" : `${f.margin_pct}%`}</td>
+                  <td className="td text-right">
+                    {f?.margin_pct == null ? "–" : <Pill tone={f.margin_pct < 0 ? "danger" : f.margin_pct < 15 ? "warn" : "ok"}>{f.margin_pct}%</Pill>}
+                    {paper != null && f?.margin_pct != null && (
+                      <span className="mt-2 ml-auto block w-28 space-y-1" aria-hidden>
+                        <span className="block h-1 overflow-hidden rounded-full bg-well"><span className="block h-full rounded-full bg-line-strong" style={{ width: `${Math.max(0, Math.min(100, paper))}%` }} /></span>
+                        <span className="block h-1 overflow-hidden rounded-full bg-well"><span className={`grow-x block h-full rounded-full ${f.margin_pct < 0 ? "bg-danger" : f.margin_pct < 15 ? "bg-warn" : "bg-ok"}`} style={{ width: `${Math.max(3, Math.min(100, Math.abs(f.margin_pct)))}%` }} /></span>
+                      </span>
+                    )}
+                  </td>
                   <td className={`td tnum text-right ${s?.status === "order now" ? "text-danger" : s?.status === "order soon" ? "text-warn" : ""}`}>{s ? num(s.on_hand) : "–"}{s?.days_cover != null && <div className="text-xs text-muted">{s.days_cover} days</div>}</td>
                   <td className="td tnum text-right">{rate == null ? "–" : `${rate.toFixed(1)}%`}</td>
                 </tr>
@@ -48,6 +71,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
             })}
           </Table>
         </Panel>
+        </>
       )}
       <p className="text-xs text-muted">Margin on paper is price minus unit cost. Real margin also takes off delivery, packaging, fees, refunds, refused parcels and return handling. Return rate here is units returned divided by units sold for that product code, so it works even when returns and orders use different order numbers; the dashboard's store-wide rate counts orders and needs the two files to match.</p>
     </>

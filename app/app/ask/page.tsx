@@ -50,9 +50,14 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
       <Flash params={params} />
       {waiting && <AutoRefresh seconds={2} />}
 
-      <Panel>
+      <section className="relative mb-6 rounded-[22px] p-px">
+      <div aria-hidden className="ask-ring pointer-events-none absolute inset-0 rounded-[22px]" />
+      <div className="relative rounded-[21px] bg-[radial-gradient(120%_140%_at_0%_0%,#1b1748_0%,#0d0e11_55%)] p-6">
         <form action={ask} className="grid gap-3">
-          <label htmlFor="question" className="text-sm font-medium">Your question</label>
+          <label htmlFor="question" className="flex items-center gap-2.5 text-[15px] font-semibold">
+            <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-accent/20 text-accent-strong">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4z" /><path d="M19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z" opacity=".7" /></svg>
+            </span>Your question</label>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input id="question" name="question" required minLength={3} maxLength={300} autoComplete="off"
               placeholder="Which courier loses me the most money in Karachi?"
@@ -62,13 +67,14 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
           <div className="flex flex-wrap gap-2 pt-1">
             {EXAMPLES.map((q) => (
               <button key={q} type="submit" name="question" value={q} formNoValidate
-                className="rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-accent hover:text-ink">
+                className="rounded-full border border-line-strong bg-raised/60 px-3 py-1 text-xs text-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-ink">
                 {q}
               </button>
             ))}
           </div>
         </form>
-      </Panel>
+      </div>
+      </section>
 
       {current ? (
         <div className="mt-5">
